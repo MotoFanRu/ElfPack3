@@ -7,7 +7,7 @@
 
 #include <P2K_EP3_Memory.h>
 
-void *EP3_Memory_Alloc(UINT32 size) {
+EP3_EXTERNAL void *MEM_Alloc(const UINT32 size) {
 #if defined(FTR_ALLOC_SUAPI)
 	SU_RET_STATUS status;
 	void *address = suAllocMem(size, &status);
@@ -43,7 +43,7 @@ void *EP3_Memory_Alloc(UINT32 size) {
 #endif /* FTR_ALLOC_SUAPI, FTR_ALLOC_UIS, FTR_ALLOC_J2ME */
 }
 
-void EP3_Memory_Free(void *address) {
+EP3_EXTERNAL void MEM_Free(void *address) {
 #if defined(FTR_ALLOC_SUAPI)
 	suFreeMem(address);
 #elif defined(FTR_ALLOC_UIS)

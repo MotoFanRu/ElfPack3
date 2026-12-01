@@ -8,7 +8,7 @@
 #include <P2K_DL_File_System.h>
 
 #include <P2K_EP3_Base.h>
-#include <P2K_EP3_Component.h>
+#include <P2K_EP3_CMP_Component.h>
 #include <P2K_EP3_Logger.h>
 
 void EP3_API_Logger(const char *format, ...) {

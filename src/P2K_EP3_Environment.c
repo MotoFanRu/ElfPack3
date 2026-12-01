@@ -50,15 +50,15 @@ void EP3_Env_Init(UINT32 max_vars, UINT32 name_max, UINT32 value_max) {
 	if (EP3_Env_Table != NULL) {
 		for (UINT32 i = 0; i < EP3_Env_Table_Size; ++i) {
 			if (EP3_Env_Table[i].used) {
-				EP3_Memory_Free(EP3_Env_Table[i].name);
-				EP3_Memory_Free(EP3_Env_Table[i].value);
+				MEM_Free(EP3_Env_Table[i].name);
+				MEM_Free(EP3_Env_Table[i].value);
 			}
 		}
-		EP3_Memory_Free(EP3_Env_Table);
+		MEM_Free(EP3_Env_Table);
 		EP3_Env_Table = NULL;
 	}
 
-	EP3_Env_Table = (EP3_Env_Var_T *) EP3_Memory_Alloc(sizeof(EP3_Env_Var_T) * max_vars);
+	EP3_Env_Table = (EP3_Env_Var_T *) MEM_Alloc(sizeof(EP3_Env_Var_T) * max_vars);
 	if (EP3_Env_Table == NULL) {
 		L("[EP3 ENV]: Failed to allocate %d bytes for %d variables.\n", sizeof(EP3_Env_Var_T) * max_vars, max_vars);
 		EP3_Env_Table_Size = 0;
@@ -116,7 +116,7 @@ STATUS EP3_API_setenv(const char *name, const char *value) {
 	if (idx >= 0) {
 		// EXL, 01-Nov-2026: Overwrite: shrink or grow the value copy.
 		EP3_Env_Var_T *var = &EP3_Env_Table[idx];
-		char *new_value = (char *) EP3_Memory_Alloc(value_len + 1);
+		char *new_value = (char *) MEM_Alloc(value_len + 1);
 		if (new_value == NULL) {
 			L("[EP3 ENV]: setenv: failed to allocate %d bytes for the value.\n", value_len + 1);
 			return RESULT_FAIL;
@@ -124,7 +124,7 @@ STATUS EP3_API_setenv(const char *name, const char *value) {
 		PORTABLE_strncpy(new_value, value, value_len);
 		new_value[value_len] = ASCII_NULL;
 
-		EP3_Memory_Free(var->value);
+		MEM_Free(var->value);
 		var->value = new_value;
 
 		D("[EP3 ENV]: Set '%s' = '%s' (overwritten).\n", var->name, var->value);
@@ -138,12 +138,12 @@ STATUS EP3_API_setenv(const char *name, const char *value) {
 			continue;
 		}
 
-		var->name = (char *) EP3_Memory_Alloc(name_len + 1);
-		var->value = (char *) EP3_Memory_Alloc(value_len + 1);
+		var->name = (char *) MEM_Alloc(name_len + 1);
+		var->value = (char *) MEM_Alloc(value_len + 1);
 		if ((var->name == NULL) || (var->value == NULL)) {
 			L("[EP3 ENV]: setenv: %s\n", "failed to allocate the variable strings.");
-			EP3_Memory_Free(var->name);
-			EP3_Memory_Free(var->value);
+			MEM_Free(var->name);
+			MEM_Free(var->value);
 			var->name = NULL;
 			var->value = NULL;
 			return RESULT_FAIL;
@@ -192,8 +192,8 @@ STATUS EP3_API_unsetenv(const char *name) {
 	EP3_Env_Var_T *var = &EP3_Env_Table[idx];
 	L("[EP3 ENV]: Unset '%s' = '%s'.\n", var->name, var->value);
 
-	EP3_Memory_Free(var->name);
-	EP3_Memory_Free(var->value);
+	MEM_Free(var->name);
+	MEM_Free(var->value);
 	var->name = NULL;
 	var->value = NULL;
 	var->used = FALSE;
@@ -252,6 +252,6 @@ const EP3_Loader_Api_T EP3_Loader_Api = {
 	EP3_API_Send_Event,
 	EP3_API_Send_Event_To_App,
 	EP3_API_Send_Event_To_App_Empty,
-	EP3_API_Const_Fix_Table,
-	EP3_API_Const_Get
+	// EP3_API_Const_Fix_Table,
+	// EP3_API_Const_Get
 };

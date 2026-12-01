@@ -1,393 +1,265 @@
 #include <P2K_SDK_Base.h>
 #include <P2K_C_Lib.h>
 #include <P2K_C_Lib_Portable.h>
+#include <P2K_SUAPI.h>
 #include <P2K_Hash_Portable.h>
-#include <P2K_Logger.h>
 #include <P2K_DL_File_System.h>
+#include <P2K_UIS_Ustring.h>
+
+#include <P2K_Logger.h>
 
 #include <P2K_EP3_Base.h>
-#include <P2K_EP3_Component.h>
-#include <P2K_EP3_Memory.h>
-#include <P2K_EP3_DEF_Library.h>
-#include <P2K_EP3_Text.h>
 #include <P2K_EP3_PFW_Version.h>
+#include <P2K_EP3_Component.h>
+#include <P2K_EP3_Text_Portable.h>
+#include <P2K_EP3_DEF_Library.h>
+#include <P2K_EP3_Memory.h>
 
-static STATUS Is_Line_PFW(const char *line) {
-	if (EMPTY_STR(line)) {
-		return RESULT_FAIL;
+EP3_INTERNAL EP3_STATUS_T Check_PFW(const char *p) {
+	const INT32 pfw_len = PORTABLE_Line_Length(p + DEF_LIB_HEADER_VALUE_OFFSET);
+	if ((pfw_len <= 0) || (pfw_len >= DEF_LIB_HEADER_VALUE_PFW_MAX_LEN)) {
+		return RESULT_DEF_FAIL_WRONG_LENGTH;
 	}
 
-	if (
-		line[0] == '#' &&
-		line[1] == ' ' &&
-		line[2] == 'P' &&
-		line[3] == 'F' &&
-		line[4] == 'W'
-	) {
-		return RESULT_OK;
-	}
-
-	return RESULT_FAIL;
-}
-
-static STATUS Is_Line_VER(const char *line) {
-	if (EMPTY_STR(line)) {
-		return RESULT_FAIL;
-	}
-
-	if (
-		line[0] == '#' &&
-		line[1] == ' ' &&
-		line[2] == 'V' &&
-		line[3] == 'E' &&
-		line[4] == 'R'
-	) {
-		return RESULT_OK;
-	}
-
-	return RESULT_FAIL;
-}
-
-static STATUS Is_Line_CPU(const char *line) {
-	if (EMPTY_STR(line)) {
-		return RESULT_FAIL;
-	}
-
-	if (
-		line[0] == '#' &&
-		line[1] == ' ' &&
-		line[2] == 'C' &&
-		line[3] == 'P' &&
-		line[4] == 'U'
-	) {
-		return RESULT_OK;
-	}
-
-	return RESULT_FAIL;
-}
-
-static STATUS Is_Line_Content(const char *line) {
-	if (EMPTY_STR(line)) {
-		return RESULT_FAIL;
-	}
-
-	if (
-		line[0] == '#'  ||
-		line[0] == '\r' ||
-		line[0] == '\n' ||
-		line[0] == ' '
-	) {
-		return RESULT_FAIL;
-	}
-
-	if (
-		line[0] != '0' ||
-		line[1] != 'x'
-	) {
-		return RESULT_FAIL;
-	}
-
-	return RESULT_OK;
-}
-
-static STATUS Check_PFW(const char *p) {
-	INT32 pfw_len = PORTABLE_strlen_line(p + DEF_LIB_PARSER_HEADER_VAL);
-	if (pfw_len <= 0) {
-		return RESULT_FAIL;
-	}
-
-	char pfw_str[DEF_LIB_MAX_SYM_NAME_LENGTH] = { ASCII_NULL };
-	PORTABLE_strncpy(pfw_str, p + DEF_LIB_PARSER_HEADER_VAL, pfw_len);
-
+	char pfw_str[DEF_LIB_HEADER_VALUE_PFW_MAX_LEN] = { ASCII_NULL };
+	PORTABLE_strncpy(pfw_str, p + DEF_LIB_HEADER_VALUE_OFFSET, pfw_len);
 	const char *p_sep = PORTABLE_strchr(pfw_str, '_');
 	if (p_sep == NULL) {
-		return RESULT_FAIL;
+		return RESULT_DEF_FAIL_SEPARATOR_NOT_FOUND;
 	}
 	const UINT32 o_sep = (UINT32) (p_sep - pfw_str);
 	if (o_sep == 0) {
-		return RESULT_FAIL;
+		return RESULT_DEF_FAIL_SEPARATOR_AT_START;
 	}
 	pfw_str[o_sep] = ASCII_NULL;
+	pfw_str[pfw_len] = ASCII_NULL;
 
 	const char *EP3_phone_str = EP3_API_Get_Phone();
 	if (PORTABLE_strncmp(pfw_str, EP3_phone_str, o_sep) != 0) {
-		L("[EP3 DEF E]: %s\n", "Wrong phone!");
-		L("[EP3 DEF E]:  %s != %s\n", pfw_str, EP3_phone_str);
-		return RESULT_FAIL;
+		L("[EP3 DEF E]: Wrong Phone! '%s' != '%s'\n", pfw_str, EP3_phone_str);
+		return RESULT_DEF_FAIL_WRONG_PHONE;
 	}
 
 	const char *EP3_firmware_str = EP3_API_Get_Firmware();
-	if (PORTABLE_strncmp(
-			pfw_str + (o_sep + 1),
-			EP3_firmware_str,
-			pfw_len - (o_sep + 1)
-		) != 0) {
-		L("[EP3 DEF E]: %s\n", "Wrong firmware!");
-		L("[EP3 DEF E]:  %s != %s\n", pfw_str + (o_sep + 1), EP3_firmware_str);
-		return RESULT_FAIL;
+	if (PORTABLE_strncmp(pfw_str + (o_sep + 1), EP3_firmware_str, pfw_len - (o_sep + 1)) != 0) {
+		L("[EP3 DEF E]: Wrong Firmware! '%s' != '%s'\n", pfw_str + (o_sep + 1), EP3_firmware_str);
+		return RESULT_DEF_FAIL_WRONG_FIRMWARE;
 	}
 
-	return RESULT_OK;
+	return RESULT_DEF_OK;
 }
 
-static STATUS Check_VER(const char *p) {
-	INT32 ver_len = PORTABLE_strlen_line(p + DEF_LIB_PARSER_HEADER_VAL);
-	if (ver_len <= 0) {
-		return RESULT_FAIL;
+EP3_INTERNAL EP3_STATUS_T Check_VER(const char *p) {
+	const INT32 ver_len = PORTABLE_Line_Length(p + DEF_LIB_HEADER_VALUE_OFFSET);
+	if ((ver_len <= 0) || (ver_len >= DEF_LIB_HEADER_VALUE_VER_MAX_LEN)) {
+		return RESULT_DEF_FAIL_WRONG_LENGTH;
 	}
 
-	char ver_str[DEF_LIB_MAX_SYM_NAME_LENGTH] = { ASCII_NULL };
-	PORTABLE_strncpy(ver_str, p + DEF_LIB_PARSER_HEADER_VAL, ver_len);
-
+	char ver_str[DEF_LIB_HEADER_VALUE_VER_MAX_LEN] = { ASCII_NULL };
+	PORTABLE_strncpy(ver_str, p + DEF_LIB_HEADER_VALUE_OFFSET, ver_len);
 	const char *p_sep = PORTABLE_strchr(ver_str, '_');
 	if (p_sep == NULL) {
-		return RESULT_FAIL;
+		return RESULT_DEF_FAIL_SEPARATOR_NOT_FOUND;
 	}
 	const UINT32 o_sep = (UINT32) (p_sep - ver_str);
 	if (o_sep == 0) {
-		return RESULT_FAIL;
+		return RESULT_DEF_FAIL_SEPARATOR_AT_START;
 	}
 	ver_str[o_sep] = ASCII_NULL;
+	ver_str[ver_len] = ASCII_NULL;
 
-	if (PORTABLE_strncmp(ver_str, DEF_LIB_EP3_VERSION_SLUG, o_sep) != 0) {
-		L("[EP3 DEF E]: %s\n", "Wrong version!");
-		L("[EP3 DEF E]:  %s != %s\n", ver_str, DEF_LIB_EP3_VERSION_SLUG);
-		return RESULT_FAIL;
+	if (PORTABLE_strncmp(ver_str, DEF_LIB_HEADER_VALUE_VER_SLUG, o_sep) != 0) {
+		L("[EP3 DEF E]: Wrong Version! '%s' != '%s'\n", ver_str, DEF_LIB_HEADER_VALUE_VER_SLUG);
+		return RESULT_DEF_FAIL_WRONG_VERSION;
 	}
 
-	return RESULT_OK;
+	return RESULT_DEF_OK;
 }
 
-static STATUS Check_CPU(const char *p) {
-	INT32 cpu_len = PORTABLE_strlen_line(p + DEF_LIB_PARSER_HEADER_VAL);
-	if (cpu_len <= 0) {
-		return RESULT_FAIL;
+EP3_INTERNAL EP3_STATUS_T Check_CPU(const char *p) {
+	const INT32 cpu_len = PORTABLE_Line_Length(p + DEF_LIB_HEADER_VALUE_OFFSET);
+	if ((cpu_len <= 0) || (cpu_len >= DEF_LIB_HEADER_VALUE_CPU_MAX_LEN)) {
+		return RESULT_DEF_FAIL_WRONG_LENGTH;
 	}
 
-	char cpu_str[DEF_LIB_MAX_SYM_NAME_LENGTH] = { ASCII_NULL };
-	PORTABLE_strncpy(cpu_str, p + DEF_LIB_PARSER_HEADER_VAL, cpu_len);
+	char cpu_str[DEF_LIB_HEADER_VALUE_CPU_MAX_LEN] = { ASCII_NULL };
+	PORTABLE_strncpy(cpu_str, p + DEF_LIB_HEADER_VALUE_OFFSET, cpu_len);
 
-	if (PORTABLE_strncmp(cpu_str, DEF_LIB_PARSER_HEADER_CPU_NONE, cpu_len) == 0) {
-		L("[EP3 DEF E]: %s\n", "Wrong CPU!");
-		L("[EP3 DEF E]:  cpu_str=%s\n", DEF_LIB_EP3_VERSION_SLUG);
-		return RESULT_FAIL;
+	if (PORTABLE_strncmp(cpu_str, DEF_LIB_HEADER_VALUE_CPU_NONE, cpu_len) == 0) {
+		L("[EP3 DEF E]: Wrong CPU! cpu_str=%s\n", DEF_LIB_HEADER_VALUE_CPU_NONE);
+		return RESULT_DEF_FAIL_WRONG_CPU;
 	}
 
-	return RESULT_OK;
+	return RESULT_DEF_OK;
 }
 
-static STATUS Check_Content(const char *p, DEF_LIB_Symbol *symbols, UINT32 i) {
-	INT32 sym_len = PORTABLE_strlen_line(p + DEF_LIB_PARSER_CONTENT_NAME);
-	if (sym_len <= 0) {
-		return RESULT_FAIL;
+EP3_INTERNAL EP3_STATUS_T Parse_Symbol(DEF_LIB_SYM_T *sym, const char *p) {
+	if (sym == NULL) {
+		return RESULT_DEF_FAIL_NULL_ARG;
+	}
+	const INT32 line_len = PORTABLE_Line_Length(p);
+	if ((line_len <= DEF_LIB_CONTENT_NAME_OFFSET) || (line_len >= DEF_LIB_CONTENT_SYM_LINE_MAX_LEN)) {
+		return RESULT_DEF_FAIL_WRONG_LENGTH;
+	}
+	const INT32 sym_len = PORTABLE_Line_Length(p + DEF_LIB_CONTENT_NAME_OFFSET);
+	if (sym_len <= 0 || sym_len >= DEF_LIB_CONTENT_SYM_NAME_MAX_LEN) {
+		return RESULT_DEF_FAIL_WRONG_LENGTH;
 	}
 
-	char sym_str[DEF_LIB_MAX_SYM_NAME_LENGTH] = { ASCII_NULL };
-	PORTABLE_strncpy(sym_str, p + DEF_LIB_PARSER_CONTENT_NAME, sym_len);
-
-	symbols[i].hash = FNV1A32(sym_str);
-	if (*(p + DEF_LIB_PARSER_CONTENT_TYPE) == 'C') {
-		symbols[i].hash = (symbols[i].hash & DEF_LIB_CONST_TAG_MASK) | DEF_LIB_CONST_TAG_PREFIX;
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Проверим строчку на всякий случай, что формат адекватный.
+	 * По краям от `DEF_LIB_CONTENT_TYPE_OFFSET` должны быть пробелы.
+	 * 0x00000000 T Func_Name
+	 */
+	if (*(p + (DEF_LIB_CONTENT_TYPE_OFFSET - 1)) != ' ') {
+		return RESULT_DEF_FAIL_WRONG_SYMBOL_FORMAT;
 	}
-	symbols[i].addr = EP3_Text_Hex_To_U32(p + DEF_LIB_PARSER_CONTENT_ADDR);
-	if (*(p + DEF_LIB_PARSER_CONTENT_TYPE) == 'T') {
-		symbols[i].addr = symbols[i].addr | 1;
+	if (*(p + (DEF_LIB_CONTENT_TYPE_OFFSET + 1)) != ' ') {
+		return RESULT_DEF_FAIL_WRONG_SYMBOL_FORMAT;
 	}
 
-	D("[EP3 DEF I] Add => 0x%08X 0x%08X %s\n", symbols[i].hash, symbols[i].addr, sym_str);
+	char sym_str[DEF_LIB_CONTENT_SYM_NAME_MAX_LEN] = { ASCII_NULL };
+	PORTABLE_strncpy(sym_str, p + DEF_LIB_CONTENT_NAME_OFFSET, sym_len);
 
-	return RESULT_OK;
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Здесь немного понижается точность хеширования констант
+	 * с 32-bit до 28-bit. Константы обязательно должны иметь
+	 * префикс 0xC0000000 чтобы в библиотеке которая сохранена
+	 * в памяти без типов можно было удобно найти константу.
+	 */
+	sym->hash = FNV1A32(sym_str);
+	if (*(p + DEF_LIB_CONTENT_TYPE_OFFSET) == 'C') {
+		sym->hash = ((sym->hash & DEF_LIB_CONTENT_CONST_MASK) | DEF_LIB_CONTENT_CONST_BASE);
+	}
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Адреса Thumb обязательно должны иметь нечётный адрес.
+	 */
+	sym->addr = PORTABLE_HEX_To_UINT32(p + DEF_LIB_CONTENT_ADDR_OFFSET);
+	if (*(p + DEF_LIB_CONTENT_TYPE_OFFSET) == 'T') {
+		sym->addr = sym->addr | 1;
+	}
+
+	D("[EP3 DEF I]: Parsed: 0x%08X 0x%08X %s\n", sym->hash, sym->addr, sym_str);
+
+	return RESULT_DEF_OK;
 }
 
-static void DEF_Library_Sort_Symbols(DEF_LIB_Symbol *def_lib, UINT32 def_cnt) {
-	/* Using insertion sort. */
-	for (UINT32 i = 1; i < def_cnt; ++i) {
-		DEF_LIB_Symbol key = def_lib[i];
+EP3_INTERNAL EP3_STATUS_T DEF_LIB_Init(DEF_LIB_SYM_T *lib, const UINT32 max) {
+	if (lib == NULL) {
+		return RESULT_DEF_FAIL_NULL_ARG;
+	}
+	if ((max <= DEF_LIB_SYMBOL_COUNT_MIN_LIMIT) || (max >= DEF_LIB_SYMBOL_COUNT_MAX_LIMIT)) {
+		return RESULT_DEF_FAIL_WRONG_RANGE;
+	}
+	if (lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash == DEF_LIB_SYMBOL_COUNT_MAX_HASH) {
+		return RESULT_DEF_FAIL_LIBRARY_ALREADY_INITIALIZED;
+	}
+	if (lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash == DEF_LIB_SYMBOL_COUNT_HASH) {
+		return RESULT_DEF_FAIL_LIBRARY_ALREADY_INITIALIZED;
+	}
+
+	lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash = DEF_LIB_SYMBOL_COUNT_MAX_HASH;
+	lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr = max;
+
+	lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash = DEF_LIB_SYMBOL_COUNT_HASH;
+	lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr = DEF_LIB_SYMBOL_COUNT_MIN_LIMIT;     /* 2 */
+
+	return RESULT_DEF_OK;
+}
+
+EP3_INTERNAL EP3_STATUS_T DEF_LIB_Count(DEF_LIB_SYM_T *lib) {
+	if (lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash != DEF_LIB_SYMBOL_COUNT_MAX_HASH) {
+		return RESULT_DEF_FAIL_LIBRARY_NOT_INITIALIZED;
+	}
+	if (lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash != DEF_LIB_SYMBOL_COUNT_HASH) {
+		return RESULT_DEF_FAIL_LIBRARY_NOT_INITIALIZED;
+	}
+
+	UINT32 cnt = 0;
+	const UINT32 max = lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr;
+	for (UINT32 i = 0; i < max; ++i) {
+		if (lib[i].hash != 0x00000000) {
+			cnt++;
+		}
+	}
+	lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr = cnt;
+
+	return RESULT_DEF_OK;
+}
+
+EP3_INTERNAL EP3_STATUS_T DEF_LIB_Sort_Check(DEF_LIB_SYM_T *lib) {
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Нет смысла проверять и сортировать одну запись.
+	 *
+	 * 0x00000001 0x00000000 DEF_LIB_SYMBOL_COUNT_MAX_INDEX
+	 * 0x00000002 0x00000000 DEF_LIB_SYMBOL_COUNT_INDEX
+	 * 0xA0000000 0x00000000 SYMBOL 1
+	 * 0xB0000000 0x00000000 SYMBOL 2
+	 * 0xC0000000 0x00000000 SYMBOL 3
+	 */
+	const UINT32 cnt = lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr;
+	if (cnt < DEF_LIB_SYMBOL_COUNT_TOO_SMALL) {
+		return RESULT_DEF_FAIL_LIBRARY_TOO_SMALL;
+	}
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Проверять коллизии нужно только на отсортированной вставкой библиотеке.
+	 */
+	for (UINT32 i = 1; i < cnt; ++i) {
+		const DEF_LIB_SYM_T key = lib[i];
 		UINT32 j = i;
 
-		while (j > 0 && def_lib[j - 1].hash > key.hash) {
-			def_lib[j] = def_lib[j - 1];
+		while (j > 0 && lib[j - 1].hash > key.hash) {
+			lib[j] = lib[j - 1];
 			--j;
 		}
 
-		def_lib[j] = key;
-	}
-}
-
-static STATUS DEF_Library_Check_Hash_Collisions(const DEF_LIB_Symbol *def_lib, UINT32 def_cnt) {
-	/* Check only the sorted library. */
-	if (def_cnt < 2) {
-		return RESULT_OK;
+		lib[j] = key;
 	}
 
-	for (UINT32 i = 1; i < def_cnt; ++i) {
-		if (def_lib[i].hash == def_lib[i - 1].hash) {
-			L("[EP3 DEF]: Collision at %d: 0x%08X 0x%08X\n", i - 1, def_lib[i - 1].hash, def_lib[i - 1].addr);
-			return RESULT_FAIL;
+	for (UINT32 i = 1; i < cnt; ++i) {
+		if (lib[i].hash == lib[i - 1].hash) {
+			L("[EP3 DEF E]: Collision at %d: 0x%08X 0x%08X\n", i - 1, lib[i - 1].hash, lib[i - 1].addr);
+			return RESULT_DEF_FAIL_COLLISION_FOUND;
 		}
 	}
 
-	return RESULT_OK;
+	return RESULT_DEF_OK;
 }
 
-static STATUS DEF_Library_Parse(
-	const char *buffer,
-	DEF_LIB_Symbol *symbols,
-	UINT32 max_symbol_count,
-	UINT32 *out_symbol_count,
-	DEF_LIB_Symbol *const_symbols,
-	UINT32 max_const_count,
-	UINT32 *out_const_count
-) {
-	STATUS is_pfw_okay = RESULT_FAIL;
-	STATUS is_ver_okay = RESULT_FAIL;
-	STATUS is_cpu_okay = RESULT_FAIL;
-
-	const char *p = buffer;
-	UINT32 symbol_count = 0;
-	UINT32 const_count = 0;
-
-	while (*p) {
-		if (Is_Line_PFW(p) == RESULT_OK) {
-			is_pfw_okay = Check_PFW(p);
-		} else if (Is_Line_VER(p) == RESULT_OK) {
-			is_ver_okay = Check_VER(p);
-		} else if (Is_Line_CPU(p) == RESULT_OK) {
-			is_cpu_okay = Check_CPU(p);
-		} else if (Is_Line_Content(p) == RESULT_OK) {
-			if (*(p + DEF_LIB_PARSER_CONTENT_TYPE) == DEF_LIB_TYPE_CONST) {
-				if (const_symbols != NULL) {
-					if (const_count >= max_const_count) {
-						L("[EP3 DEF]: Constants exceed capacity: %d\n", max_const_count);
-						return RESULT_FAIL;
-					}
-					if (Check_Content(p, const_symbols, const_count) != RESULT_OK) {
-						L("[EP3 DEF]: Bad constant content line at %d\n", const_count);
-						return RESULT_FAIL;
-					}
-					const_count++;
-				}
-			} else if (symbols != NULL) {
-				if (symbol_count >= max_symbol_count) {
-					L("[EP3 DEF]: Symbols exceed capacity: %d\n", max_symbol_count);
-					return RESULT_FAIL;
-				}
-				if (Check_Content(p, symbols, symbol_count) != RESULT_OK) {
-					L("[EP3 DEF]: Bad symbol content line at %d\n", symbol_count);
-					return RESULT_FAIL;
-				}
-				symbol_count++;
-			}
-		}
-
-		EP3_Text_Skip_To_Next_Line(&p);
-	}
-
-	if (is_pfw_okay != RESULT_OK) {
-		L("[EP3 DEF]: %s\n", "Cannot parse PFW from header.");
-		return RESULT_FAIL;
-	}
-	if (is_ver_okay != RESULT_OK) {
-		L("[EP3 DEF]: %s\n", "Cannot parse VER from header.");
-		return RESULT_FAIL;
-	}
-	if (is_cpu_okay != RESULT_OK) {
-		L("[EP3 DEF]: %s\n", "Cannot parse CPU from header.");
-		return RESULT_FAIL;
-	}
-
-	if (symbols != NULL) {
-		DEF_Library_Sort_Symbols(symbols, symbol_count);
-		if (DEF_Library_Check_Hash_Collisions(symbols, symbol_count) != RESULT_OK) {
-			return RESULT_FAIL;
-		}
-		*out_symbol_count = symbol_count;
-		L("[EP3 DEF]: Library parsed successfully, symbols: %d\n", symbol_count);
-	}
-	if (const_symbols != NULL) {
-		DEF_Library_Sort_Symbols(const_symbols, const_count);
-		*out_const_count = const_count;
-		L("[EP3 DEF]: Constants parsed successfully, entries: %d\n", const_count);
-	}
-
-	return RESULT_OK;
-}
-
-// EXL, 02-Nov-2026: Read a def-format system file to a heap buffer (caller frees).
-static STATUS DEF_Library_Read_File(const char *file_name, char **out_buffer, UINT32 *out_size) {
-	WCHAR file_path[PATH_MAX_COMPONENT];
-	if (EP3_Find_Component(file_name, file_path) != RESULT_OK) {
-		L("[EP3 DEF]: Failed to find '%s' system component.\n", file_name);
-		return RESULT_FAIL;
-	}
-
-	/* Use `DL_FsSGetFileSize()` instead `DL_FsGetFileSize()` to reduce the number of functions. */
-	DL_FS_SIZE_T file_size = DL_FsSGetFileSize(file_path, DL_FS_OWNER_RESERVED);
-	if (file_size < DEF_LIB_TOO_SMALL) {
-		L("[EP3 DEF]: File '%s' too small (%d bytes).\n", file_name, file_size);
-		return RESULT_FAIL;
-	}
-
-	DL_FS_HANDLE_T file_handle = DL_FsOpenFile(file_path, DL_FS_READ_MODE, DL_FS_OWNER_RESERVED);
-	if (file_handle == DL_FS_HANDLE_INVALID) {
-		L("[EP3 DEF]: Failed to open '%s' file.\n", file_name);
-		return RESULT_FAIL;
-	}
-
-	/* Add additional 4 bytes to add line ending characters. */
-	char *load_addr = (char *) EP3_Memory_Alloc(file_size + 4);
-	if (load_addr == NULL) {
-		L("[EP3 DEF]: Failed to allocate %d bytes of memory.\n", file_size + 4);
-		DL_FsCloseFile(file_handle);
-		return RESULT_FAIL;
-	}
-
-	memset(load_addr, 0, file_size + 4);
-
-	DL_FS_COUNT_T elements_read;
-	if (DL_FsReadFile(load_addr, file_size, 1, file_handle, &elements_read) != DL_FS_RESULT_SUCCESS) {
-		L("[EP3 DEF]: Failed to read '%s' into memory at '0x%08X' address.\n", file_name, load_addr);
-		DL_FsCloseFile(file_handle);
-		return RESULT_FAIL;
-	}
-	if (elements_read != 1) {
-		L("[EP3 DEF]: elements_read=%d, should be 1.\n", elements_read);
-		DL_FsCloseFile(file_handle);
-		return RESULT_FAIL;
-	}
-	L("[EP3 DEF]: Loaded %d bytes to '0x%08X' memory address.\n", file_size, load_addr);
-
-	DL_FsCloseFile(file_handle);
-
-	/* Add a proper line endings (if missed). */
-	if (load_addr[file_size - 1] != '\r' && load_addr[file_size - 1] != '\n') {
-		load_addr[file_size + 0] = '\r';
-		load_addr[file_size + 1] = '\n';
-	}
-
-	*out_buffer = load_addr;
-	*out_size = file_size;
-
-	return RESULT_OK;
-}
-
-static int DEF_Library_Get_Index(const DEF_LIB_Symbol *def_lib, UINT32 def_cnt, UINT32 hash) {
-	/* Binary search. */
-	if (def_cnt == 0) {
+EP3_INTERNAL INT32 DEF_LIB_Get_Idx(const DEF_LIB_SYM_T *lib, const UINT32 hash) {
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Ищем индекс заданного хеша используя бинарный поиск.
+	 */
+	const UINT32 cnt = lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr;
+	if (cnt == 0) {
 		return -1;
 	}
 
 	int low = 0;
-	int high = (int) def_cnt - 1;
+	int high = (int) cnt - 1;
 
 	while (low <= high) {
-		int mid = low + (high - low) / 2;
+		const int mid = low + (high - low) / 2;
 
-		if (def_lib[mid].hash == hash) {
+		if (lib[mid].hash == hash) {
 			return mid;
 		}
 
-		if (def_lib[mid].hash < hash) {
+		if (lib[mid].hash < hash) {
 			low = mid + 1;
 		} else {
 			high = mid - 1;
@@ -397,350 +269,271 @@ static int DEF_Library_Get_Index(const DEF_LIB_Symbol *def_lib, UINT32 def_cnt, 
 	return -1;
 }
 
-UINT32 EP3_DEF_Library_Get(const DEF_LIB_Symbol *def_lib, UINT32 def_cnt, UINT32 hash) {
-	int idx = DEF_Library_Get_Index(def_lib, def_cnt, hash);
+EP3_INTERNAL UINT32 DEF_LIB_Get(const DEF_LIB_SYM_T *lib, const UINT32 hash, BOOL *found) {
+	const int idx = DEF_LIB_Get_Idx(lib, hash);
 	if (idx >= 0) {
-		return def_lib[idx].addr;
+		*found = TRUE;
+		return lib[idx].addr;
 	}
-	return 0;
+	*found = FALSE;
+	return 0x00000000;
 }
 
-STATUS EP3_DEF_Library_Insert(DEF_LIB_Symbol *def_lib, UINT32 *p_def_cnt, UINT32 hash, UINT32 addr) {
-	UINT32 def_cnt = *p_def_cnt;
-	if (def_cnt >= DEF_LIB_MAX_SYM_COUNT) {
-		L("[EP3 DEF]: Library is full: %d\n", def_cnt);
-		return RESULT_FAIL;
+EP3_INTERNAL EP3_STATUS_T DEF_LIB_Add(DEF_LIB_SYM_T *lib, const UINT32 hash, const UINT32 addr) {
+	if ((hash == DEF_LIB_SYMBOL_COUNT_MAX_INDEX) || (hash == DEF_LIB_SYMBOL_COUNT_INDEX)) {
+		return RESULT_DEF_FAIL_WRONG_ARG;
 	}
 
-	int idx = DEF_Library_Get_Index(def_lib, def_cnt, hash);
+	const UINT32 max = lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr;
+	const UINT32 cnt = lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr;
+
+	const int idx = DEF_LIB_Get_Idx(lib, hash);
 	if (idx >= 0) {
-		L("[EP3 DEF]: Collision at %d: 0x%08X 0x%08X\n", idx, def_lib[idx].hash, def_lib[idx].addr);
-		def_lib[idx].addr = addr;
-		return RESULT_FAIL;
+		L("[EP3 DEF W]: Replacing sym at %d: 0x%08X 0x%08X\n", idx, lib[idx].hash, lib[idx].addr);
+		lib[idx].addr = addr;
+		return RESULT_DEF_OK;
+	}
+
+	if (cnt >= max) {
+		L("[EP3 DEF E]: Library full: %d\n", cnt);
+		return RESULT_DEF_FAIL_LIBRARY_FULL;
 	}
 
 	UINT32 pos = 0;
-	while (pos < def_cnt && def_lib[pos].hash < hash) {
+	while (pos < cnt && lib[pos].hash < hash) {
 		++pos;
 	}
 
-	for (UINT32 i = def_cnt; i > pos; --i) {
-		def_lib[i] = def_lib[i - 1];
+	for (UINT32 i = cnt; i > pos; --i) {
+		lib[i] = lib[i - 1];
 	}
 
-	def_lib[pos].hash = hash;
-	def_lib[pos].addr = addr;
+	lib[pos].hash = hash;
+	lib[pos].addr = addr;
 
-	L("[EP3 DEF]: Inserted %d: 0x%08X 0x%08X\n", pos, def_lib[pos].hash, def_lib[pos].addr);
+	DEF_LIB_Count(lib);
 
-	++def_cnt;
-	*p_def_cnt = def_cnt;
+	L("[EP3 DEF I]: Inserted sym %d: 0x%08X 0x%08X\n", pos, lib[pos].hash, lib[pos].addr);
 
-	return RESULT_OK;
+	return RESULT_DEF_OK;
 }
 
-STATUS EP3_DEF_Library_Delete(DEF_LIB_Symbol *def_lib, UINT32 *p_def_cnt, UINT32 hash) {
-	UINT32 def_cnt = *p_def_cnt;
-	int idx = DEF_Library_Get_Index(def_lib, def_cnt, hash);
+EP3_INTERNAL EP3_STATUS_T DEF_LIB_Delete(DEF_LIB_SYM_T *lib, const UINT32 hash) {
+	if ((hash == DEF_LIB_SYMBOL_COUNT_MAX_INDEX) || (hash == DEF_LIB_SYMBOL_COUNT_INDEX)) {
+		return RESULT_DEF_FAIL_WRONG_ARG;
+	}
+	const int idx = DEF_LIB_Get_Idx(lib, hash);
 	if (idx < 0) {
-		L("[EP3 DEF]: Not found in DEF LIB: 0x%08X\n", hash);
-		return RESULT_FAIL;
+		L("[EP3 DEF E]: Not found: 0x%08X\n", hash);
+		return RESULT_DEF_FAIL_SYMBOL_NOT_FOUND;
 	}
 
-	L("[EP3 DEF]: Deleted: %d: 0x%08X 0x%08X\n", idx, def_lib[idx].hash, def_lib[idx].addr);
-
-	for (UINT32 i = (UINT32) idx; i < def_cnt - 1; ++i) {
-		def_lib[i] = def_lib[i + 1];
+	const UINT32 cnt = lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr;
+	for (UINT32 i = (UINT32) idx; i < cnt - 1; ++i) {
+		lib[i] = lib[i + 1];
 	}
 
-	def_lib[def_cnt - 1].hash = 0x00000000UL;
-	def_lib[def_cnt - 1].addr = 0x00000000UL;
+	lib[cnt - 1].hash = 0x00000000UL;
+	lib[cnt - 1].addr = 0x00000000UL;
 
-	--def_cnt;
-	*p_def_cnt = def_cnt;
+	DEF_LIB_Count(lib);
 
-	return RESULT_OK;
+	L("[EP3 DEF I]: Deleted %d: 0x%08X 0x%08X\n", idx, lib[idx].hash, lib[idx].addr);
+
+	return RESULT_DEF_OK;
 }
 
-static void DEF_Library_Merge(
-	DEF_LIB_Symbol *def_lib,
-	UINT32 *p_def_cnt,
-	const DEF_LIB_Symbol *fresh,
-	UINT32 fresh_cnt
-) {
-	UINT32 def_cnt = *p_def_cnt;
-	UINT32 inserted = 0;
-	UINT32 updated = 0;
-	UINT32 unchanged = 0;
-
-	for (UINT32 i = 0; i < fresh_cnt; ++i) {
-		int idx = DEF_Library_Get_Index(def_lib, def_cnt, fresh[i].hash);
-
-		if (idx >= 0) {
-			if (def_lib[idx].addr != fresh[i].addr) {
-				L("[EP3 DEF]: Reload: updated 0x%08X: 0x%08X => 0x%08X\n", fresh[i].hash, def_lib[idx].addr, fresh[i].addr);
-				def_lib[idx].addr = fresh[i].addr;
-				updated++;
-			} else {
-				unchanged++;
-			}
-		} else if (EP3_DEF_Library_Insert(def_lib, &def_cnt, fresh[i].hash, fresh[i].addr) == RESULT_OK) {
-			inserted++;
-		}
+EP3_INTERNAL void DEF_LIB_Parse_Symbol_Error(const char *line) {
+	char str[DEF_LIB_CONTENT_SYM_LINE_MAX_LEN] = { ASCII_NULL };
+	INT32 len = PORTABLE_Line_Length(line);
+	if (len > DEF_LIB_CONTENT_SYM_LINE_MAX_LEN) {
+		len = DEF_LIB_CONTENT_SYM_LINE_MAX_LEN;
 	}
-
-	*p_def_cnt = def_cnt;
-	L("[EP3 DEF]: Reload done: +%d new, ~%d updated, =%d unchanged, total %d (removed are kept).\n",
-		inserted, updated, unchanged, def_cnt
-	);
+	PORTABLE_strncpy(str, line, len);
+	str[len] = ASCII_NULL;
+	L("[EP3 DEF E]: Bad symbol at line: '%s'\n", str);
 }
 
-STATUS EP3_DEF_Library_Reload(DEF_LIB_Symbol *def_lib, UINT32 *p_def_cnt, UINT32 max_count) {
-	if ((def_lib == NULL) || (p_def_cnt == NULL) || (max_count == 0)) {
-		L("[EP3 DEF]: %s\n", "Reload: invalid arguments.");
-		return RESULT_FAIL;
+EP3_INTERNAL EP3_STATUS_T DEF_LIB_Parse(DEF_LIB_SYM_T *lib, const char *buf, const UINT32 max) {
+	if (lib == NULL) {
+		return RESULT_DEF_FAIL_NULL_ARG;
+	}
+	if (EMPTY_STR(buf)) {
+		return RESULT_DEF_FAIL_EMPTY_STRING;
 	}
 
-	// EXL, 31-Oct-2026: Parse the fresh ep3.def into a scratch table, then merge it
-	//   into the live one. The live table is never wiped: runtime-registered entries
-	//   (dlopen and friends) and already-resolved functions stay untouched.
-	DEF_LIB_Symbol *fresh = (DEF_LIB_Symbol *) EP3_Memory_Alloc(sizeof(DEF_LIB_Symbol) * max_count);
-	if (fresh == NULL) {
-		L("[EP3 DEF]: Reload: failed to allocate %d bytes for the scratch table.\n", sizeof(DEF_LIB_Symbol) * max_count);
-		return RESULT_FAIL;
-	}
+	EP3_STATUS_T is_pfw_ok = RESULT_DEF_FAIL;
+	EP3_STATUS_T is_ver_ok = RESULT_DEF_FAIL;
+	EP3_STATUS_T is_cpu_ok = RESULT_DEF_FAIL;
 
-	UINT32 fresh_cnt = EP3_DEF_Library_Load(fresh, max_count);
-	if (fresh_cnt == 0) {
-		L("[EP3 DEF]: %s\n", "Reload: nothing to merge, the live table is kept as is.");
-		EP3_Memory_Free(fresh);
-		return RESULT_FAIL;
-	}
+	const char *p = buf;
 
-	DEF_Library_Merge(def_lib, p_def_cnt, fresh, fresh_cnt);
-
-	EP3_Memory_Free(fresh);
-
-	return RESULT_OK;
-}
-
-// EXL, 02-Nov-2026: Constants ("C" lines) form a separate hash namespace, so a
-//   constant and a function may share a name without collision, and the resolver
-//   never confuses a raw value with a code address.
-
-static STATUS DEF_Library_Load_Tables(
-	DEF_LIB_Symbol *symbols,
-	UINT32 max_symbol_count,
-	UINT32 *out_symbol_count,
-	DEF_LIB_Symbol *const_symbols,
-	UINT32 max_const_count,
-	UINT32 *out_const_count
-) {
-	if (((symbols != NULL) && (out_symbol_count == NULL || max_symbol_count == 0))
-		|| ((const_symbols != NULL) && (out_const_count == NULL || max_const_count == 0))
-		|| ((symbols == NULL) && (const_symbols == NULL))) {
-		L("[EP3 DEF]: %s\n", "Load: invalid table arguments.");
-		return RESULT_FAIL;
-	}
-
-	if (out_symbol_count != NULL) {
-		*out_symbol_count = 0;
-	}
-	if (out_const_count != NULL) {
-		*out_const_count = 0;
-	}
-	if (symbols != NULL) {
-		memset(symbols, 0, sizeof(DEF_LIB_Symbol) * max_symbol_count);
-	}
-	if (const_symbols != NULL) {
-		memset(const_symbols, 0, sizeof(DEF_LIB_Symbol) * max_const_count);
-	}
-
-	char *buffer = NULL;
-	UINT32 buffer_size = 0;
-	if (DEF_Library_Read_File(EP3_ELF_LDR_DEF_NAME, &buffer, &buffer_size) != RESULT_OK) {
-		return RESULT_FAIL;
-	}
-
-	STATUS result = DEF_Library_Parse(
-		buffer,
-		symbols, max_symbol_count, out_symbol_count,
-		const_symbols, max_const_count, out_const_count
-	);
-	EP3_Memory_Free(buffer);
-
-	return result;
-}
-
-STATUS EP3_DEF_Library_Load_All(
-	DEF_LIB_Symbol *def_symbols,
-	DEF_LIB_Symbol *const_symbols,
-	UINT32 max_count,
-	UINT32 *out_symbol_count,
-	UINT32 *out_const_count
-) {
-	if ((def_symbols == NULL) || (const_symbols == NULL)
-		|| (out_symbol_count == NULL) || (out_const_count == NULL)) {
-		L("[EP3 DEF]: %s\n", "Load_All: invalid arguments.");
-		return RESULT_FAIL;
-	}
-	if (max_count == 0) {
-		max_count = DEF_LIB_MAX_SYM_COUNT;
-	}
-
-	return DEF_Library_Load_Tables(
-		def_symbols, max_count, out_symbol_count,
-		const_symbols, max_count, out_const_count
-	);
-}
-
-UINT32 EP3_DEF_Library_Load(DEF_LIB_Symbol *def_symbols, UINT32 max_count) {
-	if (!def_symbols) {
-		L("[EP3 DEF]: %s\n", "Pointer to DEF Library is NULL!\n");
-		return 0;
-	}
-	if (max_count == 0) {
-		max_count = DEF_LIB_MAX_SYM_COUNT;
-	}
-
-	UINT32 symbols_count = 0;
-	if (DEF_Library_Load_Tables(def_symbols, max_count, &symbols_count, NULL, 0, NULL) != RESULT_OK) {
-		return 0;
-	}
-	return symbols_count;
-}
-
-UINT32 EP3_DEF_Library_Load_Consts(DEF_LIB_Symbol *const_symbols, UINT32 max_count) {
-	if (!const_symbols) {
-		L("[EP3 DEF]: %s\n", "Pointer to the DEF constants is NULL!");
-		return 0;
-	}
-	if (max_count == 0) {
-		max_count = DEF_LIB_MAX_SYM_COUNT;
-	}
-
-	UINT32 const_cnt = 0;
-	if (DEF_Library_Load_Tables(NULL, 0, NULL, const_symbols, max_count, &const_cnt) != RESULT_OK) {
-		return 0;
-	}
-	return const_cnt;
-}
-
-STATUS EP3_DEF_Library_Reload_All(
-	DEF_LIB_Symbol *def_lib,
-	UINT32 *p_def_cnt,
-	DEF_LIB_Symbol *const_symbols,
-	UINT32 *p_const_cnt,
-	UINT32 max_count
-) {
-	if ((def_lib == NULL) || (p_def_cnt == NULL) || (const_symbols == NULL)
-		|| (p_const_cnt == NULL) || (max_count == 0)) {
-		L("[EP3 DEF]: %s\n", "Reload_All: invalid arguments.");
-		return RESULT_FAIL;
-	}
-
-	UINT32 scratch_size = sizeof(DEF_LIB_Symbol) * max_count * 2;
-	DEF_LIB_Symbol *fresh = (DEF_LIB_Symbol *) EP3_Memory_Alloc(scratch_size);
-	if (fresh == NULL) {
-		L("[EP3 DEF]: Reload_All: failed to allocate %d bytes for scratch tables.\n", scratch_size);
-		return RESULT_FAIL;
-	}
-
-	DEF_LIB_Symbol *fresh_consts = fresh + max_count;
-	UINT32 fresh_cnt = 0;
-	UINT32 fresh_const_cnt = 0;
-	if (DEF_Library_Load_Tables(
-		fresh, max_count, &fresh_cnt,
-		fresh_consts, max_count, &fresh_const_cnt
-	) != RESULT_OK) {
-		EP3_Memory_Free(fresh);
-		return RESULT_FAIL;
-	}
-	if (fresh_cnt == 0) {
-		L("[EP3 DEF]: %s\n", "Reload_All: no symbols to merge, live tables are kept as is.");
-		EP3_Memory_Free(fresh);
-		return RESULT_FAIL;
-	}
-
-	DEF_Library_Merge(def_lib, p_def_cnt, fresh, fresh_cnt);
-	memset(const_symbols, 0, sizeof(DEF_LIB_Symbol) * max_count);
-	for (UINT32 i = 0; i < fresh_const_cnt; ++i) {
-		const_symbols[i] = fresh_consts[i];
-	}
-	*p_const_cnt = fresh_const_cnt;
-
-	EP3_Memory_Free(fresh);
-
-	L("[EP3 DEF]: Constants reloaded: %d entries.\n", fresh_const_cnt);
-	return RESULT_OK;
-}
-
-// EXL, 02-Nov-2026: Live const-table context for the fixup API (set by the loader).
-static DEF_LIB_Symbol *EP3_Def_Consts = NULL;
-static UINT32 EP3_Def_Const_Cnt = 0;
-
-void EP3_DEF_Library_Set_Consts(DEF_LIB_Symbol *const_symbols, UINT32 const_cnt) {
-	EP3_Def_Consts = const_symbols;
-	EP3_Def_Const_Cnt = const_cnt;
-}
-
-STATUS EP3_DEF_Library_Get_Const_By_Hash(UINT32 hash, UINT32 *out_value) {
-	if ((EP3_Def_Consts == NULL) || (out_value == NULL)) {
-		return RESULT_FAIL;
-	}
-
-	hash = (hash & DEF_LIB_CONST_TAG_MASK) | DEF_LIB_CONST_TAG_PREFIX;
-	int idx = DEF_Library_Get_Index(EP3_Def_Consts, EP3_Def_Const_Cnt, hash);
-	if (idx < 0) {
-		return RESULT_FAIL;
-	}
-
-	*out_value = EP3_Def_Consts[idx].addr;
-
-	return RESULT_OK;
-}
-
-// EXL, 02-Nov-2026: Runtime constant resolution + static table fixup (Option A):
-//   images bake DEF_LIB_CONST_TAG_PREFIX-tagged FNV hashes into their const tables
-//   (the values are computed by the consts tool, since C99 cannot hash at compile
-//   time); EP3_API_Const_Fix_Table rewrites the tagged words with real values.
-
-STATUS EP3_API_Const_Get(const char *name, UINT32 *out_value) {
-	if ((name == NULL) || (name[0] == ASCII_NULL) || (out_value == NULL)) {
-		return RESULT_FAIL;
-	}
-
-	return EP3_DEF_Library_Get_Const_By_Hash(FNV1A32(name) & DEF_LIB_CONST_TAG_MASK, out_value);
-}
-
-STATUS EP3_API_Const_Fix_Table(void *mem, UINT32 size) {
-	if ((mem == NULL) || (size < sizeof(UINT32))) {
-		L("[EP3 DEF]: %s\n", "Const_Fix_Table: invalid arguments.");
-		return RESULT_FAIL;
-	}
-
-	UINT32 *word = (UINT32 *) mem;
-	UINT32 count = size / sizeof(UINT32);
-	UINT32 fixed = 0;
-	UINT32 missed = 0;
-
-	for (UINT32 i = 0; i < count; ++i) {
-		if ((word[i] & ~DEF_LIB_CONST_TAG_MASK) != DEF_LIB_CONST_TAG_PREFIX) {
-			continue;
-		}
-
-		UINT32 value = 0;
-		if (EP3_DEF_Library_Get_Const_By_Hash(word[i] & DEF_LIB_CONST_TAG_MASK, &value) == RESULT_OK) {
-			D("[EP3 DEF]: Const 0x%08X => %d\n", word[i], value);
-			word[i] = value;
-			fixed++;
+	const EP3_STATUS_T init_status = DEF_LIB_Init(lib, max);
+	if (init_status != RESULT_DEF_OK) {
+		if (init_status == RESULT_DEF_FAIL_LIBRARY_ALREADY_INITIALIZED) {
+			D("[EP3 DEF I]: %s\n", "Refreshing library...");
 		} else {
-			D("[EP3 DEF]: WARNING! Const 0x%08X not found in the def library.\n", word[i]);
-			missed++;
+			return init_status;
 		}
 	}
 
-	L("[EP3 DEF]: Const_Fix_Table 0x%08X (%d bytes): %d fixed, %d missed.\n", mem, size, fixed, missed);
+	while (*p) {
+		const char *pfw_s = "# PFW ";
+		const char *ver_s = "# VER ";
+		const char *cpu_s = "# CPU ";
+		const char *sym_s = "0x";
 
-	return (missed == 0) ? RESULT_OK : RESULT_FAIL;
+		if (PORTABLE_strncmp(p, pfw_s, DEF_LIB_HEADER_VALUE_OFFSET) == 0) {
+			is_pfw_ok = Check_PFW(p);
+		} else if (PORTABLE_strncmp(p, ver_s, DEF_LIB_HEADER_VALUE_OFFSET) == 0) {
+			is_ver_ok = Check_VER(p);
+		} else if (PORTABLE_strncmp(p, cpu_s, DEF_LIB_HEADER_VALUE_OFFSET) == 0) {
+			is_cpu_ok = Check_CPU(p);
+		} else if (PORTABLE_strncmp(p, sym_s, DEF_LIB_CONTENT_ADDR_OFFSET) == 0) {
+			DEF_LIB_SYM_T sym;
+			if (Parse_Symbol(&sym, p) != RESULT_DEF_OK) {
+				DEF_LIB_Parse_Symbol_Error(p);
+				return RESULT_DEF_FAIL_SYMBOL_PARSE_ERROR;
+			}
+			if (DEF_LIB_Add(lib, sym.hash, sym.addr) != RESULT_DEF_OK) {
+				DEF_LIB_Parse_Symbol_Error(p);
+				return RESULT_DEF_FAIL_SYMBOL_CANT_ADD;
+			}
+		}
+		PORTABLE_Line_Next(&p);
+	}
+
+	if (is_pfw_ok != RESULT_DEF_OK) {
+		L("[EP3 DEF E]: %s\n", "Wrong PFW header.");
+		return RESULT_DEF_FAIL_WRONG_HEADER_PFW;
+	}
+	if (is_ver_ok != RESULT_DEF_OK) {
+		L("[EP3 DEF E]: %s\n", "Wrong VER header.");
+		return RESULT_DEF_FAIL_WRONG_HEADER_VER;
+	}
+	if (is_cpu_ok != RESULT_DEF_OK) {
+		L("[EP3 DEF E]: %s\n", "Wrong CPU header.");
+		return RESULT_DEF_FAIL_WRONG_HEADER_CPU;
+	}
+	if (DEF_LIB_Sort_Check(lib) != RESULT_DEF_OK) {
+		return RESULT_DEF_FAIL_SORT_CHECK;
+	}
+
+	L("[EP3 DEF I]: Library parsed: %d\n", lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+
+	return RESULT_DEF_OK;
+}
+
+// TODO: Move huge things of this to Component?
+EP3_INTERNAL EP3_STATUS_T DEF_LIB_Load(DEF_LIB_SYM_T *lib, const UINT16 max_def, const char *file_name) {
+	if (lib == NULL) {
+		return RESULT_DEF_FAIL_NULL_ARG;
+	}
+	if (EMPTY_STR(file_name)) {
+		return RESULT_DEF_FAIL_EMPTY_STRING;
+	}
+
+	WCHAR file_path[CMP_COMPONENT_PATH_MAX] = { UNICODE_NULL };
+	if (CMP_Find_Component(file_name, file_path) != RESULT_CMP_OK) {
+		V("[EP3 DEF V]:", "Cannot find '%s' library.\n", file_name);
+		return RESULT_DEF_FAIL_LIBRARY_FILE_NOT_FOUND;
+	}
+
+	/* Use `DL_FsSGetFileSize()` instead `DL_FsGetFileSize()` to reduce the number of functions. */
+	const DL_FS_SIZE_T file_size = DL_FsSGetFileSize(file_path, DL_FS_OWNER_RESERVED);
+	if (file_size < FILE_SIZE_TOO_SMALL) {
+		V("[EP3 DEF V]:", "Library '%s' too small (%d bytes).\n", file_name, file_size);
+		return RESULT_DEF_FAIL_LIBRARY_TOO_SMALL;
+	}
+
+	const DL_FS_HANDLE_T file_handle = DL_FsOpenFile(file_path, DL_FS_READ_MODE, DL_FS_OWNER_RESERVED);
+	if (file_handle == DL_FS_HANDLE_INVALID) {
+		V("[EP3 DEF V]:", "Cannot open '%s' library.\n", file_name);
+		return RESULT_DEF_FAIL_LIBRARY_CANT_OPEN;
+	}
+
+	/* Add additional 4 bytes to add line ending characters. */
+	char *buf = (char *) MEM_Alloc(file_size + 4);
+	if (buf == NULL) {
+		V("[EP3 DEF V]:", "Cannot allocate %d bytes for buffer.\n", file_size + 4);
+		DL_FsCloseFile(file_handle);
+		return RESULT_DEF_FAIL_LIBRARY_CANT_ALLOCATE_BUFFER;
+	}
+	memset(buf, 0, file_size + 4);
+
+	DL_FS_COUNT_T elements_read;
+	const DL_FS_RESULT_T fs_res = DL_FsReadFile(buf, file_size, 1, file_handle, &elements_read);
+	if ((fs_res != DL_FS_RESULT_SUCCESS) || (elements_read != 1)) {
+		V("[EP3 DEF V]:", "Failed to read '%s' into '0x%08X' buffer.\n", file_name, (UINTPTR) buf);
+		MEM_Free(buf);
+		DL_FsCloseFile(file_handle);
+		return RESULT_DEF_FAIL_LIBRARY_CANT_READ_TO_BUFFER;
+	}
+
+	L("[EP3 DEF I]: Loaded %d bytes to '0x%08X' buffer.\n", file_size, (UINTPTR) buf);
+
+	DL_FsCloseFile(file_handle);
+
+	/* Add a proper line endings (if missed). */
+	if (buf[file_size - 1] != '\r' && buf[file_size - 1] != '\n') {
+		D("[EP3 DEF W]: %s\n", "No crlf at end of file.");
+		buf[file_size + 0] = '\r';
+		buf[file_size + 1] = '\n';
+	}
+
+	if (DEF_LIB_Parse(lib, buf, max_def) != RESULT_DEF_OK) {
+		V("[EP3 DEF V]:", "Failed to parse '%s'.\n", file_name);
+		MEM_Free(buf);
+		return RESULT_DEF_FAIL_LIBRARY_CANT_PARSE;
+	}
+
+	MEM_Free(buf);
+
+	return RESULT_DEF_OK;
+}
+
+EP3_PUBLIC_API EP3_STATUS_T EP3_DEF_LIB_Reload(void) {
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Получаем зарегистрированный адрес глобальной структуры из SUAPI.
+	 */
+	SU_RET_STATUS status;
+	EP3_BASE_T *ep3_base = (EP3_BASE_T *) suFindName(EP3_GLOBAL_BASE, SU_NOWAIT, &status);
+	if ((status != SU_OK) || (ep3_base == NULL)) {
+		D("[EP3 DEF E]: %s\n", "Cannot find " EP3_GLOBAL_BASE);
+		D("[EP3 DEF E]: %s\n", "suFindName()");
+		D("[EP3 DEF E]:  ep3_base=0x%08X\n", (UINTPTR) ep3_base);
+		D("[EP3 DEF E]:  status=%d\n", status);
+		return RESULT_DEF_FAIL_LIBRARY_CANT_FIND_SU_HANDLE;
+	}
+	D("[EP3 DEF D]: %s\n", "Found " EP3_GLOBAL_BASE);
+	D("[EP3 DEF D]: %s\n", "suFindName()");
+	D("[EP3 DEF D]:  status=%d\n", status);
+	D("[EP3 DEF D]:  ep3_base=0x%08X\n", (UINTPTR) ep3_base);
+
+	if ((ep3_base->max_def <= DEF_LIB_SYMBOL_COUNT_MIN_LIMIT) ||
+		(ep3_base->max_def >= DEF_LIB_SYMBOL_COUNT_MAX_LIMIT)) {
+		return RESULT_DEF_FAIL_WRONG_RANGE;
+	}
+
+	if (ep3_base->lib_addr == NULL_ADDR) {
+		ep3_base->lib_addr = (UINTPTR) MEM_Alloc(sizeof(DEF_LIB_SYM_T) * ep3_base->max_def);
+		D("[EP3 DEF I]: Allocated %d bytes for def lib.\n", sizeof(DEF_LIB_SYM_T) * ep3_base->max_def);
+		if (ep3_base->lib_addr == NULL_ADDR) {
+			V("[EP3 DEF V]:", "Cannot allocate %d bytes'.\n", sizeof(DEF_LIB_SYM_T) * ep3_base->max_def);
+			return RESULT_DEF_FAIL_LIBRARY_CANT_ALLOCATE;
+		}
+		memset((void *) ep3_base->lib_addr, 0, sizeof(DEF_LIB_SYM_T) * ep3_base->max_def);
+	}
+	D("[EP3 DEF I]:  0x%08X\n", (UINTPTR) ep3_base->lib_addr);
+
+	return DEF_LIB_Load((DEF_LIB_SYM_T *) ep3_base->lib_addr, ep3_base->max_def, EP3_ELF_DEF_NAME);
+}
+
+// TODO: Re-Implement it properly.
+STATUS EP3_DEF_Library_Get_Const_By_Hash(UINT32 hash, UINT32 *value) {
+	BOOL found = FALSE;
+	*value = DEF_LIB_Get(NULL, hash, &found);
+	return (found) ? RESULT_OK : RESULT_FAIL;
 }

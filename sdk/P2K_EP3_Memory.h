@@ -3,6 +3,8 @@
 
 #include "P2K_SDK_Base.h"
 
+#include "P2K_EP3_Base.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
@@ -13,8 +15,8 @@ extern "C" {
  * Функции для аллокации и освобождения памяти, поведение которых
  * настраивается на этапе компиляции.
  */
-extern void *EP3_Memory_Alloc(UINT32 size);
-extern void EP3_Memory_Free(void *address);
+EP3_EXTERNAL void *MEM_Alloc(UINT32 size);
+EP3_EXTERNAL void MEM_Free(void *address);
 
 #ifdef __cplusplus
 }

@@ -3,11 +3,13 @@
 
 #include "P2K_SDK_Base.h"
 
+#include "P2K_EP3_Base.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
 
-#define PATH_MAX_COMPONENT             (32)
+#define CMP_COMPONENT_PATH_MAX                             (16)
 
 /*
  * EXL, 15-Nov-2026:
@@ -30,7 +32,7 @@ extern "C" {
  *     RESULT_FAIL_WRONG_ARG
  *     RESULT_FAIL_FILE_NOT_FOUND
  */
-extern STATUS EP3_Find_Component(const char *file_name, WCHAR *out_path);
+EP3_EXTERNAL EP3_STATUS_T CMP_Find_Component(const char *file_name, WCHAR *out_path);
 
 #ifdef __cplusplus
 }

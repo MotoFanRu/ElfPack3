@@ -194,7 +194,7 @@ STATUS EP3_ELF_DYN_Load(
 
 	memset(ctx, 0, sizeof(EP3_DYN_Context));
 
-	Elf32_Phdr *elf_program_headers = EP3_Memory_Alloc(sizeof(Elf32_Phdr) * elf_header->e_phnum);
+	Elf32_Phdr *elf_program_headers = MEM_Alloc(sizeof(Elf32_Phdr) * elf_header->e_phnum);
 	if (elf_program_headers == NULL) {
 		D("[EP3 ELF]: %s\n", "Failed to allocate memory for ELF program headers.");
 		return RESULT_FAIL;
@@ -204,7 +204,7 @@ STATUS EP3_ELF_DYN_Load(
 
 	if (DL_FsFSeekFile(file_handle, (DL_FS_SEEK_OFFSET_T) elf_header->e_phoff, DL_FS_SEEK_SET) != DL_FS_RESULT_SUCCESS) {
 		D("[EP3 ELF]: Cannot SEEK to: 0x%08X\n", elf_header->e_phoff);
-		EP3_Memory_Free(elf_program_headers);
+		MEM_Free(elf_program_headers);
 		return RESULT_FAIL;
 	}
 
@@ -214,19 +214,19 @@ STATUS EP3_ELF_DYN_Load(
 		) != DL_FS_RESULT_SUCCESS
 	) {
 		D("[EP3 ELF]: %s\n", "Failed to read ELF program headers.");
-		EP3_Memory_Free(elf_program_headers);
+		MEM_Free(elf_program_headers);
 		return RESULT_FAIL;
 	}
 	if (elements_read != elf_header->e_phnum) {
 		D("[EP3 ELF]: elements_read=%d, should be %d.\n", elements_read, elf_header->e_phnum);
-		EP3_Memory_Free(elf_program_headers);
+		MEM_Free(elf_program_headers);
 		return RESULT_FAIL;
 	}
 
 	UINT32 mem_needed = EP3_ELF_Calc_Image(elf_program_headers, elf_header);
 	if (mem_needed <= MEMORY_SIZE_TOO_SMALL) {
 		D("[EP3 ELF]: Image size is too small: %d, should be > %d.\n", mem_needed, MEMORY_SIZE_TOO_SMALL);
-		EP3_Memory_Free(elf_program_headers);
+		MEM_Free(elf_program_headers);
 		return RESULT_FAIL;
 	}
 
@@ -253,7 +253,7 @@ STATUS EP3_ELF_DYN_Load(
 		mem_base = (UINT32 *) image_cfg->load_addr;
 
 		if (image_cfg->save_mem) {
-			ctx->saved_copy = EP3_Memory_Alloc(mem_needed);
+			ctx->saved_copy = MEM_Alloc(mem_needed);
 			if (ctx->saved_copy == NULL) {
 				D("[EP3 ELF]: Failed to allocate %d bytes for the original block copy.\n", mem_needed);
 				D("[EP3 ELF]: %s\n", "Falling back to the system allocator.");
@@ -274,10 +274,10 @@ STATUS EP3_ELF_DYN_Load(
 	}
 
 	if (mem_base == NULL) {
-		mem_base = EP3_Memory_Alloc(mem_needed);
+		mem_base = MEM_Alloc(mem_needed);
 		if (mem_base == NULL) {
 			D("[EP3 ELF]: Failed to allocate %d bytes.\n", mem_needed);
-			EP3_Memory_Free(elf_program_headers);
+			MEM_Free(elf_program_headers);
 			return RESULT_FAIL;
 		}
 		memset(mem_base, 0x00, mem_needed);
@@ -368,7 +368,7 @@ STATUS EP3_ELF_DYN_Load(
 	ctx->sym_table = (Elf32_Sym *) (phys_base + ctx->dyn_tags[DT_SYMTAB] - virtual_base);
 	ctx->str_table = (char *) (phys_base + ctx->dyn_tags[DT_STRTAB] - virtual_base);
 
-	EP3_Memory_Free(elf_program_headers);
+	MEM_Free(elf_program_headers);
 	D("[EP3 ELF]: Freed %d bytes of ELF Program Headers.\n", sizeof(Elf32_Phdr) * elf_header->e_phnum);
 
 	return RESULT_OK;
@@ -383,13 +383,13 @@ fail_free_image:
 			for (UINT32 i = 0; i < mem_needed; ++i) {
 				orig[i] = save[i];
 			}
-			EP3_Memory_Free(ctx->saved_copy);
+			MEM_Free(ctx->saved_copy);
 			ctx->saved_copy = NULL;
 		}
 	} else {
-		EP3_Memory_Free(mem_base);
+		MEM_Free(mem_base);
 	}
-	EP3_Memory_Free(elf_program_headers);
+	MEM_Free(elf_program_headers);
 	return RESULT_FAIL;
 }
 
@@ -685,10 +685,10 @@ static STATUS EP3_ELF_EP3_Load(
 				for (UINT32 i = 0; i < dyn_ctx.mem_size; ++i) {
 					orig[i] = save[i];
 				}
-				EP3_Memory_Free(dyn_ctx.saved_copy);
+				MEM_Free(dyn_ctx.saved_copy);
 			}
 		} else {
-			EP3_Memory_Free(dyn_ctx.mem_base);
+			MEM_Free(dyn_ctx.mem_base);
 		}
 		return RESULT_FAIL;
 	}
@@ -719,10 +719,10 @@ static STATUS EP3_ELF_EP3_Load(
 				for (UINT32 i = 0; i < dyn_ctx.mem_size; ++i) {
 					orig[i] = save[i];
 				}
-				EP3_Memory_Free(dyn_ctx.saved_copy);
+				MEM_Free(dyn_ctx.saved_copy);
 			}
 		} else {
-			EP3_Memory_Free(dyn_ctx.mem_base);
+			MEM_Free(dyn_ctx.mem_base);
 		}
 		return RESULT_FAIL;
 	}
@@ -848,35 +848,35 @@ STATUS EP3_ELF_Unload(void *elf_ptr) {
 
 // EXL, 31-Oct-2026: The live DEF library context. Kept here so the hot reload can be
 //   triggered at any time through the registered EP3_API_Def_Reload() call.
-static DEF_LIB_Symbol *EP3_Def_Library = NULL;
+static DEF_LIB_SYM_T *EP3_Def_Library = NULL;
 static UINT32 EP3_Def_Cnt = 0;
 static UINT32 EP3_Def_Capacity = 0;
-static DEF_LIB_Symbol *EP3_Def_Consts = NULL;      // C lines, separate namespace.
+static DEF_LIB_SYM_T *EP3_Def_Consts = NULL;      // C lines, separate namespace.
 static UINT32 EP3_Def_Const_Cnt = 0;
 
 // EXL, 31-Oct-2026: Hot reload of the DEF library, callable from anywhere (registered
 //   into the DEF library table itself). Merge semantics: new symbols inserted, address/
 //   type fixes applied, removed symbols kept — see EP3_DEF_Library_Reload().
-void EP3_API_Def_Reload(void) {
-	if (EP3_Def_Library == NULL) {
-		L("[EP3 DEF]: %s\n", "Reload: the DEF library is not initialized yet.");
-		return;
-	}
-
-	if (EP3_Def_Consts != NULL) {
-		if (EP3_DEF_Library_Reload_All(
-			EP3_Def_Library, &EP3_Def_Cnt,
-			EP3_Def_Consts, &EP3_Def_Const_Cnt,
-			EP3_Def_Capacity
-		) != RESULT_OK) {
-			EP3_DEF_Library_Reload(EP3_Def_Library, &EP3_Def_Cnt, EP3_Def_Capacity);
-			EP3_Def_Const_Cnt = EP3_DEF_Library_Load_Consts(EP3_Def_Consts, EP3_Def_Capacity);
-		}
-		EP3_DEF_Library_Set_Consts(EP3_Def_Consts, EP3_Def_Const_Cnt);
-	} else {
-		EP3_DEF_Library_Reload(EP3_Def_Library, &EP3_Def_Cnt, EP3_Def_Capacity);
-	}
-}
+// void EP3_API_Def_Reload(void) {
+// 	if (EP3_Def_Library == NULL) {
+// 		L("[EP3 DEF]: %s\n", "Reload: the DEF library is not initialized yet.");
+// 		return;
+// 	}
+//
+// 	if (EP3_Def_Consts != NULL) {
+// 		if (EP3_DEF_Library_Reload_All(
+// 			EP3_Def_Library, &EP3_Def_Cnt,
+// 			EP3_Def_Consts, &EP3_Def_Const_Cnt,
+// 			EP3_Def_Capacity
+// 		) != RESULT_OK) {
+// 			EP3_DEF_Library_Reload(EP3_Def_Library, &EP3_Def_Cnt, EP3_Def_Capacity);
+// 			EP3_Def_Const_Cnt = EP3_DEF_Library_Load_Consts(EP3_Def_Consts, EP3_Def_Capacity);
+// 		}
+// 		EP3_DEF_Library_Set_Consts(EP3_Def_Consts, EP3_Def_Const_Cnt);
+// 	} else {
+// 		EP3_DEF_Library_Reload(EP3_Def_Library, &EP3_Def_Cnt, EP3_Def_Capacity);
+// 	}
+// }
 
 __attribute__((used, section(".text.ep3.elf_entry_point")))
 void EP3_ELF_Loader_MainRegister(void) {

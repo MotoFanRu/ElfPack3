@@ -24,11 +24,13 @@ extern "C" {
 	#define FTR_DONT_DEFINE_LIMITS                         (0)
 	#define FTR_DONT_DEFINE_UNUSED                         (0)
 	#define FTR_DONT_DEFINE_DEPRECATED_MACROS              (0)
-	#define FTR_WARN_ON_RAW_DATA_ACCESS                    (0)
 	#define FTR_DONT_DEFINE_ACCESS_MACROS                  (0)
 	#define FTR_DONT_DEFINE_EMPTY_STR                      (0)
+	#define FTR_DONT_DEFINE_VISIBILITY_MACROS              (0)
 	#define FTR_DONT_DEFINE_C_STD_VA_ARGS                  (0)
 	#define FTR_DONT_DEFINE_C_STDLIB_FUNCTIONS             (0)
+	#define FTR_WARN_ON_RAW_DATA_ACCESS                    (0) /* TODO: */
+	#define FTR_HOST_BUILD                                 (0)
 #endif
 
 /*

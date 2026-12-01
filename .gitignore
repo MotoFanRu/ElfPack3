@@ -14,9 +14,11 @@ mcore-gcc-win*
 mcore-gcc-lin*
 
 CMakeLists.txt
-!/src/simula/CMakeLists.txt
+!/src/garbage/simula/CMakeLists.txt
 cmake-build-debug
 cmake-build-release
+src/garbage/simula/build_arm
+src/garbage/simula/mcore
 d.sh
 .zcode
 old

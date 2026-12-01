@@ -20,7 +20,7 @@ def build_ep3_so_lib(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 	def_res = a.consts.P2K_SDK_RES / recipe_name / 'ep3.def'
 
 	# EXL, 31-Oct-2026: The stub libep3.so is fake anyway, so provide link-time addresses for
-	#   symbols the test ELFs import but the recipe ep3.def does not list. The loader must
+	#   symbols the elf ELFs import but the recipe ep3.def does not list. The loader must
 	#   replace these absolute-symbol placeholders with runtime DEF/API addresses.
 	def_test_res = a.consts.P2K_SDK_BUILD / 'ep3_test.def'
 	def_lines = def_res.read_text().splitlines()
@@ -95,7 +95,7 @@ def build_ep3_test_so(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 		return True
 
 	# EXL, 31-Oct-2026: mylib.so for TestSO_1 and lib1.so (MyLib clone) for TestSO_2.
-	so_src = a.consts.P2K_SDK_SRC / 'test' / 'MyLib_1.c'
+	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'MyLib_1.c'
 	so_obj = a.consts.P2K_SDK_BUILD / 'MyLib_1.o'
 	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
 		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
@@ -104,7 +104,7 @@ def build_ep3_test_so(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 		return False
 
 	# EXL, 31-Oct-2026: lib2.so — constructor + firmware data symbol GLOBAL_VARIABLE.
-	so_src = a.consts.P2K_SDK_SRC / 'test' / 'MyLib_2.c'
+	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'MyLib_2.c'
 	so_obj = a.consts.P2K_SDK_BUILD / 'MyLib_2.o'
 	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
 		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
@@ -113,7 +113,7 @@ def build_ep3_test_so(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 		return False
 
 	# EXL, 31-Oct-2026: lib3.so — SO -> SO call into lib1.so (DT_NEEDED via stub link).
-	so_src = a.consts.P2K_SDK_SRC / 'test' / 'MyLib_3.c'
+	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'MyLib_3.c'
 	so_obj = a.consts.P2K_SDK_BUILD / 'MyLib_3.o'
 	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
 		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
@@ -140,8 +140,8 @@ def build_ep3_elf_ui(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 		*recipe.soc.opt, *recipe.toolchain.cflags_elf_ldr, *recipe.flags.build, *recipe.flags.elf_ldr
 	]
 	src_obj = [
-		(a.consts.P2K_SDK_SRC / 'test' / 'HelloUI_1.c', a.consts.P2K_SDK_BUILD / 'HelloUI_1.o'),
-		(a.consts.P2K_SDK_SRC / 'test' / 'HelloUI_2.c', a.consts.P2K_SDK_BUILD / 'HelloUI_2.o'),
+		(a.consts.P2K_SDK_SRC / 'elf' / 'HelloUI_1.c', a.consts.P2K_SDK_BUILD / 'HelloUI_1.o'),
+		(a.consts.P2K_SDK_SRC / 'elf' / 'HelloUI_2.c', a.consts.P2K_SDK_BUILD / 'HelloUI_2.o'),
 	]
 	for src, obj in src_obj:
 		if not a.toolchain.gcc_cc(recipe.toolchain, src, obj, cflags):
@@ -176,7 +176,7 @@ def build_ep3_elf_so(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 	cflags = [
 		*recipe.soc.opt, *recipe.toolchain.cflags_elf_ldr, *recipe.flags.build, *recipe.flags.elf_ldr
 	]
-	so_src = a.consts.P2K_SDK_SRC / 'test' / 'TestSO_1.c'
+	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'TestSO_1.c'
 	so_obj = a.consts.P2K_SDK_BUILD / 'TestSO_1.o'
 	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
 		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
@@ -210,7 +210,7 @@ def build_ep3_elf_so2(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 	cflags = [
 		*recipe.soc.opt, *recipe.toolchain.cflags_elf_ldr, *recipe.flags.build, *recipe.flags.elf_ldr
 	]
-	so_src = a.consts.P2K_SDK_SRC / 'test' / 'TestSO_2.c'
+	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'TestSO_2.c'
 	so_obj = a.consts.P2K_SDK_BUILD / 'TestSO_2.o'
 	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
 		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')

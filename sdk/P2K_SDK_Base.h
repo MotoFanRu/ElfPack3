@@ -265,8 +265,16 @@ extern "C" {
 
 /* EMPTY_STR */
 #if !defined(FTR_DONT_DEFINE_EMPTY_STR)
-	#define EMPTY_STR(str)          (!(str) || !(str)[0])
+	#define EMPTY_STR(str)             (!(str) || !(str)[0])
 #endif /* !FTR_DONT_DEFINE_EMPTY_STR */
+
+/* Visibility linkage. */
+#if !defined(FTR_DONT_DEFINE_VISIBILITY_MACROS)
+	#define EP3_INLINE                 static inline
+	#define EP3_INTERNAL               static
+	#define EP3_EXTERNAL               extern
+	#define EP3_PUBLIC_API             extern
+#endif /* !FTR_DONT_DEFINE_VISIBILITY_MACROS */
 
 #ifdef __cplusplus
 }

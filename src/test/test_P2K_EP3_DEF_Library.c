@@ -1,0 +1,1027 @@
+#include <P2K_SDK_Base.h>
+#include <P2K_Hash_Portable.h>
+
+#include <P2K_Assert.h>
+
+#include <P2K_EP3_Base.h>
+#include <P2K_EP3_DEF_Library.h>
+
+EP3_INTERNAL void test_Check_PFW(void) {
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_PFW("# PFW \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_PFW("# PFW \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SEPARATOR_NOT_FOUND, Check_PFW("# PFW WRONG\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SEPARATOR_NOT_FOUND, Check_PFW("# PFW WRONG\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SEPARATOR_AT_START, Check_PFW("# PFW _WRONG\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SEPARATOR_AT_START, Check_PFW("# PFW _WRONG\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_PHONE, Check_PFW("# PFW WRONG_DATA\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_PHONE, Check_PFW("# PFW WRONG_DATA\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_FIRMWARE, Check_PFW("# PFW C330_WRONG\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_FIRMWARE, Check_PFW("# PFW C330_WRONG\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_PHONE, Check_PFW("# PFW WRONG_TA02_G_06.03.25R_elf\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_PHONE, Check_PFW("# PFW WRONG_TA02_G_06.03.25R_elf\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_FIRMWARE, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf_long_long_long_long_long_long_long_long_long_long_lon\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_FIRMWARE, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf_long_long_long_long_long_long_long_long_long_long_lon\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf_long_long_long_long_long_long_long_long_long_long_long\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf_long_long_long_long_long_long_long_long_long_long_long\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf\r\n"));
+}
+
+EP3_INTERNAL void test_Check_VER(void) {
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_VER("# VER \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_VER("# VER \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SEPARATOR_NOT_FOUND, Check_VER("# VER WRONG\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SEPARATOR_NOT_FOUND, Check_VER("# VER WRONG\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SEPARATOR_AT_START, Check_VER("# VER _WRONG\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SEPARATOR_AT_START, Check_VER("# VER _WRONG\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_VERSION, Check_VER("# VER WRONG_DATA\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_VERSION, Check_VER("# VER WRONG_DATA\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_VERSION, Check_VER("# VER WRN_15-Nov-2025\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_VERSION, Check_VER("# VER WRN_15-Nov-2025\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SEPARATOR_NOT_FOUND, Check_VER("# VER 15-Nov-2025\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SEPARATOR_NOT_FOUND, Check_VER("# VER 15-Nov-2025\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_VERSION, Check_VER("# VER 15-Nov-2025_\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_VERSION, Check_VER("# VER 15-Nov-2025_\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_VER("# VER EP3_15-Nov-20256\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_VER("# VER EP3_15-Nov-20256\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_VER("# VER EP3_15-Nov-20256_long\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_VER("# VER EP3_15-Nov-20256_long\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_VER("# VER EP3_SOMETEXT\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_VER("# VER EP3_SOMETEXT\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_VER("# VER EP3_SOME_TEXT\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_VER("# VER EP3_SOME_TEXT\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_VER("# VER EP3_15-Nov-2025\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_VER("# VER EP3_15-Nov-2025\r\n"));
+}
+
+EP3_INTERNAL void test_Check_CPU(void) {
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_CPU("# CPU \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_CPU("# CPU \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_CPU, Check_CPU("# CPU NONE\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_CPU, Check_CPU("# CPU NONE\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_CPU("# CPU SOME_LONG_LONG_LONG\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_CPU("# CPU SOME_LONG_LONG_LONG\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_CPU("# CPU SOME\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_CPU("# CPU SOME\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_CPU("# CPU SOMETEXT\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_CPU("# CPU SOMETEXT\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_CPU("# CPU SOME_TEXT\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_CPU("# CPU SOME_TEXT\r\n"));
+}
+
+EP3_INTERNAL void test_Parse_Symbol(void) {
+	DEF_LIB_SYM_T sym;
+
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_NULL_ARG, Parse_Symbol(NULL, "\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "# SYM \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "# SYM \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "# SYMBOL \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "# SYMBOL \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "SYM \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "SYM \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "SYMBOL \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "SYMBOL \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, " 0x00000000 A\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 A\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 A\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 A\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 T\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 T\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 T\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 T\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 D\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 D\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 D\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 D\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 C\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 C\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 C\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 C\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 M\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 M\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 M\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 M\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 A \n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 A \r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 A Func_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0x00000000 A Func_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 A Func_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Parse_Symbol(&sym, "0X00000000 A Func_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_SYMBOL_FORMAT, Parse_Symbol(&sym, "0x00000000 AAFunc\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_SYMBOL_FORMAT, Parse_Symbol(&sym, "0x00000000 ABFunc\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x01234567 A Func\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x01234567 A Func\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x89ABCDEF A Func\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x89ABCDEF A Func\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0X01234567 A Func\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0X01234567 A Func\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0X89ABCDEF A Func\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0X89ABCDEF A Func\r\n"));
+
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x01234567 A Func_Name\n"));
+	ASSERT_EQ_INT(0x01234567, sym.addr);
+	ASSERT_EQ_INT(0xFAB0E36B, sym.hash);
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x01234567 A Func_Name\r\n"));
+	ASSERT_EQ_INT(0x01234567, sym.addr);
+	ASSERT_EQ_INT(0xFAB0E36B, sym.hash);
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0X01234567 A Func_Name\n"));
+	ASSERT_EQ_INT(0x01234567, sym.addr);
+	ASSERT_EQ_INT(0xFAB0E36B, sym.hash);
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0X01234567 A Func_Name\r\n"));
+	ASSERT_EQ_INT(0x01234567, sym.addr);
+	ASSERT_EQ_INT(0xFAB0E36B, sym.hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x89ABCDEF A Func_Name\n"));
+	ASSERT_EQ_INT(0x89ABCDEF, sym.addr);
+	ASSERT_EQ_INT(0xFAB0E36B, sym.hash);
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x89ABCDEF A Func_Name\r\n"));
+	ASSERT_EQ_INT(0x89ABCDEF, sym.addr);
+	ASSERT_EQ_INT(0xFAB0E36B, sym.hash);
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0X89ABCDEF A Func_Name\n"));
+	ASSERT_EQ_INT(0x89ABCDEF, sym.addr);
+	ASSERT_EQ_INT(0xFAB0E36B, sym.hash);
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0X89ABCDEF A Func_Name\r\n"));
+	ASSERT_EQ_INT(0x89ABCDEF, sym.addr);
+	ASSERT_EQ_INT(0xFAB0E36B, sym.hash);
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Чтобы парсер был легковесным, корректность имени функции мы не проверяем.
+	 * Поэтому у функций с пробелами тоже считаются хеши.
+	 */
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x01234567 A Func Name\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x01234567 A Func Name\r\n"));
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Проверяем корректность особых типов: константы и Thumb-функции. Хеш
+	 * у констант должен начинаться с 0xC0000000, а Thumb-функции должны
+	 * иметь +1 к адресу (нечётный адрес).
+	 */
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x12345678 T Func_Name\n"));
+	ASSERT_EQ_INT(0x12345679, sym.addr);
+	ASSERT_EQ_INT(0xFAB0E36B, sym.hash);
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x12345678 C Const_Name\r\n"));
+	ASSERT_EQ_INT(0x12345678, sym.addr);
+	ASSERT_EQ_INT(0xC772124A, sym.hash);
+	ASSERT_EQ_INT(RESULT_DEF_OK, Parse_Symbol(&sym, "0x12345678 D Const_Name\r\n"));
+	ASSERT_EQ_INT(0x12345678, sym.addr);
+	ASSERT_EQ_INT(0x1772124A, sym.hash);
+}
+
+EP3_INTERNAL void test_DEF_LIB_Init(void) {
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_NULL_ARG, DEF_LIB_Init(NULL, 8));
+
+	DEF_LIB_SYM_T lib_1[8] = { 0 };
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Init(lib_1, 8));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_LIBRARY_ALREADY_INITIALIZED, DEF_LIB_Init(lib_1, 8));
+	ASSERT_EQ_INT(8, lib_1[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(2, lib_1[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+
+	DEF_LIB_SYM_T lib_2[8] = { 0 };
+	lib_2[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash = DEF_LIB_SYMBOL_COUNT_MAX_HASH;
+	lib_2[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr = 8;
+	lib_2[DEF_LIB_SYMBOL_COUNT_INDEX].hash = DEF_LIB_SYMBOL_COUNT_HASH;
+	lib_2[DEF_LIB_SYMBOL_COUNT_INDEX].addr = 2;
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_LIBRARY_ALREADY_INITIALIZED, DEF_LIB_Init(lib_2, 8));
+
+	DEF_LIB_SYM_T lib_3[8] = { 0 };
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_RANGE, DEF_LIB_Init(lib_3, DEF_LIB_SYMBOL_COUNT_MIN_LIMIT));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_RANGE, DEF_LIB_Init(lib_3, DEF_LIB_SYMBOL_COUNT_MAX_LIMIT));
+
+	DEF_LIB_SYM_T lib_4[8] = { 0 };
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Init(lib_4, 8));
+	Parse_Symbol(&lib_4[2], "0x32345678 A Func_Name_1\n");
+	Parse_Symbol(&lib_4[3], "0x12345678 T Func_Name_4\n");
+	Parse_Symbol(&lib_4[4], "0x52345678 M Func_Name_5\n");
+	Parse_Symbol(&lib_4[5], "0xA2345678 C Const_Name_4\n");
+	Parse_Symbol(&lib_4[6], "0xB2345678 D Func_Name_6\n");
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_LIBRARY_ALREADY_INITIALIZED, DEF_LIB_Init(lib_4, 8));
+}
+
+EP3_INTERNAL void test_DEF_LIB_Count(void) {
+	DEF_LIB_SYM_T lib[8] = { 0 };
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_LIBRARY_NOT_INITIALIZED, DEF_LIB_Count(lib));
+
+	DEF_LIB_Init(lib, 8);
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Count(lib));
+
+	Parse_Symbol(&lib[2], "0x32345678 A Func_Name_1\n");
+	Parse_Symbol(&lib[3], "0x12345678 T Func_Name_4\n");
+	Parse_Symbol(&lib[4], "0x52345678 M Func_Name_5\n");
+	Parse_Symbol(&lib[5], "0xA2345678 C Const_Name_4\n");
+	Parse_Symbol(&lib[6], "0xB2345678 D Func_Name_6\n");
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Count(lib));
+
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(7, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+
+	Parse_Symbol(&lib[7], "0xB234567A A Func_Name_7\n");
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Count(lib));
+}
+
+EP3_INTERNAL void test_DEF_LIB_Sort_Check(void) {
+	DEF_LIB_SYM_T lib_1[8] = { 0 };
+	DEF_LIB_Init(lib_1, 8);
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_LIBRARY_TOO_SMALL, DEF_LIB_Sort_Check(lib_1));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib_1[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib_1[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib_1[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(2, lib_1[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+
+	Parse_Symbol(&lib_1[2], "0x42345678 A Func_Name_2\n");
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Count(lib_1));
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Sort_Check(lib_1));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib_1[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib_1[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib_1[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(3, lib_1[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0xAF3C14AA, lib_1[2].hash);
+	ASSERT_EQ_INT(0x42345678, lib_1[2].addr);
+
+	Parse_Symbol(&lib_1[3], "0x32345678 A Func_Name_1\n");
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Count(lib_1));
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Sort_Check(lib_1));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib_1[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib_1[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib_1[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(4, lib_1[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib_1[2].hash);
+	ASSERT_EQ_INT(0x32345678, lib_1[2].addr);
+	ASSERT_EQ_INT(0xAF3C14AA, lib_1[3].hash);
+	ASSERT_EQ_INT(0x42345678, lib_1[3].addr);
+
+	DEF_LIB_SYM_T lib_2[8] = { 0 };
+	DEF_LIB_Init(lib_2, 8);
+	Parse_Symbol(&lib_2[2], "0x32345678 A Func_Name_1\n");
+	Parse_Symbol(&lib_2[3], "0x12345678 T Func_Name_4\n");
+	Parse_Symbol(&lib_2[4], "0x52345678 M Func_Name_5\n");
+	Parse_Symbol(&lib_2[5], "0xA2345678 C Const_Name_4\n");
+	Parse_Symbol(&lib_2[6], "0xB2345678 D Func_Name_6\n");
+
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib_2[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib_2[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib_2[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(2, lib_2[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x32345678, lib_2[2].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib_2[2].hash);
+	ASSERT_EQ_INT(0x12345679, lib_2[3].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib_2[3].hash);
+	ASSERT_EQ_INT(0x52345678, lib_2[4].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib_2[4].hash);
+	ASSERT_EQ_INT(0xA2345678, lib_2[5].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib_2[5].hash);
+	ASSERT_EQ_INT(0xB2345678, lib_2[6].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib_2[6].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Count(lib_2));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib_2[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib_2[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib_2[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(7, lib_2[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x32345678, lib_2[2].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib_2[2].hash);
+	ASSERT_EQ_INT(0x12345679, lib_2[3].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib_2[3].hash);
+	ASSERT_EQ_INT(0x52345678, lib_2[4].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib_2[4].hash);
+	ASSERT_EQ_INT(0xA2345678, lib_2[5].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib_2[5].hash);
+	ASSERT_EQ_INT(0xB2345678, lib_2[6].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib_2[6].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Sort_Check(lib_2));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib_2[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib_2[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib_2[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(7, lib_2[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib_2[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib_2[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib_2[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib_2[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib_2[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib_2[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib_2[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib_2[5].hash);
+	ASSERT_EQ_INT(0xA2345678, lib_2[6].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib_2[6].hash);
+
+	DEF_LIB_SYM_T lib_name_collision[16] = { 0 };
+	DEF_LIB_Init(lib_name_collision, 16);
+	Parse_Symbol(&lib_name_collision[2], "0x32345678 A Func_Name_1\n");
+	Parse_Symbol(&lib_name_collision[3], "0x12345678 T Func_Name_2\n");
+	Parse_Symbol(&lib_name_collision[4], "0x52345678 M Func_Name_A\n");
+	Parse_Symbol(&lib_name_collision[5], "0xA2345678 C Const_Name_A\n");
+	Parse_Symbol(&lib_name_collision[6], "0xB2345678 D Func_Name_9\n");
+	Parse_Symbol(&lib_name_collision[7], "0xB2345678 D Func_Name_A\n");
+	Parse_Symbol(&lib_name_collision[8], "0xB2345678 T Func_Name_6\n");
+	DEF_LIB_Count(lib_name_collision);
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_COLLISION_FOUND, DEF_LIB_Sort_Check(lib_name_collision));
+
+	DEF_LIB_SYM_T lib_hash_collision[8] = { 0 };
+	DEF_LIB_Init(lib_hash_collision, 8);
+	Parse_Symbol(&lib_hash_collision[2], "0x32345678 A glbvs\n");
+	Parse_Symbol(&lib_hash_collision[3], "0x12345678 T yacxa\n");
+	Parse_Symbol(&lib_hash_collision[4], "0x52345678 M Func_Name_A\n");
+	Parse_Symbol(&lib_hash_collision[5], "0xA2345678 C Const_Name_B\n");
+	Parse_Symbol(&lib_hash_collision[6], "0xB2345678 D Func_Name_C\n");
+	DEF_LIB_Count(lib_hash_collision);
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_COLLISION_FOUND, DEF_LIB_Sort_Check(lib_hash_collision));
+}
+
+EP3_INTERNAL void test_DEF_LIB_Get_Idx(void) {
+	DEF_LIB_SYM_T lib[8] = { 0 };
+	DEF_LIB_Init(lib, 8);
+	Parse_Symbol(&lib[2], "0x32345678 A Func_Name_1\n");
+	Parse_Symbol(&lib[3], "0x12345678 T Func_Name_4\n");
+	Parse_Symbol(&lib[4], "0x52345678 M Func_Name_5\n");
+	Parse_Symbol(&lib[5], "0xA2345678 C Const_Name_4\n");
+	Parse_Symbol(&lib[6], "0xB2345678 D Func_Name_6\n");
+	DEF_LIB_Count(lib);
+	DEF_LIB_Sort_Check(lib);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(7, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[5].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[6].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[6].hash);
+
+	ASSERT_EQ_INT(-1, DEF_LIB_Get_Idx(lib, 0x52345678));
+	ASSERT_EQ_INT( 0, DEF_LIB_Get_Idx(lib, 0x00000001));
+	ASSERT_EQ_INT( 1, DEF_LIB_Get_Idx(lib, 0x00000002));
+	ASSERT_EQ_INT( 2, DEF_LIB_Get_Idx(lib, 0xA93C0B38));
+	ASSERT_EQ_INT( 5, DEF_LIB_Get_Idx(lib, 0xAE3C1317));
+	ASSERT_EQ_INT( 3, DEF_LIB_Get_Idx(lib, 0xAA3C0CCB));
+	ASSERT_EQ_INT( 6, DEF_LIB_Get_Idx(lib, 0xC891B1E1));
+	ASSERT_EQ_INT(-1, DEF_LIB_Get_Idx(lib, 0xC93C0B40));
+}
+
+EP3_INTERNAL void test_DEF_LIB_Get(void) {
+	DEF_LIB_SYM_T lib[8] = { 0 };
+	DEF_LIB_Init(lib, 8);
+	Parse_Symbol(&lib[2], "0x32345678 A Func_Name_1\n");
+	Parse_Symbol(&lib[3], "0x12345678 T Func_Name_4\n");
+	Parse_Symbol(&lib[4], "0x52345678 M Func_Name_5\n");
+	Parse_Symbol(&lib[5], "0xA2345678 C Const_Name_4\n");
+	Parse_Symbol(&lib[6], "0xB2345678 D Func_Name_6\n");
+	DEF_LIB_Count(lib);
+	DEF_LIB_Sort_Check(lib);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(7, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[5].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[6].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[6].hash);
+
+	BOOL found;
+	ASSERT_EQ_INT(8, DEF_LIB_Get(lib, 0x00000001, &found));
+	ASSERT_TRUE(found);
+	ASSERT_EQ_INT(7, DEF_LIB_Get(lib, 0x00000002, &found));
+	ASSERT_TRUE(found);
+	ASSERT_EQ_INT(0x12345679, DEF_LIB_Get(lib, 0xA93C0B38, &found));
+	ASSERT_TRUE(found);
+	ASSERT_EQ_INT(0x32345678, DEF_LIB_Get(lib, 0xAE3C1317, &found));
+	ASSERT_TRUE(found);
+	ASSERT_EQ_INT(0x52345678, DEF_LIB_Get(lib, 0xAA3C0CCB, &found));
+	ASSERT_TRUE(found);
+	ASSERT_EQ_INT(0xA2345678, DEF_LIB_Get(lib, 0xC891B1E1, &found));
+	ASSERT_TRUE(found);
+	ASSERT_EQ_INT(0x00000000, DEF_LIB_Get(lib, 0xC93C0B40, &found));
+	ASSERT_FALSE(found);
+}
+
+EP3_INTERNAL void test_DEF_LIB_Add(void) {
+	DEF_LIB_SYM_T lib[8] = { 0 };
+	DEF_LIB_Init(lib, 8);
+	Parse_Symbol(&lib[2], "0x32345678 A Func_Name_1\n");
+	Parse_Symbol(&lib[3], "0x12345678 T Func_Name_4\n");
+	Parse_Symbol(&lib[4], "0x52345678 M Func_Name_5\n");
+	Parse_Symbol(&lib[5], "0xA2345678 C Const_Name_4\n");
+	Parse_Symbol(&lib[6], "0xB2345678 D Func_Name_6\n");
+	DEF_LIB_Count(lib);
+	DEF_LIB_Sort_Check(lib);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(7, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[5].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[6].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[6].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Add(lib, FNV1A32("New_Func_1"), 0xDEADBEEF));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[5].hash);
+	ASSERT_EQ_INT(0xDEADBEEF, lib[6].addr);
+	ASSERT_EQ_INT(0xBE730FF8, lib[6].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[7].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[7].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Add(lib, FNV1A32("New_Func_1"), 0x1EE11001));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[5].hash);
+	ASSERT_EQ_INT(0x1EE11001, lib[6].addr);
+	ASSERT_EQ_INT(0xBE730FF8, lib[6].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[7].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[7].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_LIBRARY_FULL, DEF_LIB_Add(lib, FNV1A32("New_Func_2"), 0xDEADBEEF));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[5].hash);
+	ASSERT_EQ_INT(0x1EE11001, lib[6].addr);
+	ASSERT_EQ_INT(0xBE730FF8, lib[6].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[7].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[7].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Add(lib, FNV1A32("New_Func_1"), 0xBEEFDEAD));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[5].hash);
+	ASSERT_EQ_INT(0xBEEFDEAD, lib[6].addr);
+	ASSERT_EQ_INT(0xBE730FF8, lib[6].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[7].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[7].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_ARG, DEF_LIB_Add(lib, DEF_LIB_SYMBOL_COUNT_MAX_INDEX, 0xDEADBEEF));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[5].hash);
+	ASSERT_EQ_INT(0xBEEFDEAD, lib[6].addr);
+	ASSERT_EQ_INT(0xBE730FF8, lib[6].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[7].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[7].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_ARG, DEF_LIB_Add(lib, DEF_LIB_SYMBOL_COUNT_INDEX, 0xDEADBEEF));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[5].hash);
+	ASSERT_EQ_INT(0xBEEFDEAD, lib[6].addr);
+	ASSERT_EQ_INT(0xBE730FF8, lib[6].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[7].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[7].hash);
+}
+
+EP3_INTERNAL void test_DEF_LIB_Delete(void) {
+	DEF_LIB_SYM_T lib[8] = { 0 };
+	DEF_LIB_Init(lib, 8);
+	Parse_Symbol(&lib[2], "0x32345678 A Func_Name_1\n");
+	Parse_Symbol(&lib[3], "0x12345678 T Func_Name_4\n");
+	Parse_Symbol(&lib[4], "0x52345678 M Func_Name_5\n");
+	Parse_Symbol(&lib[5], "0xA2345678 C Const_Name_4\n");
+	Parse_Symbol(&lib[6], "0xB2345678 D Func_Name_6\n");
+	DEF_LIB_Count(lib);
+	DEF_LIB_Sort_Check(lib);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(7, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[5].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[6].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[6].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SYMBOL_NOT_FOUND, DEF_LIB_Delete(lib, FNV1A32("Func_Name_41")));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(7, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x52345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAA3C0CCB, lib[3].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[4].hash);
+	ASSERT_EQ_INT(0x32345678, lib[5].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[5].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[6].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[6].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Delete(lib, FNV1A32("Func_Name_5")));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(6, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[3].hash);
+	ASSERT_EQ_INT(0x32345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[4].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[5].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[5].hash);
+	ASSERT_EQ_INT(0x00000000, lib[6].addr);
+	ASSERT_EQ_INT(0x00000000, lib[6].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_ARG, DEF_LIB_Delete(lib, DEF_LIB_SYMBOL_COUNT_MAX_INDEX));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(6, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[3].hash);
+	ASSERT_EQ_INT(0x32345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[4].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[5].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[5].hash);
+	ASSERT_EQ_INT(0x00000000, lib[6].addr);
+	ASSERT_EQ_INT(0x00000000, lib[6].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_ARG, DEF_LIB_Delete(lib, DEF_LIB_SYMBOL_COUNT_INDEX));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(6, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0xB2345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAB3C0E5E, lib[3].hash);
+	ASSERT_EQ_INT(0x32345678, lib[4].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[4].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[5].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[5].hash);
+	ASSERT_EQ_INT(0x00000000, lib[6].addr);
+	ASSERT_EQ_INT(0x00000000, lib[6].hash);
+
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Delete(lib, FNV1A32("Func_Name_6")));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(5, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(0x12345679, lib[2].addr);
+	ASSERT_EQ_INT(0xA93C0B38, lib[2].hash);
+	ASSERT_EQ_INT(0x32345678, lib[3].addr);
+	ASSERT_EQ_INT(0xAE3C1317, lib[3].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[4].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[4].hash);
+	ASSERT_EQ_INT(0x00000000, lib[5].addr);
+	ASSERT_EQ_INT(0x00000000, lib[5].hash);
+	ASSERT_EQ_INT(0x00000000, lib[6].addr);
+	ASSERT_EQ_INT(0x00000000, lib[6].hash);
+}
+
+EP3_INTERNAL void test_DEF_LIB_Parse_Symbol_Error(void) {
+	const char *line_error_1 = "0x0019BCFC T AFW_GetEvCode\n0x00151B56 T APP_ConsumeEv\n";
+	DEF_LIB_Parse_Symbol_Error(line_error_1);
+
+	const char *line_error_2 = "0x0019BCFC T AFW_GetEvCode\r\n0x00151B56 T APP_ConsumeEv\r\n";
+	DEF_LIB_Parse_Symbol_Error(line_error_2);
+}
+
+EP3_INTERNAL void test_DEF_LIB_Parse(void) {
+	DEF_LIB_SYM_T lib[8] = { 0 };
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_NULL_ARG, DEF_LIB_Parse(NULL, NULL, 8));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_EMPTY_STRING, DEF_LIB_Parse(lib, NULL, 8));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_EMPTY_STRING, DEF_LIB_Parse(lib, "", 8));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_HEADER_PFW, DEF_LIB_Parse(lib, "NULL", 8));
+
+	const char *def_1 = \
+		"# Aleph-generated definitions\n" \
+		"# https://github.com/MotoFanRu/P2K-ELF-SDK\n" \
+		"#\n" \
+		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# VER EP3_30-Mar-2026\n" \
+		"# CPU ARM7\n" \
+	;
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SORT_CHECK, DEF_LIB_Parse(lib, def_1, 8));
+
+	const char *def_2 = \
+		"# Aleph-generated definitions\n" \
+		"# https://github.com/MotoFanRu/P2K-ELF-SDK\n" \
+		"#\n" \
+		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# VER EP3_30-Mar-2026\n" \
+		"# CPU ARM7\n" \
+		"\n" \
+	;
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SORT_CHECK, DEF_LIB_Parse(lib, def_2, 8));
+
+	const char *def_3 = \
+		"# Aleph-generated definitions\n" \
+		"# https://github.com/MotoFanRu/P2K-ELF-SDK\n" \
+		"#\n" \
+		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# VER EP3_30-Mar-2026\n" \
+		"# CPU ARM7\n" \
+		"\n" \
+		"0x0019BCFC T AFW_GetEvCode\n" \
+	;
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Parse(lib, def_3, 8));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(3, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_GetEvCode"), lib[2].hash);
+	ASSERT_EQ_INT(0x0019BCFD, lib[2].addr);
+	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
+
+	const char *def_4 = \
+		"# Aleph-generated definitions\n" \
+		"# https://github.com/MotoFanRu/P2K-ELF-SDK\n" \
+		"#\n" \
+		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# VER EP3_30-Mar-2026\n" \
+		"# CPU ARM7\n" \
+		"\n" \
+		"0x0019BCFC T AFW_GetEvCode\n" \
+		"0x0019BF94 A AFW_InquireRoutingStackByRegId\n" \
+	;
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Parse(lib, def_4, 8));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(4, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_InquireRoutingStackByRegId"), lib[2].hash);
+	ASSERT_EQ_INT(0x0019BF94, lib[2].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_GetEvCode"), lib[3].hash);
+	ASSERT_EQ_INT(0x0019BCFD, lib[3].addr);
+	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
+
+	const char *def_5 = \
+		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# VER EP3_30-Mar-2026\n" \
+		"# CPU ARM7\n" \
+		"\n" \
+		"0x0019BCFC T AFW_GetEvCode\n" \
+		"0x0019BF94 A AFW_InquireRoutingStackByRegId\n" \
+		"0x00156BA6 T APP_CALC_MainRegister\n" \
+		"0x00151B56 T APP_ConsumeEv\n" \
+		"0x00151C86 T APP_Exit\n" \
+		"0xA2345678 C Const_Name_4\n" \
+		;
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Parse(lib, def_5, 8));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_CALC_MainRegister"), lib[2].hash);
+	ASSERT_EQ_INT(0x00156BA7, lib[2].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_ConsumeEv"), lib[3].hash);
+	ASSERT_EQ_INT(0x00151B57, lib[3].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_Exit"), lib[4].hash);
+	ASSERT_EQ_INT(0x00151C87, lib[4].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_InquireRoutingStackByRegId"), lib[5].hash);
+	ASSERT_EQ_INT(0x0019BF94, lib[5].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_GetEvCode"), lib[6].hash);
+	ASSERT_EQ_INT(0x0019BCFD, lib[6].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[7].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[7].addr);
+	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
+
+	const char *def_5_win = \
+		"# PFW C330_TA02_G_06.03.25R_elf\r\n" \
+		"# VER EP3_30-Mar-2026\r\n" \
+		"# CPU ARM7\r\n" \
+		"\r\n" \
+		"0x0019BCFC T AFW_GetEvCode\r\n" \
+		"0x0019BF94 A AFW_InquireRoutingStackByRegId\r\n" \
+		"0x00156BA6 T APP_CALC_MainRegister\r\n" \
+		"0x00151B56 T APP_ConsumeEv\r\n" \
+		"0x00151C86 T APP_Exit\r\n" \
+		"0xA2345678 C Const_Name_4\r\n" \
+		;
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Parse(lib, def_5_win, 8));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_CALC_MainRegister"), lib[2].hash);
+	ASSERT_EQ_INT(0x00156BA7, lib[2].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_ConsumeEv"), lib[3].hash);
+	ASSERT_EQ_INT(0x00151B57, lib[3].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_Exit"), lib[4].hash);
+	ASSERT_EQ_INT(0x00151C87, lib[4].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_InquireRoutingStackByRegId"), lib[5].hash);
+	ASSERT_EQ_INT(0x0019BF94, lib[5].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_GetEvCode"), lib[6].hash);
+	ASSERT_EQ_INT(0x0019BCFD, lib[6].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[7].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[7].addr);
+	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
+
+	const char *def_6_1 = \
+		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# VER EP3_30-Mar-2026\n" \
+		"# CPU ARM7\n" \
+		"\n" \
+		"0x0019BCFC T AFW_GetEvCode\n" \
+		"0x0019BF94 A AFW_InquireRoutingStackByRegId\n" \
+		"0x00156BA6 T APP_CALC_MainRegister\n" \
+		"0x00151B56 T APP_ConsumeEv\n" \
+		"0x00151C86 T APP_Exit\n" \
+		"0xA2345678 CZConst_Name_4\n" \
+	;
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SYMBOL_PARSE_ERROR, DEF_LIB_Parse(lib, def_6_1, 8));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(7, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_CALC_MainRegister"), lib[2].hash);
+	ASSERT_EQ_INT(0x00156BA7, lib[2].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_ConsumeEv"), lib[3].hash);
+	ASSERT_EQ_INT(0x00151B57, lib[3].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_Exit"), lib[4].hash);
+	ASSERT_EQ_INT(0x00151C87, lib[4].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_InquireRoutingStackByRegId"), lib[5].hash);
+	ASSERT_EQ_INT(0x0019BF94, lib[5].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_GetEvCode"), lib[6].hash);
+	ASSERT_EQ_INT(0x0019BCFD, lib[6].addr);
+	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
+
+	const char *def_6_2 = \
+		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# VER EP3_30-Mar-2026\n" \
+		"# CPU ARM7\n" \
+		"\n" \
+		"0x0019BCFC T AFW_GetEvCode\n" \
+		"0x0019BF94 A AFW_InquireRoutingStackByRegId\n" \
+		"0x00156BA6 T APP_CALC_MainRegister\n" \
+		"0x00151B56 T APP_ConsumeEv\n" \
+		"0x00151C86 T APP_Exit\n" \
+		"0x00151C8A T Func_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_Name_Long_\n" \
+	;
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SYMBOL_PARSE_ERROR, DEF_LIB_Parse(lib, def_6_2, 8));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(7, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_CALC_MainRegister"), lib[2].hash);
+	ASSERT_EQ_INT(0x00156BA7, lib[2].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_ConsumeEv"), lib[3].hash);
+	ASSERT_EQ_INT(0x00151B57, lib[3].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_Exit"), lib[4].hash);
+	ASSERT_EQ_INT(0x00151C87, lib[4].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_InquireRoutingStackByRegId"), lib[5].hash);
+	ASSERT_EQ_INT(0x0019BF94, lib[5].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_GetEvCode"), lib[6].hash);
+	ASSERT_EQ_INT(0x0019BCFD, lib[6].addr);
+	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
+
+	const char *def_6_3 = \
+		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# VER EP3_30-Mar-2026\n" \
+		"# CPU ARM7\n" \
+		"\n" \
+		"0x0019BCFC T AFW_GetEvCode\n" \
+		"0x0019BF94 A AFW_InquireRoutingStackByRegId\n" \
+		"0x00156BA6 T APP_CALC_MainRegister\n" \
+		"0x00151B56 T APP_ConsumeEv\n" \
+		"0x00151C86 T APP_Exit\n" \
+		"0xA2345678 C Const_Name_4\n" \
+		"0x00151C8A T Function_1\n" \
+	;
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_SYMBOL_CANT_ADD, DEF_LIB_Parse(lib, def_6_3, 8));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_CALC_MainRegister"), lib[2].hash);
+	ASSERT_EQ_INT(0x00156BA7, lib[2].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_ConsumeEv"), lib[3].hash);
+	ASSERT_EQ_INT(0x00151B57, lib[3].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_Exit"), lib[4].hash);
+	ASSERT_EQ_INT(0x00151C87, lib[4].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_InquireRoutingStackByRegId"), lib[5].hash);
+	ASSERT_EQ_INT(0x0019BF94, lib[5].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_GetEvCode"), lib[6].hash);
+	ASSERT_EQ_INT(0x0019BCFD, lib[6].addr);
+	ASSERT_EQ_INT(0xC891B1E1, lib[7].hash);
+	ASSERT_EQ_INT(0xA2345678, lib[7].addr);
+	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
+
+	const char *def_5_1 = \
+		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# VER EP3_30-Mar-2026\n" \
+		"# CPU ARM7\n" \
+		"\n" \
+		"0x0019BCFC T AFW_GetEvCode\n" \
+		"0x0019BF94 A AFW_InquireRoutingStackByRegId\n" \
+		"0x00156BA6 T APP_CALC_MainRegister\n" \
+		"0x00151B56 T APP_ConsumeEv\n" \
+		"0x00151C86 T APP_Exit\n" \
+		;
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Parse(lib, def_5_1, 8));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(7, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_CALC_MainRegister"), lib[2].hash);
+	ASSERT_EQ_INT(0x00156BA7, lib[2].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_ConsumeEv"), lib[3].hash);
+	ASSERT_EQ_INT(0x00151B57, lib[3].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_Exit"), lib[4].hash);
+	ASSERT_EQ_INT(0x00151C87, lib[4].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_InquireRoutingStackByRegId"), lib[5].hash);
+	ASSERT_EQ_INT(0x0019BF94, lib[5].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_GetEvCode"), lib[6].hash);
+	ASSERT_EQ_INT(0x0019BCFD, lib[6].addr);
+
+	const char *def_5_2 = \
+		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# VER EP3_30-Mar-2026\n" \
+		"# CPU ARM7\n" \
+		"\n" \
+		"0x0019BCFC T AFW_GetEvCode\n" \
+		"0x0019BF94 A AFW_InquireRoutingStackByRegId\n" \
+		"0x00156BA6 T APP_CALC_MainRegister\n" \
+		"0x00151B56 T APP_ConsumeEv\n" \
+		"0x00151C8A T APP_Exit\n" \
+		;
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Parse(lib, def_5_2, 8));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(7, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_CALC_MainRegister"), lib[2].hash);
+	ASSERT_EQ_INT(0x00156BA7, lib[2].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_ConsumeEv"), lib[3].hash);
+	ASSERT_EQ_INT(0x00151B57, lib[3].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_Exit"), lib[4].hash);
+	ASSERT_EQ_INT(0x00151C8B, lib[4].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_InquireRoutingStackByRegId"), lib[5].hash);
+	ASSERT_EQ_INT(0x0019BF94, lib[5].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_GetEvCode"), lib[6].hash);
+	ASSERT_EQ_INT(0x0019BCFD, lib[6].addr);
+
+	const char *def_5_3 = \
+		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# VER EP3_30-Mar-2026\n" \
+		"# CPU ARM7\n" \
+		"\n" \
+		"0x0019BCFC T AFW_GetEvCode\n" \
+		"0x0019BF94 A AFW_InquireRoutingStackByRegId\n" \
+		"0x00156BA6 T APP_CALC_MainRegister\n" \
+		"0x00151B56 T APP_ConsumeEv\n" \
+		"0x00151B5A T AFW_ConsumeEvPrivate\n" \
+		"0x00151C8A T APP_Exit\n" \
+		;
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Parse(lib, def_5_3, 8));
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_MAX_HASH, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_MAX_INDEX].addr);
+	ASSERT_EQ_INT(DEF_LIB_SYMBOL_COUNT_HASH, lib[DEF_LIB_SYMBOL_COUNT_INDEX].hash);
+	ASSERT_EQ_INT(8, lib[DEF_LIB_SYMBOL_COUNT_INDEX].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_CALC_MainRegister"), lib[2].hash);
+	ASSERT_EQ_INT(0x00156BA7, lib[2].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_ConsumeEv"), lib[3].hash);
+	ASSERT_EQ_INT(0x00151B57, lib[3].addr);
+	ASSERT_EQ_INT(FNV1A32("APP_Exit"), lib[4].hash);
+	ASSERT_EQ_INT(0x00151C8B, lib[4].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_ConsumeEvPrivate"), lib[5].hash);
+	ASSERT_EQ_INT(0x00151B5B, lib[5].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_InquireRoutingStackByRegId"), lib[6].hash);
+	ASSERT_EQ_INT(0x0019BF94, lib[6].addr);
+	ASSERT_EQ_INT(FNV1A32("AFW_GetEvCode"), lib[7].hash);
+	ASSERT_EQ_INT(0x0019BCFD, lib[7].addr);
+}
+
+EP3_INTERNAL void test_DEF_LIB_Load(void) {
+	const UINT16 def_max = 1024;
+	DEF_LIB_SYM_T *lib = (DEF_LIB_SYM_T *) malloc(sizeof(DEF_LIB_SYM_T) * def_max);
+	memset((void *) lib, 0, sizeof(DEF_LIB_SYM_T) * def_max);
+
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_NULL_ARG, DEF_LIB_Load(NULL, def_max, NULL));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_EMPTY_STRING, DEF_LIB_Load(lib, def_max, NULL));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_EMPTY_STRING, DEF_LIB_Load(lib, def_max, ""));
+
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_LIBRARY_FILE_NOT_FOUND, DEF_LIB_Load(lib, def_max, " "));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_LIBRARY_FILE_NOT_FOUND, DEF_LIB_Load(lib, def_max, "not_found.def"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_LIBRARY_TOO_SMALL, DEF_LIB_Load(lib, def_max, "ep3_small.def"));
+
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Load(lib, def_max, EP3_ELF_DEF_NAME));
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Load(lib, def_max, "ep3_crlf.def"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Load(lib, def_max, "ep3_no_lf.def"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, DEF_LIB_Load(lib, def_max, "ep3_no_crlf.def"));
+}
+
+EP3_INTERNAL void test_EP3_DEF_LIB_Reload(void) {
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_LIBRARY_CANT_FIND_SU_HANDLE, EP3_DEF_LIB_Reload());
+
+	// TODO: Continue this things after implementing suRegisterThings.
+}
+
+EP3_INTERNAL void test_P2K_EP3_DEF_Library(void) {
+	RUN_TEST(test_Check_PFW);
+	RUN_TEST(test_Check_VER);
+	RUN_TEST(test_Check_CPU);
+	RUN_TEST(test_Parse_Symbol);
+
+	RUN_TEST(test_DEF_LIB_Init);
+	RUN_TEST(test_DEF_LIB_Count);
+	RUN_TEST(test_DEF_LIB_Sort_Check);
+	RUN_TEST(test_DEF_LIB_Get_Idx);
+	RUN_TEST(test_DEF_LIB_Get);
+	RUN_TEST(test_DEF_LIB_Add);
+	RUN_TEST(test_DEF_LIB_Delete);
+	RUN_TEST(test_DEF_LIB_Parse_Symbol_Error);
+	RUN_TEST(test_DEF_LIB_Parse);
+	RUN_TEST(test_DEF_LIB_Load);
+
+	RUN_TEST(test_EP3_DEF_LIB_Reload);
+}
+
+int main(void) {
+	test_P2K_EP3_DEF_Library();
+	return RESULT_OK;
+}

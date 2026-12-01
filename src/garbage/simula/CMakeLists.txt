@@ -7,28 +7,28 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 set(SOURCES
-	../P2K_EP3_Agent_Entry.c
+		../../P2K_EP3_Agent_Entry.c
 #	../P2K_EP3_APP_Viewer.c
-	../P2K_EP3_BIN_Loader.c
+		../../P2K_EP3_BIN_Loader.c
 	../P2K_EP3_Config.c
-	../P2K_EP3_DEF_Library.c
-	../P2K_EP3_ELF_Loader.c
-	../P2K_EP3_Environment.c
-	../P2K_EP3_Events.c
-	../P2K_EP3_Component.c
-	../P2K_EP3_Image_Args.c
-	../P2K_EP3_Image_Manager.c
+		../../P2K_EP3_DEF_Library.c
+		../../P2K_EP3_ELF_Loader.c
+		../../P2K_EP3_Environment.c
+		../../P2K_EP3_Events.c
+		../../P2K_EP3_Component.c
+		../../P2K_EP3_Image_Args.c
+		../../P2K_EP3_Image_Manager.c
 #	../P2K_EP3_Logger.c
-	../P2K_EP3_Memory.c
-	../P2K_EP3_SO_Loader.c
+		../../P2K_EP3_Memory.c
+		../../P2K_EP3_SO_Loader.c
 #	../P2K_EP3_Task_Reactor.c
-	P2K_EP3_Host_Stubs.c
+		P2K_EP3_Host_Stubs.c
 )
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_include_directories(${PROJECT_NAME} PRIVATE
-	${CMAKE_CURRENT_SOURCE_DIR}/../../sdk
+		../../../sdk
 )
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE

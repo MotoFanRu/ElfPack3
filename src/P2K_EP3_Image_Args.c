@@ -151,7 +151,7 @@ EP3_ImageArgs_T *EP3_ImageArgs_Build(const WCHAR *path, const char *params, UINT
 
 	// EXL, 02-Nov-2026: Pass 2 — fill.
 	Bump_T bump;
-	bump.base = (UINT8 *) EP3_Memory_Alloc(total);
+	bump.base = (UINT8 *) MEM_Alloc(total);
 	if (bump.base == NULL) {
 		return NULL;
 	}
@@ -160,7 +160,7 @@ EP3_ImageArgs_T *EP3_ImageArgs_Build(const WCHAR *path, const char *params, UINT
 
 	EP3_ImageArgs_T *args = (EP3_ImageArgs_T *) Bump_Alloc(&bump, sizeof(EP3_ImageArgs_T));
 	if (args == NULL) {
-		EP3_Memory_Free(bump.base);
+		MEM_Free(bump.base);
 		return NULL;
 	}
 	memset(args, 0, sizeof(EP3_ImageArgs_T));
@@ -175,7 +175,7 @@ EP3_ImageArgs_T *EP3_ImageArgs_Build(const WCHAR *path, const char *params, UINT
 	args->api = &EP3_Loader_Api;
 
 	if ((args->path == NULL) || (args->dir == NULL) || (argv == NULL) || (envp == NULL)) {
-		EP3_Memory_Free(bump.base);
+		MEM_Free(bump.base);
 		return NULL;
 	}
 

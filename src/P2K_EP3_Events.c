@@ -87,7 +87,7 @@ UINT32 EP3_API_Init_Event_Handlers_Tbl(APP_EV_HANDLER_ENTRY_T *tbl, UINT32 base)
 			D("New reserved event 0x%08X.\n", tbl[i].ev_code);
 		} else if ((UINT32) tbl[i].ev_code == EP3_EV_PM_API_EXIT) {
 			tbl[i].ev_code = (AFW_EVENT_CODE_T) EP3_EVENT_PM_API_EXIT;
-		} else if ((tbl[i].ev_code & ~((AFW_EVENT_CODE_T) DEF_LIB_CONST_TAG_MASK)) == (AFW_EVENT_CODE_T) DEF_LIB_CONST_TAG_PREFIX) {
+		} else if ((tbl[i].ev_code & ~((AFW_EVENT_CODE_T) DEF_LIB_CONTENT_CONST_MASK)) == (AFW_EVENT_CODE_T) DEF_LIB_CONTENT_CONST_BASE) {
 			UINT32 value = 0;
 			if (EP3_DEF_Library_Get_Const_By_Hash((UINT32) tbl[i].ev_code, &value) == RESULT_OK) {
 				tbl[i].ev_code = (AFW_EVENT_CODE_T) value;

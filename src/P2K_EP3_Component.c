@@ -6,19 +6,20 @@
 
 #include <P2K_Logger.h>
 
+#include <P2K_EP3_Base.h>
 #include <P2K_EP3_Component.h>
 
-STATUS EP3_Find_Component(const char *file_name, WCHAR *out_path) {
-	if (EMPTY_STR(file_name)) {
-		return RESULT_FAIL_WRONG_ARG;
-	}
+EP3_EXTERNAL EP3_STATUS_T CMP_Find_Component(const char *file_name, WCHAR *out_path) {
 	if (out_path == NULL) {
-		return RESULT_FAIL_WRONG_ARG;
+		return RESULT_CMP_FAIL_NULL_ARG;
+	}
+	if (EMPTY_STR(file_name)) {
+		return RESULT_CMP_FAIL_EMPTY_STRING;
 	}
 
 	int res;
 
-	char out_path_str[PATH_MAX_COMPONENT];
+	char out_path_str[CMP_COMPONENT_PATH_MAX];
 	out_path[0] = UNICODE_NULL;
 	out_path_str[0] = ASCII_NULL;
 
@@ -61,19 +62,13 @@ STATUS EP3_Find_Component(const char *file_name, WCHAR *out_path) {
 			 *
 			 * Шаг 1: Проверка /disk/ + file_name в цикле.
 			 */
-			res = snprintf(
-				out_path_str,
-				PATH_MAX_COMPONENT,
-				"/%s/%s",
-				disks[i],
-				file_name
-			);
-			if (res < PATH_MAX_COMPONENT) {
+			res = snprintf(out_path_str, CMP_COMPONENT_PATH_MAX, "/%s/%s", disks[i], file_name);
+			if (res < CMP_COMPONENT_PATH_MAX) {
 				D("[EP3 CMP D]: [1]: Trying: %s\n", out_path_str);
 				PORTABLE_u_atou(out_path_str, out_path);
 				if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > 0) {
 					D("[EP3 CMP D]: [1]:  Found: %s\n", out_path_str);
-					return RESULT_OK;
+					return RESULT_CMP_OK;
 				}
 			}
 
@@ -82,19 +77,13 @@ STATUS EP3_Find_Component(const char *file_name, WCHAR *out_path) {
 			 *
 			 * Шаг 2: Проверка /disk/elf/ + file_name в цикле.
 			 */
-			res = snprintf(
-				out_path_str,
-				PATH_MAX_COMPONENT,
-				"/%s/elf/%s",
-				disks[i],
-				file_name
-			);
-			if (res < PATH_MAX_COMPONENT) {
+			res = snprintf(out_path_str, CMP_COMPONENT_PATH_MAX, "/%s/elf/%s", disks[i], file_name);
+			if (res < CMP_COMPONENT_PATH_MAX) {
 				D("[EP3 CMP D]: [2]: Trying: %s\n", out_path_str);
 				PORTABLE_u_atou(out_path_str, out_path);
 				if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > 0) {
 					D("[EP3 CMP D]: [2]:  Found: %s\n", out_path_str);
-					return RESULT_OK;
+					return RESULT_CMP_OK;
 				}
 			}
 		}
@@ -105,13 +94,13 @@ STATUS EP3_Find_Component(const char *file_name, WCHAR *out_path) {
 	 *
 	 * Шаг 3: Проверка file_name напрямую.
 	 */
-	res = snprintf(out_path_str, PATH_MAX_COMPONENT, "%s", file_name);
-	if (res < PATH_MAX_COMPONENT) {
+	res = snprintf(out_path_str, CMP_COMPONENT_PATH_MAX, "%s", file_name);
+	if (res < CMP_COMPONENT_PATH_MAX) {
 		D("[EP3 CMP D]: [3]: Trying: %s\n", out_path_str);
 		PORTABLE_u_atou(out_path_str, out_path);
 		if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > 0) {
 			D("[EP3 CMP D]: [3]:  Found: %s\n", out_path_str);
-			return RESULT_OK;
+			return RESULT_CMP_OK;
 		}
 	}
 
@@ -122,5 +111,5 @@ STATUS EP3_Find_Component(const char *file_name, WCHAR *out_path) {
 	 */
 	out_path[0] = UNICODE_NULL;
 	D("[EP3 CMP D]: [4]: Not found: %s\n", file_name);
-	return RESULT_FAIL_FILE_NOT_FOUND;
+	return RESULT_CMP_FAIL_FILE_NOT_FOUND;
 }

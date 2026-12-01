@@ -37,11 +37,11 @@ void EP3_Image_Init(UINT32 max_slots) {
 
 	// EXL, 31-Oct-2026: Re-init drops the previous table.
 	if (EP3_Images != NULL) {
-		EP3_Memory_Free(EP3_Images);
+		MEM_Free(EP3_Images);
 		EP3_Images = NULL;
 	}
 
-	EP3_Images = (EP3_Image *) EP3_Memory_Alloc(sizeof(EP3_Image) * max_slots);
+	EP3_Images = (EP3_Image *) MEM_Alloc(sizeof(EP3_Image) * max_slots);
 	if (EP3_Images == NULL) {
 		L("[EP3 IMG]: Failed to allocate %d bytes for %d slots.\n", sizeof(EP3_Image) * max_slots, max_slots);
 		EP3_Images_Slot_Count = 0;
@@ -82,7 +82,7 @@ EP3_Image *EP3_Image_Register(
 
 		if (uri != NULL) {
 			UINT32 uri_len = (UINT32) PORTABLE_u_strlen(uri) + 1;
-			image->uri = (WCHAR *) EP3_Memory_Alloc(uri_len * sizeof(WCHAR));
+			image->uri = (WCHAR *) MEM_Alloc(uri_len * sizeof(WCHAR));
 			if (image->uri == NULL) {
 				L("[EP3 IMG]: Failed to allocate %d bytes for URI.\n", uri_len * sizeof(WCHAR));
 				memset(image, 0, sizeof(EP3_Image));
@@ -125,16 +125,16 @@ STATUS EP3_Image_Unregister(EP3_Image *image) {
 		//   block, the "mem_base" itself is not owned by the loader.
 		D("[EP3 IMG]: Restoring original block to 0x%08X.\n", image->mem_base);
 		IMG_Byte_Copy(image->mem_base, image->saved_copy, image->mem_size);
-		EP3_Memory_Free(image->saved_copy);
+		MEM_Free(image->saved_copy);
 	} else if ((image->flags & EP3_IMG_FLAG_FREE_MEM) && (image->mem_base != NULL)) {
-		EP3_Memory_Free(image->mem_base);
+		MEM_Free(image->mem_base);
 	}
 	if (image->uri != NULL) {
-		EP3_Memory_Free(image->uri);
+		MEM_Free(image->uri);
 	}
 	if (image->args_block != NULL) {
 		// EXL, 02-Nov-2026: The EP3_ImageArgs_T block (struct + argv/envp + strings).
-		EP3_Memory_Free(image->args_block);
+		MEM_Free(image->args_block);
 	}
 
 	memset(image, 0, sizeof(EP3_Image));

@@ -20,11 +20,11 @@ Comments should start with the `#` symbol, inline comments are forbidden.
 1. Comment about the generator tool.
 2. Phone firmware string comment.
 
-   The `PFW` means "phone firmware". The first part is a short name of the phone, such as `C650`, `E398`, `V3xx`, `M702iG`, etc. The remaining parts indicate the firmware version. Limit is 80 characters.
+   The `PFW` means "phone firmware". The first part is a short name of the phone, such as `C650`, `E398`, `V3xx`, `M702iG`, etc. The remaining parts indicate the firmware version. Limit is 80 (79 + '\0') characters.
 
 3. Version string comment.
 
-   - The `VER` means "version". The first part indicates that these definitions are for ElfPack 3 (`EP3`). The remaining part is the date in DD-MMM-YYYY format.
+   - The `VER` means "version". The first part indicates that these definitions are for ElfPack 3 (`EP3`). The remaining part is the date in DD-MMM-YYYY format. Limit is 16 (15 + '\0') characters.
 
 4. CPU architecture string comment.
 
@@ -34,6 +34,8 @@ Comments should start with the `#` symbol, inline comments are forbidden.
    - `MCORE210` - M-CORE M210 MCU Core.
    - `MCORE340` - M-CORE M340 MCU Core.
    - `NONE` - General definitions like global constants only.
+
+   Limit is 16 (15 + '\0') characters.
 
 5. Blank line.
 

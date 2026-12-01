@@ -74,8 +74,8 @@ void EP3_Agent_Main_Register_Entry(void) {
 	 * Ищем нужный компонент в файловой системе телефона. Если ничего не нашли,
 	 * просто выводим ошибку в лог вместо дисплея телефона и ничего не делаем.
 	 */
-	WCHAR file_path[PATH_MAX_COMPONENT];
-	if (EP3_Find_Component(EP3_ELF_LDR_NAME, file_path) != RESULT_OK) {
+	WCHAR file_path[CMP_COMPONENT_PATH_MAX];
+	if (CMP_Find_Component(EP3_ELF_LDR_NAME, file_path) != RESULT_OK) {
 		L("[EP3 AGT E]: Not found: %s", EP3_ELF_LDR_NAME);
 		return;
 	}

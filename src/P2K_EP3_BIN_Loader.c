@@ -1,7 +1,7 @@
 #include <P2K_SDK_Base.h>
 #include <P2K_C_Lib.h>
 #include <P2K_DL_File_System.h>
-
+#include <P2K_UIS_Ustring_Portable.h>
 #include <P2K_Logger.h>
 
 #include <P2K_EP3_Base.h>
@@ -10,7 +10,6 @@
 #include <P2K_EP3_Image_Manager.h>
 #include <P2K_EP3_BIN_Loader.h>
 
-#include "P2K_UIS_Ustring_Portable.h"
 
 extern STATUS EP3_API_BIN_Load(const BIN_LOADER_ARGS_T *args) {
 	P();
@@ -91,7 +90,7 @@ extern STATUS EP3_API_BIN_Load(const BIN_LOADER_ARGS_T *args) {
 		 * программы добавим 4 байта, чтобы адрес потом можно было
 		 * безопасно выровнять.
 		 */
-		load_addr = (UINTPTR) EP3_Memory_Alloc(file_size + 4);
+		load_addr = (UINTPTR) MEM_Alloc(file_size + 4);
 		if (load_addr == NULL_ADDR) {
 			DL_FsCloseFile(file_hdl);
 			return RESULT_FAIL_CANT_ALLOC;
@@ -121,7 +120,7 @@ extern STATUS EP3_API_BIN_Load(const BIN_LOADER_ARGS_T *args) {
 			L("[EP3 BIN E]:  file_size=%d\n", file_size);
 			DL_FsCloseFile(file_hdl);
 			if (bin_memory_allocated) {
-				EP3_Memory_Free((void *) original_load_addr);
+				MEM_Free((void *) original_load_addr);
 			}
 			return RESULT_FAIL_CANT_CLONE;
 		}
@@ -149,10 +148,10 @@ extern STATUS EP3_API_BIN_Load(const BIN_LOADER_ARGS_T *args) {
 		D("[EP3 BIN E]:  elements_read=%d\n", elements_read);
 		DL_FsCloseFile(file_hdl);
 		if (bin_memory_allocated) {
-			EP3_Memory_Free((void *) original_load_addr);
+			MEM_Free((void *) original_load_addr);
 		}
 		if (clone_memory_allocated) {
-			EP3_Memory_Free((void *) saved_mem_addr);
+			MEM_Free((void *) saved_mem_addr);
 		}
 		return RESULT_FAIL_FILE_CANT_READ;
 	}
@@ -191,7 +190,7 @@ extern STATUS EP3_API_BIN_Load(const BIN_LOADER_ARGS_T *args) {
 	 * приложения AFW.
 	 */
 	WCHAR *dir_path =
-		(WCHAR *) EP3_Memory_Alloc(DL_FS_MAX_PATH_NAME_LENGTH * sizeof(WCHAR));
+		(WCHAR *) MEM_Alloc(DL_FS_MAX_PATH_NAME_LENGTH * sizeof(WCHAR));
 	D("[EP3 BIN I]: Alloc dir_path=0x%08X\n", dir_path);
 	PORTABLE_u_dirname(args->file_path, dir_path);
 
@@ -213,13 +212,13 @@ extern STATUS EP3_API_BIN_Load(const BIN_LOADER_ARGS_T *args) {
 	L("[EP3 BIN I]: Returned status=%d\n", status);
 
 	D("[EP3 BIN I]: Freed dir_path=0x%08X\n", dir_path);
-	EP3_Memory_Free(dir_path);
+	MEM_Free(dir_path);
 
 	if (status == RESULT_OK_CLEAN_MEMORY) {
 		if (bin_memory_allocated) {
 			D("[EP3 BIN I]: %s\n", "Will freed binary");
 			D("[EP3 BIN I]: load_addr=0x%08X\n", (UINTPTR) bin_args.load_addr);
-			EP3_Memory_Free((void *) bin_args.load_addr);
+			MEM_Free((void *) bin_args.load_addr);
 		}
 		if (clone_memory_allocated) {
 			D("[EP3 BIN I]: %s\n", "Will restore memory");
@@ -249,7 +248,7 @@ void *EP3_API_BIN_Clone_Memory(const void *src_addr, SIZE_T size) {
 		return NULL;
 	}
 
-	void *dst_addr = EP3_Memory_Alloc(size);
+	void *dst_addr = MEM_Alloc(size);
 	if (dst_addr == NULL) {
 		return NULL;
 	}
@@ -287,7 +286,7 @@ void *EP3_API_BIN_Restore_Memory(
 
 	memcpy(dst_addr, src_addr, size);
 
-	EP3_Memory_Free(src_addr);
+	MEM_Free(src_addr);
 
 	return dst_addr;
 }

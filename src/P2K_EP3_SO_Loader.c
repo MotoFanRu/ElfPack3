@@ -22,7 +22,7 @@
 static EP3_SO *EP3_SO_Table = NULL;
 static UINT32 EP3_SO_Table_Size = 0;
 
-static DEF_LIB_Symbol *EP3_SO_Def_Lib = NULL;
+static DEF_LIB_SYM_T *EP3_SO_Def_Lib = NULL;
 static UINT32 *EP3_SO_Def_Cnt_Ptr = NULL;   // Live count: hot def library reload aware.
 
 static char EP3_SO_LibPaths[EP3_SO_MAX_LIBPATHS][EP3_SO_LIBPATH_LEN];

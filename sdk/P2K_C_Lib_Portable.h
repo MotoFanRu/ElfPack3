@@ -20,17 +20,6 @@ static inline INT32 PORTABLE_strlen(const char *src) {
 	return cnt;
 }
 
-static inline INT32 PORTABLE_strlen_line(const char *src) {
-	INT32 cnt = 0;
-	if (src != NULL) {
-		while (*src != '\r' && *src != '\n') {
-			cnt++;
-			src++;
-		}
-	}
-	return cnt;
-}
-
 static inline char *PORTABLE_strncpy(char *dest, const char *src, UINT32 n) {
 	if (n == 0) {
 		return dest;
