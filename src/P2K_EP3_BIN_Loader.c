@@ -56,6 +56,8 @@ extern STATUS EP3_API_BIN_Load(const BIN_LOADER_ARGS_T *args) {
 	 * Читаем и обновляем значения двух параметров из конфигурационного файла
 	 * вида args->file_path + '.cfg', если он имеется рядом с бинарным файлом.
 	 */
+	// TODO:
+#if 0
 	EP3_Image_Cfg_T image_cfg;
 	if (EP3_Image_Config_Load(args->file_path, &image_cfg) == RESULT_OK) {
 		load_addr = image_cfg.load_addr;
@@ -66,6 +68,7 @@ extern STATUS EP3_API_BIN_Load(const BIN_LOADER_ARGS_T *args) {
 	} else {
 		D("[EP3 BIN I]: %s\n", "Config not found");
 	}
+#endif
 
 	/*
 	 * EXL, 15-Nov-2026:

@@ -243,15 +243,15 @@ STATUS EP3_Env_Get_At(UINT32 index, const char **name, const char **value) {
 
 // EXL, 02-Nov-2026: The dispatch table exposed through EP3_ImageArgs_T.api.
 //   Extend with new loader API pointers at the END only (ABI stability for images).
-const EP3_Loader_Api_T EP3_Loader_Api = {
-	EP3_API_setenv,
-	EP3_API_getenv,
-	EP3_API_unsetenv,
-	EP3_API_Request_Event_Base,
-	EP3_API_Release_Event_Base,
-	EP3_API_Send_Event,
-	EP3_API_Send_Event_To_App,
-	EP3_API_Send_Event_To_App_Empty,
-	// EP3_API_Const_Fix_Table,
-	// EP3_API_Const_Get
-};
+// const EP3_Loader_Api_T EP3_Loader_Api = {
+// 	EP3_API_setenv,
+// 	EP3_API_getenv,
+// 	EP3_API_unsetenv,
+// 	EP3_API_Request_Event_Base,
+// 	EP3_API_Release_Event_Base,
+// 	EP3_API_Send_Event,
+// 	EP3_API_Send_Event_To_App,
+// 	EP3_API_Send_Event_To_App_Empty,
+// 	// EP3_API_Const_Fix_Table,
+// 	// EP3_API_Const_Get
+// };

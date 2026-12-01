@@ -42,7 +42,9 @@ typedef struct tagDEF_LIB_SYM_T {
 EP3_PUBLIC_API EP3_STATUS_T EP3_DEF_LIB_Reload(void);
 
 // TODO:
-STATUS EP3_DEF_Library_Get_Const_By_Hash(UINT32 hash, UINT32 *value);
+STATUS EP3_DEF_Library_Get(UINT32 hash, UINT32 *value);
+// TODO:
+STATUS EP3_DEF_Library_Insert(DEF_LIB_SYM_T *lib, const UINT32 hash, const UINT32 addr);
 
 #if defined(FTR_HOST_BUILD)
 

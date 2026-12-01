@@ -172,7 +172,7 @@ EP3_ImageArgs_T *EP3_ImageArgs_Build(const WCHAR *path, const char *params, UINT
 	Bump_Put_Wstr_Len(&bump, &args->dir, path, dir_len);
 	args->event = event;
 	args->img_man = &EP3_Image_Manager;
-	args->api = &EP3_Loader_Api;
+	// args->api = &EP3_Loader_Api;
 
 	if ((args->path == NULL) || (args->dir == NULL) || (argv == NULL) || (envp == NULL)) {
 		MEM_Free(bump.base);

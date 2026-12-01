@@ -643,7 +643,10 @@ static STATUS EP3_ELF_EP3_Load(
 	// EXL, 31-Oct-2026: Per-image config "app.elf.cfg": optional fixed load_address
 	//   (e.g. IRAM) + leave_it. Missing file = system allocator.
 	EP3_Image_Cfg_T image_cfg;
-	EP3_Image_Config_Load(file_path, &image_cfg);
+
+	// TODO:
+//	EP3_Image_Config_Load(file_path, &image_cfg);
+	memset((void *) &image_cfg, 0, sizeof(EP3_Image_Cfg_T));
 
 	// EXL, 31-Oct-2026: Two-pass dynamic linking, pass 1: deploy the image.
 	EP3_DYN_Context dyn_ctx;
@@ -851,8 +854,8 @@ STATUS EP3_ELF_Unload(void *elf_ptr) {
 static DEF_LIB_SYM_T *EP3_Def_Library = NULL;
 static UINT32 EP3_Def_Cnt = 0;
 static UINT32 EP3_Def_Capacity = 0;
-static DEF_LIB_SYM_T *EP3_Def_Consts = NULL;      // C lines, separate namespace.
-static UINT32 EP3_Def_Const_Cnt = 0;
+// static DEF_LIB_SYM_T *EP3_Def_Consts = NULL;      // C lines, separate namespace.
+// static UINT32 EP3_Def_Const_Cnt = 0;
 
 // EXL, 31-Oct-2026: Hot reload of the DEF library, callable from anywhere (registered
 //   into the DEF library table itself). Merge semantics: new symbols inserted, address/
@@ -884,37 +887,41 @@ void EP3_ELF_Loader_MainRegister(void) {
 
 	// EXL, 31-Oct-2026: Parse ep3.cfg (settings + autorun) before anything else.
 	EP3_Config_T config;
-	if (EP3_Config_Load(&config) != RESULT_OK) {
-		L("[EP3 ELF]: %s\n", "Failed to load config, using defaults.");
-		EP3_Config_Defaults(&config);
-	}
+	// TODO:
+//	if (EP3_Config_Load(&config) != RESULT_OK) {
+//		L("[EP3 ELF]: %s\n", "Failed to load config, using defaults.");
+//		EP3_Config_Defaults(&config);
+//	}
 
 	// EXL, 31-Oct-2026: Init the image registry with the configured slot count.
 	EP3_Image_Init(config.max_elfs);
 
-	EP3_Def_Library = (DEF_LIB_Symbol *) EP3_Memory_Alloc(sizeof(DEF_LIB_Symbol) * config.lib_capacity);
+	EP3_Def_Library = (DEF_LIB_SYM_T *) MEM_Alloc(sizeof(DEF_LIB_SYM_T) * config.lib_capacity);
 	if (EP3_Def_Library == NULL) {
-		L("Cannot allocate bytes: %d\n", sizeof(DEF_LIB_Symbol) * config.lib_capacity);
+		L("Cannot allocate bytes: %d\n", sizeof(DEF_LIB_SYM_T) * config.lib_capacity);
 		return;
 	}
 	EP3_Def_Capacity = config.lib_capacity;
 
 	// EXL, 02-Nov-2026: Load the constants namespace ("C" def lines) into its own
 	//   table (same capacity as the function table) and expose it to the fixup API.
-	EP3_Def_Consts = (DEF_LIB_Symbol *) EP3_Memory_Alloc(sizeof(DEF_LIB_Symbol) * EP3_Def_Capacity);
-	if (EP3_Def_Consts != NULL) {
-		if (EP3_DEF_Library_Load_All(
-			EP3_Def_Library, EP3_Def_Consts, EP3_Def_Capacity,
-			&EP3_Def_Cnt, &EP3_Def_Const_Cnt
-		) != RESULT_OK) {
-			// Preserve the separate-load behavior if either table cannot be parsed.
-			EP3_Def_Cnt = EP3_DEF_Library_Load(EP3_Def_Library, EP3_Def_Capacity);
-			EP3_Def_Const_Cnt = EP3_DEF_Library_Load_Consts(EP3_Def_Consts, EP3_Def_Capacity);
-		}
-		EP3_DEF_Library_Set_Consts(EP3_Def_Consts, EP3_Def_Const_Cnt);
-	} else {
-		EP3_Def_Cnt = EP3_DEF_Library_Load(EP3_Def_Library, EP3_Def_Capacity);
-	}
+	// EP3_Def_Consts = (DEF_LIB_SYM_T *) MEM_Alloc(sizeof(DEF_LIB_SYM_T) * EP3_Def_Capacity);
+	// if (EP3_Def_Consts != NULL) {
+	// 	if (EP3_DEF_Library_Load_All(
+	// 		EP3_Def_Library, EP3_Def_Consts, EP3_Def_Capacity,
+	// 		&EP3_Def_Cnt, &EP3_Def_Const_Cnt
+	// 	) != RESULT_OK) {
+	// 		// Preserve the separate-load behavior if either table cannot be parsed.
+	// 		EP3_Def_Cnt = EP3_DEF_Library_Load(EP3_Def_Library, EP3_Def_Capacity);
+	// 		EP3_Def_Const_Cnt = EP3_DEF_Library_Load_Consts(EP3_Def_Consts, EP3_Def_Capacity);
+	// 	}
+	// 	EP3_DEF_Library_Set_Consts(EP3_Def_Consts, EP3_Def_Const_Cnt);
+	// } else {
+	// 	EP3_Def_Cnt = EP3_DEF_Library_Load(EP3_Def_Library, EP3_Def_Capacity);
+	// }
+
+	EP3_DEF_LIB_Reload();
+
 	// EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Viewer"), (UINTPTR) EP3_APP_View);
 	L("[EP3 ELF]: Symbols: %d\n", EP3_Def_Cnt);
 
@@ -928,30 +935,30 @@ void EP3_ELF_Loader_MainRegister(void) {
 	// EXL, 31-Oct-2026: Expose the loader API to ELFs through the DEF library table, so
 	//   they call dlopen/dlsym/dlclose/dlerror and the def hot reload like any other
 	//   firmware function.
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Logger"), (UINTPTR) EP3_API_Logger);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("dlopen"), (UINTPTR) EP3_dlopen);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("dlsym"), (UINTPTR) EP3_dlsym);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("dlclose"), (UINTPTR) EP3_dlclose);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("dlerror"), (UINTPTR) EP3_dlerror);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Def_Reload"), (UINTPTR) EP3_API_Def_Reload);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("EP3_API_Logger"), (UINTPTR) EP3_API_Logger);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("dlopen"), (UINTPTR) EP3_dlopen);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("dlsym"), (UINTPTR) EP3_dlsym);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("dlclose"), (UINTPTR) EP3_dlclose);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("dlerror"), (UINTPTR) EP3_dlerror);
+	// EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Def_Reload"), (UINTPTR) EP3_API_Def_Reload);
 
 	// EXL, 01-Nov-2026: The config storage API is reachable from ELFs the same way.
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_CFG_TXT_SaveOption"), (UINTPTR) EP3_API_CFG_TXT_SaveOption);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_CFG_TXT_ReadOption"), (UINTPTR) EP3_API_CFG_TXT_ReadOption);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_CFG_BIN_Save"), (UINTPTR) EP3_API_CFG_BIN_Save);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_CFG_BIN_Read"), (UINTPTR) EP3_API_CFG_BIN_Read);
+	// EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("EP3_API_CFG_TXT_SaveOption"), (UINTPTR) EP3_API_CFG_TXT_SaveOption);
+	// EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("EP3_API_CFG_TXT_ReadOption"), (UINTPTR) EP3_API_CFG_TXT_ReadOption);
+	// EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("EP3_API_CFG_BIN_Save"), (UINTPTR) EP3_API_CFG_BIN_Save);
+	// EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("EP3_API_CFG_BIN_Read"), (UINTPTR) EP3_API_CFG_BIN_Read);
 
 	// EXL, 01-Nov-2026: The shared environment variables are reachable from images too.
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("setenv"), (UINTPTR) EP3_API_setenv);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("getenv"), (UINTPTR) EP3_API_getenv);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("unsetenv"), (UINTPTR) EP3_API_unsetenv);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Send_Event"), (UINTPTR) EP3_API_Send_Event);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Send_Event_To_App"), (UINTPTR) EP3_API_Send_Event_To_App);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Send_Event_To_App_Empty"), (UINTPTR) EP3_API_Send_Event_To_App_Empty);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Request_Event_Base"), (UINTPTR) EP3_API_Request_Event_Base);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Const_Fix_Table"), (UINTPTR) EP3_API_Const_Fix_Table);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Const_Get"), (UINTPTR) EP3_API_Const_Get);
-	EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Init_Event_Handlers_Tbl"), (UINTPTR) EP3_API_Init_Event_Handlers_Tbl);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("setenv"), (UINTPTR) EP3_API_setenv);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("getenv"), (UINTPTR) EP3_API_getenv);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("unsetenv"), (UINTPTR) EP3_API_unsetenv);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("EP3_API_Send_Event"), (UINTPTR) EP3_API_Send_Event);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("EP3_API_Send_Event_To_App"), (UINTPTR) EP3_API_Send_Event_To_App);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("EP3_API_Send_Event_To_App_Empty"), (UINTPTR) EP3_API_Send_Event_To_App_Empty);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("EP3_API_Request_Event_Base"), (UINTPTR) EP3_API_Request_Event_Base);
+	// EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Const_Fix_Table"), (UINTPTR) EP3_API_Const_Fix_Table);
+	// EP3_DEF_Library_Insert(EP3_Def_Library, &EP3_Def_Cnt, FNV1A32("EP3_API_Const_Get"), (UINTPTR) EP3_API_Const_Get);
+	EP3_DEF_Library_Insert(EP3_Def_Library, FNV1A32("EP3_API_Init_Event_Handlers_Tbl"), (UINTPTR) EP3_API_Init_Event_Handlers_Tbl);
 
 	// EXL, 31-Oct-2026: Smoke test load kept from the previous iteration, runs only
 	//   when there is no autorun list to execute.
@@ -975,4 +982,12 @@ void EP3_ELF_Loader_MainRegister(void) {
 	}
 
 	L("%s\n", "End!");
+}
+
+STATUS EP3_API_View(const char *title, const char *format, ...) {
+	// TODO:
+	UNUSED(title);
+	UNUSED(format);
+
+	return RESULT_OK;
 }

@@ -104,7 +104,7 @@ extern UINT32 EP3_Resolve_Symbol(const char *sym_str);
 //   The SO table size follows the image registry capacity (max_elfs): ELFs, BINs, .so
 //   libraries and ELF symbol providers all draw from the same image budget.
 extern void EP3_SO_Init(
-	DEF_LIB_Symbol *def_symbols, UINT32 *p_def_cnt,
+	DEF_LIB_SYM_T *def_symbols, UINT32 *p_def_cnt,
 	char libpaths[][EP3_SO_LIBPATH_LEN], UINT32 libpath_cnt
 );
 extern EP3_SO *EP3_SO_Load(const char *name, const char *dir);   // Loads or dedups (refs++).

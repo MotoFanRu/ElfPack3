@@ -8,6 +8,12 @@
 * 🟥 — Failed
 * 🟦 — Out of interest
 
+## Dec, 2026
+
+* 🟨 Is SO Libraries really shared?
+* 🟨 Reimplement CFG API.
+* 🟨 Reimplement DEF API.
+
 ## Nov, 2026
 
 * ✅ Environment variables.

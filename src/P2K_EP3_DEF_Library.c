@@ -532,8 +532,12 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_DEF_LIB_Reload(void) {
 }
 
 // TODO: Re-Implement it properly.
-STATUS EP3_DEF_Library_Get_Const_By_Hash(UINT32 hash, UINT32 *value) {
+STATUS EP3_DEF_Library_Get(UINT32 hash, UINT32 *value) {
 	BOOL found = FALSE;
 	*value = DEF_LIB_Get(NULL, hash, &found);
 	return (found) ? RESULT_OK : RESULT_FAIL;
+}
+
+STATUS EP3_DEF_Library_Insert(DEF_LIB_SYM_T *lib, const UINT32 hash, const UINT32 addr) {
+	return (DEF_LIB_Add(lib, hash, addr) == RESULT_DEF_OK) ? RESULT_OK : RESULT_FAIL;
 }

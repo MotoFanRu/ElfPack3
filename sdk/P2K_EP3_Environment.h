@@ -56,7 +56,7 @@ typedef struct tagEP3_Loader_Api {
 	STATUS (*const_get)(const char *name, UINT32 *out_value);
 } EP3_Loader_Api_T;
 
-extern const EP3_Loader_Api_T EP3_Loader_Api;
+// extern const EP3_Loader_Api_T EP3_Loader_Api;
 
 #ifdef __cplusplus
 }

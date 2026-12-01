@@ -129,8 +129,9 @@ UINT32 EP3_Resolve_Symbol(const char *sym_str) {
 
 	// EXL, 31-Oct-2026: 1. DEF library (firmware functions, FNV1A binary search).
 	if ((EP3_SO_Def_Lib != NULL) && (EP3_SO_Def_Cnt_Ptr != NULL) && (*EP3_SO_Def_Cnt_Ptr > 0)) {
-		UINT32 sym_addr = EP3_DEF_Library_Get(EP3_SO_Def_Lib, *EP3_SO_Def_Cnt_Ptr, FNV1A32(sym_str));
-		if (sym_addr != 0) {
+		UINT32 sym_addr;
+		BOOL status = EP3_DEF_Library_Get(FNV1A32(sym_str), &sym_addr);
+		if ((sym_addr != 0) && status) {
 			D("[EP3 SO]: Found '%s' in DEF Lib: 0x%08X\n", sym_str, sym_addr);
 			return sym_addr;
 		}
@@ -154,7 +155,7 @@ UINT32 EP3_Resolve_Symbol(const char *sym_str) {
 }
 
 void EP3_SO_Init(
-	DEF_LIB_Symbol *def_symbols, UINT32 *p_def_cnt,
+	DEF_LIB_SYM_T *def_symbols, UINT32 *p_def_cnt,
 	char libpaths[][EP3_SO_LIBPATH_LEN], UINT32 libpath_cnt
 ) {
 	// EXL, 31-Oct-2026: One shared budget: SO records (libraries + ELF providers) follow
@@ -169,11 +170,11 @@ void EP3_SO_Init(
 	}
 
 	if (EP3_SO_Table != NULL) {
-		EP3_Memory_Free(EP3_SO_Table);
+		MEM_Free(EP3_SO_Table);
 		EP3_SO_Table = NULL;
 	}
 
-	EP3_SO_Table = (EP3_SO *) EP3_Memory_Alloc(sizeof(EP3_SO) * max_so);
+	EP3_SO_Table = (EP3_SO *) MEM_Alloc(sizeof(EP3_SO) * max_so);
 	if (EP3_SO_Table == NULL) {
 		L("[EP3 SO]: Failed to allocate %d bytes for %d slots.\n", sizeof(EP3_SO) * max_so, max_so);
 		EP3_SO_Table_Size = 0;
@@ -384,7 +385,9 @@ EP3_SO *EP3_SO_Load(const char *name, const char *dir) {
 	//   (e.g. IRAM) + leave_it. Missing file = system allocator.
 	PORTABLE_u_atou(path, wpath);
 	EP3_Image_Cfg_T image_cfg;
-	EP3_Image_Config_Load(wpath, &image_cfg);
+
+	// TODO:
+//	EP3_Image_Config_Load(wpath, &image_cfg);
 
 	// EXL, 31-Oct-2026: Two-pass scheme, pass 1: deploy the image and parse the tags.
 	EP3_DYN_Context dyn_ctx;
@@ -454,10 +457,10 @@ EP3_SO *EP3_SO_Load(const char *name, const char *dir) {
 				for (UINT32 i = 0; i < dyn_ctx.mem_size; ++i) {
 					orig[i] = save[i];
 				}
-				EP3_Memory_Free(dyn_ctx.saved_copy);
+				MEM_Free(dyn_ctx.saved_copy);
 			}
 		} else {
-			EP3_Memory_Free(dyn_ctx.mem_base);
+			MEM_Free(dyn_ctx.mem_base);
 		}
 		memset(so, 0, sizeof(EP3_SO));
 		SO_Set_Error("Image registry is full.");
@@ -512,7 +515,7 @@ STATUS EP3_SO_Release(EP3_SO *so) {
 			status = RESULT_FAIL;
 		}
 	} else {
-		EP3_Memory_Free(so->mem_base);
+		MEM_Free(so->mem_base);
 	}
 
 	memset(so, 0, sizeof(EP3_SO));
