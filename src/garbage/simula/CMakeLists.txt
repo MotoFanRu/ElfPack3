@@ -7,7 +7,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 set(SOURCES
-		../../P2K_EP3_Agent_Entry.c
+		../../P2K_EP3_BIN_Entry.c
 #	../P2K_EP3_APP_Viewer.c
 		../../P2K_EP3_BIN_Loader.c
 	../P2K_EP3_Config.c

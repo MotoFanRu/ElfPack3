@@ -29,6 +29,7 @@ extern "C" {
 	#define FTR_DONT_DEFINE_VISIBILITY_MACROS              (0)
 	#define FTR_DONT_DEFINE_C_STD_VA_ARGS                  (0)
 	#define FTR_DONT_DEFINE_C_STDLIB_FUNCTIONS             (0)
+	#define FTR_DONT_DEFINE_ADDR                           (0)
 	#define FTR_WARN_ON_RAW_DATA_ACCESS                    (0) /* TODO: */
 	#define FTR_HOST_BUILD                                 (0)
 #endif

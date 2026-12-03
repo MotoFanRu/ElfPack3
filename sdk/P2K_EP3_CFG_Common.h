@@ -44,7 +44,7 @@ typedef struct tagCFG_GEN_T {
 } CFG_GEN_T;
 
 typedef struct tagCFG_EXE_T {
-	UINT32 load_addr;
+	ADDR load_addr;
 	BOOL leave_it;
 } CFG_EXE_T;
 

@@ -1,10 +1,9 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_C_Arg.h>
 #include <P2K_C_Lib.h>
 #include <P2K_C_Lib_Portable.h>
 #include <P2K_UIS_Ustring_Portable.h>
-#include <P2K_SUAPI.h>
 #include <P2K_Application.h>
+#include <P2K_UIS.h>
 
 #include <P2K_Logger.h>
 
@@ -22,46 +21,49 @@ typedef struct {
 	WCHAR viewer_msg[VIEWER_MESSAGE_MAX_LENGTH];
 } APP_DATA_T;
 
-static SYN_RETURN_STATUS_T AppStart(
+#if !defined(FTR_HOST_BUILD)
+
+EP3_INTERNAL SYN_RETURN_STATUS_T AppStart(
 	AFW_EVENT_GROUP_T *p_evg,
-	AFW_APP_REGISTRY_ID_T reg_id,
+	const AFW_APP_REGISTRY_ID_T reg_id,
 	const AFW_EV_DATA_APP_REG_T *reg_hdl
 );
-static SYN_RETURN_STATUS_T AppExit(
+EP3_INTERNAL SYN_RETURN_STATUS_T AppExit(
 	AFW_EVENT_GROUP_T *p_evg,
 	APP_INSTANCE_DATA_T *p_apd
 );
-static SYN_RETURN_STATUS_T AppView(
+EP3_INTERNAL SYN_RETURN_STATUS_T AppView(
 	AFW_EVENT_GROUP_T *p_evg,
 	APP_INSTANCE_DATA_T *p_apd
 );
 
+#endif /* !FTR_HOST_BUILD */
+
 static const APP_EV_HANDLER_ENTRY_T app_state_any_ev_table[] = {
-	{ AFW_EV_SHUT_DOWN_ALL, AppExit },
-	{ APP_END_EV_TABLE, APP_INVALID_FUNCTION_PTR }
+	{ .ev_code = AFW_EV_SHUT_DOWN_ALL, .p_ev_func = AppExit                  },
+	{ .ev_code = APP_END_EV_TABLE,     .p_ev_func = APP_INVALID_FUNCTION_PTR }
 };
 
 static const APP_EV_HANDLER_ENTRY_T app_state_view_ev_table[] = {
-	{ AFW_EV_GRANT_TOKEN, APP_HandleUITokenGranted },
-	{ AFW_EV_GAIN_FOCUS, AppView },
-	{ UIS_EV_DIALOG_DONE, APP_HandleConsumeEvAndExit },
-	{ UIS_EV_DONE, APP_HandleConsumeEvAndExit },
-	{ APP_END_EV_TABLE, APP_INVALID_FUNCTION_PTR }
+	{ .ev_code = AFW_EV_GRANT_TOKEN, .p_ev_func = APP_HandleUITokenGranted   },
+	{ .ev_code = AFW_EV_GAIN_FOCUS,  .p_ev_func = AppView                    },
+	{ .ev_code = UIS_EV_DIALOG_DONE, .p_ev_func = APP_HandleConsumeEvAndExit },
+	{ .ev_code = UIS_EV_DONE,        .p_ev_func = APP_HandleConsumeEvAndExit },
+	{ .ev_code = APP_END_EV_TABLE,   .p_ev_func = APP_INVALID_FUNCTION_PTR   }
 };
 
 static const APP_STATE_TRANSIT_T app_state_trans_table[] = {
 	{
-		APP_STATE_ANY,
-		APP_INVALID_FUNCTION_PTR,
-		APP_INVALID_FUNCTION_PTR,
-		app_state_any_ev_table
-	},
-	{
-		APP_STATE_VIEW,
-		APP_INVALID_FUNCTION_PTR,
-		APP_INVALID_FUNCTION_PTR,
-		app_state_view_ev_table
-	},
+		.state          = APP_STATE_ANY,
+		.entry_function = APP_INVALID_FUNCTION_PTR,
+		.exit_function  = APP_INVALID_FUNCTION_PTR,
+		.ev_handler     = app_state_any_ev_table
+	}, {
+		.state          = APP_STATE_VIEW,
+		.entry_function = APP_INVALID_FUNCTION_PTR,
+		.exit_function  = APP_INVALID_FUNCTION_PTR,
+		.ev_handler     = app_state_view_ev_table
+	}
 };
 
 static const AFW_EVENT_CODE_T app_event_reg_table[] = {
@@ -70,86 +72,65 @@ static const AFW_EVENT_CODE_T app_event_reg_table[] = {
 
 static const char app_name_string[APP_NAME_SIZE + 1] = "EP3_Viewer";
 
-void EP3_APP_Viewer_Register(void) {
+EP3_EXTERNAL void APP_Viewer_MainRegister(void) {
 	P();
 
-	const SYN_RETURN_STATUS_T status = APP_Register(
+	const SYN_RETURN_STATUS_T reg_status = APP_Register(
 		&app_event_reg_table[0],
 		ARRAY_SIZE(app_event_reg_table),
 		app_state_trans_table,
 		APP_STATE_MAX,
 		AppStart
 	);
-	if (status != SYN_SUCCESS) {
-		D("[EP3 APV E]: Cannot register: %s\n", app_name_string);
-		D("[EP3 APV E]: %s\n", "APP_Register()");
-		D("[EP3 APV E]:  status=%d\n", status);
-		D("[EP3 APV E]:  AppStart=0x%08X\n", (UINTPTR) AppStart);
+	if (reg_status != SYN_SUCCESS) {
+		D("[E3 AV E]: Cannot register: %s\n", app_name_string);
+		D("[E3 AV E]: %s\n", "APP_Register()");
+		D("[E3 AV E]:  AppStart=" PRI_ADDR "\n", (ADDR) AppStart);
+		D("[E3 AV E]:  ret=%d\n", reg_status);
 		return;
 	}
-	D("[EP3 APV D]: Registered %s\n", app_name_string);
-	D("[EP3 APV D]: %s\n", "APP_Register()");
-	D("[EP3 APV D]:  status=%d\n", status);
-	D("[EP3 APV D]:  AppStart=0x%08X\n", (UINTPTR) AppStart);
-
-	/*
-	 * EXL, 15-Nov-2026:
-	 *
-	 * Регистрируем в SUAPI главную функцию вызывающую окно как API.
-	 * Это позволит использовать её глобально без внесения в библиотеки.
-	 */
-	SU_RET_STATUS result;
-	const UINTPTR func_addr = (UINTPTR) &EP3_API_View;
-	suRegisterName(APP_VIEWER_FUNC_NAME, (UINT32) func_addr, &result);
-	if (result != SU_OK) {
-		D("[EP3 APV E]: %s\n", "Cannot register " APP_VIEWER_FUNC_NAME);
-		D("[EP3 APV E]: %s\n", "suRegisterName()");
-		D("[EP3 APV E]:  status=%d\n", status);
-		D("[EP3 APV E]:  func_addr=0x%08X\n", (UINTPTR) func_addr);
-		return;
-	}
-	D("[EP3 APV D]: %s\n", "Registered " APP_VIEWER_FUNC_NAME);
-	D("[EP3 APV D]: %s\n", "suRegisterName()");
-	D("[EP3 APV D]:  status=%d\n", status);
-	D("[EP3 APV D]:  func_addr=0x%08X\n", (UINTPTR) func_addr);
+	D("[E3 AV D]: Registered: %s\n", app_name_string);
+	D("[E3 AV D]: %s\n", "APP_Register()");
+	D("[E3 AV D]:  AppStart=" PRI_ADDR "\n", (ADDR) AppStart);
+	D("[E3 AV D]:  ret=%d\n", reg_status);
 }
 
-static SYN_RETURN_STATUS_T AppStart(
+EP3_INTERNAL SYN_RETURN_STATUS_T AppStart(
 	AFW_EVENT_GROUP_T *p_evg,
-	AFW_APP_REGISTRY_ID_T reg_id,
+	const AFW_APP_REGISTRY_ID_T reg_id,
 	const AFW_EV_DATA_APP_REG_T *reg_hdl
 ) {
-	UNUSED(reg_hdl);
-
 	P();
-	D("[EP3 APV D]: %s\n", "AppStart()");
-	D("[EP3 APV D]:  p_evg=0x%08X\n", p_evg);
-	D("[EP3 APV D]:  reg_id=0x%04X\n", reg_id);
-	D("[EP3 APV D]:  reg_hdl=0x%08X\n", reg_hdl);
+	UNUSED(reg_hdl);
+	D("[E3 AV D]: %s\n", "AppStart()");
+	D("[E3 AV D]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
+	D("[E3 AV D]:  reg_id=0x%04X\n", reg_id);
+	D("[E3 AV D]:  reg_hdl=0x%08X\n", reg_hdl);
 
 	if (AFW_InquireRoutingStackByRegId(reg_id) == SYN_SUCCESS) {
-		D("[EP3 APV E]: %s\n", "The app is already running");
-		D("[EP3 APV E]: %s\n", "AFW_InquireRoutingStackByRegId()");
-		D("[EP3 APV E]:  reg_id=0x%04X\n", reg_id);
+		D("[E3 AV E]: App is already running: %s\n", app_name_string);
+		D("[E3 AV E]: %s\n", "AFW_InquireRoutingStackByRegId()");
+		D("[E3 AV E]:  reg_id=0x%04X\n", reg_id);
+		D("[E3 AV E]:  ret=0x%08X\n", SYN_SUCCESS);
 		return SYN_FAIL;
 	}
 
-	AFW_EVENT_T *event = AFW_GetEv(p_evg);
+	const AFW_EVENT_T *event = AFW_GetEv(p_evg);
 	if (event->ev_code != APP_VIEWER_STARTUP_EVENT) {
-		D("[EP3 APV E]: %s\n", "Unknown event");
-		D("[EP3 APV E]: %s\n", "AFW_GetEv()");
-		D("[EP3 APV E]:  ev_code=0x%08X\n", event->ev_code);
+		D("[E3 AV E]: %s\n", "Unknown event!");
+		D("[E3 AV E]: %s\n", "AFW_GetEv()");
+		D("[E3 AV E]:  ev_code=0x%08X\n", event->ev_code);
 		return SYN_FAIL;
 	}
 	if (event->ev_bsize == 0) {
-		D("[EP3 APV E]: %s\n", "No event data");
-		D("[EP3 APV E]: %s\n", "AFW_GetEv()");
-		D("[EP3 APV E]:  ev_bsize=0x%08X\n", event->ev_bsize);
+		D("[E3 AV E]: %s\n", "Event have no data!");
+		D("[E3 AV E]: %s\n", "AFW_GetEv()");
+		D("[E3 AV E]:  ev_bsize=0x%08X\n", event->ev_bsize);
 		return SYN_FAIL;
 	}
-	D("[EP3 APV D]: %s\n", "Event with data");
-	D("[EP3 APV D]: %s\n", "AFW_GetEv()");
-	D("[EP3 APV D]:  ev_bsize=0x%08X\n", event->ev_bsize);
+	D("[E3 AV D]: %s\n", "Received event with data!");
+	D("[E3 AV D]: %s\n", "AFW_GetEv()");
+	D("[E3 AV D]:  ev_bsize=0x%08X\n", event->ev_bsize);
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -164,9 +145,9 @@ static SYN_RETURN_STATUS_T AppStart(
 		AFW_APP_CENTRICITY_SECONDARY, AFW_FOCUS, AFW_POSITION_TOP
 	);
 	if (appd == SYN_NULL) {
-		D("[EP3 APV E]: %s\n", "Cannot init app struct and data");
-		D("[EP3 APV E]: %s\n", "APP_InitAppData()");
-		D("[EP3 APV E]:  appd=%s\n", "SYN_NULL");
+		D("[E3 AV E]: %s\n", "Cannot init app struct and data!");
+		D("[E3 AV E]: %s\n", "APP_InitAppData()");
+		D("[E3 AV E]:  ret=%s\n", "SYN_NULL");
 		return SYN_FAIL;
 	}
 
@@ -179,18 +160,15 @@ static SYN_RETURN_STATUS_T AppStart(
 	 * Разделителем заголовка и текста является обычный символ 'ASCII_NULL'.
 	 */
 	PORTABLE_u_atou((const char *) (event->ev_auxd), appd->viewer_title);
-	PORTABLE_u_atou(
-		(const char *) ((event->ev_auxd) + VIEWER_TITLE_MAX_LENGTH),
-		appd->viewer_msg
-	);
+	PORTABLE_u_atou((const char *) ((event->ev_auxd) + VIEWER_TITLE_MAX_LENGTH), appd->viewer_msg);
 
 	/*
 	 * EXL, 15-Nov-2026:
 	 *
-	 * Запускаем наше приложение.
+	 * Запускаем наше приложение для вывода строки, которую мы сохранили.
 	 */
-	SYN_RETURN_STATUS_T status = SYN_SUCCESS;
-	status |= APP_Start(
+	SYN_RETURN_STATUS_T app_start_status = SYN_SUCCESS;
+	app_start_status |= APP_Start(
 		p_evg,
 		&(appd->apd),
 		APP_STATE_VIEW,
@@ -199,76 +177,88 @@ static SYN_RETURN_STATUS_T AppStart(
 		app_name_string,
 		SYN_NULL
 	);
-	if (status != SYN_SUCCESS) {
-		D("[EP3 APV E]: %s\n", "Cannot start app");
-		D("[EP3 APV E]: %s\n", "APP_Start()");
-		D("[EP3 APV E]:  status=%d\n", status);
+	if (app_start_status != SYN_SUCCESS) {
+		D("[E3 AV E]: %s\n", "Cannot start app");
+		D("[E3 AV E]: %s\n", "APP_Start()");
+		D("[E3 AV E]:  ret=%d\n", app_start_status);
 
-		status = APP_HandleFailedAppStart(p_evg, &(appd->apd), SYN_NULL);
+		/*
+		 * EXL, 15-Nov-2026:
+		 *
+		 * Если приложение запустить не удалось, очищаем поля и т. д.
+		 */
+		app_start_status = APP_HandleFailedAppStart(p_evg, &(appd->apd), SYN_NULL);
 
 		/* Clean or free additional fields of `APP_INSTANCE_T` struct here. */
 		appd->viewer_title[0] = UNICODE_NULL;
 		appd->viewer_msg[0] = UNICODE_NULL;
 	}
 
-	return status;
+	return app_start_status;
 }
 
-static SYN_RETURN_STATUS_T AppExit(
+EP3_INTERNAL SYN_RETURN_STATUS_T AppExit(
 	AFW_EVENT_GROUP_T *p_evg,
 	APP_INSTANCE_DATA_T *p_apd
 ) {
 	P();
-	D("[EP3 APV D]: %s\n", "AppExit()");
-	D("[EP3 APV D]:  p_evg=0x%08X\n", p_evg);
-	D("[EP3 APV D]:  p_apd=0x%08X\n", p_apd);
+
+	D("[E3 AV D]: %s\n", "AppExit()");
+	D("[E3 AV D]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
+	D("[E3 AV D]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
 
 	APP_DATA_T *appd = (APP_DATA_T *) p_apd;
 
-	SYN_RETURN_STATUS_T status = SYN_SUCCESS;
-	status |= APP_UtilUISDialogDelete(&(appd->apd.dialog_hdl));
-	status |= APP_Exit(p_evg, p_apd, SYN_NULL);
+	SYN_RETURN_STATUS_T exit_status = SYN_SUCCESS;
+	exit_status |= APP_UtilUISDialogDelete(&(appd->apd.dialog_hdl));
+	exit_status |= APP_Exit(p_evg, p_apd, SYN_NULL);
 
-	return status;
+	D("[E3 AV E]:  ret=%d\n", exit_status);
+
+	return exit_status;
 }
 
-static SYN_RETURN_STATUS_T AppView(
+EP3_INTERNAL SYN_RETURN_STATUS_T AppView(
 	AFW_EVENT_GROUP_T *p_evg,
 	APP_INSTANCE_DATA_T *p_apd
 ) {
+	P();
+
 	UNUSED(p_evg);
-
-	P();
-	D("[EP3 APV D]: %s\n", "AppView()");
-	D("[EP3 APV D]:  p_evg=0x%08X\n", p_evg);
-	D("[EP3 APV D]:  p_apd=0x%08X\n", p_apd);
+	D("[E3 AV D]: %s\n", "AppView()");
+	D("[E3 AV D]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
+	D("[E3 AV D]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
 
 	APP_DATA_T *appd = (APP_DATA_T *) p_apd;
+	SYN_RETURN_STATUS_T view_status = SYN_SUCCESS;
 
-	SYN_RETURN_STATUS_T status = SYN_SUCCESS;
 	if (appd->apd.dialog_hdl == UIS_NULL_HANDLE) {
 		UIS_APP_ENV_T app_env;
-		UIS_CONTENT_T content;
+		UIS_CONTENT_T content = { 0 };
 
 		app_env.routeId = appd->apd.port_id;
 
-		memset(&content, 0, sizeof(UIS_CONTENT_T));
-		status |= UIS_MakeContentFromString(
-			"q0Nq1", &content, appd->viewer_title, appd->viewer_msg
-		);
-
+		/*
+		 * EXL, 15-Nov-2026:
+		 *
+		 * Создаём контент-форму UIS и отображаем её на экране мобильного телефона.
+		 */
+		view_status |= UIS_MakeContentFromString("q0Nq1", &content, appd->viewer_title, appd->viewer_msg);
 		appd->apd.dialog_hdl = UIS_CreateViewer(&app_env, &content, SYN_NULL);
-		status |= (appd->apd.dialog_hdl == UIS_NULL_HANDLE);
+
+		view_status |= (appd->apd.dialog_hdl == UIS_NULL_HANDLE);
 	}
 
-	return status;
+	D("[E3 AV E]:  ret=%d\n", view_status);
+
+	return view_status;
 }
 
-extern STATUS EP3_API_View(const char *title, const char *format, ...) {
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_View(const char *title, const char *format, ...) {
 	P();
 
-	if (EMPTY_STR(format) || EMPTY_STR(title)) {
-		return RESULT_FAIL_WRONG_ARG;
+	if (EMPTY_STR(title) || EMPTY_STR(format)) {
+		return STATUS_APV_FAIL_ARGS_EMPTY;
 	}
 
 	/*
@@ -285,12 +275,7 @@ extern STATUS EP3_API_View(const char *title, const char *format, ...) {
 	va_list args;
 	va_start(args, format);
 
-	PORTABLE_TINY_vsnprintf(
-		buf + VIEWER_TITLE_MAX_LENGTH,
-		VIEWER_MESSAGE_MAX_LENGTH,
-		format,
-		args
-	);
+	PORTABLE_TINY_vsnprintf(buf + VIEWER_TITLE_MAX_LENGTH, VIEWER_MESSAGE_MAX_LENGTH, format, args);
 	buf[VIEWER_TITLE_MAX_LENGTH + VIEWER_MESSAGE_MAX_LENGTH - 1] = ASCII_NULL;
 
 	va_end(args);
@@ -303,17 +288,17 @@ extern STATUS EP3_API_View(const char *title, const char *format, ...) {
 	 * сообщения. Испущенный ивент запустит функцию `AppStart()` в приложении.
 	 */
 	const INT32 msg_size = PORTABLE_strlen(buf + VIEWER_TITLE_MAX_LENGTH);
-	const SYN_RETURN_STATUS_T status = AFW_CreateInternalQueuedEvAux(
+	const SYN_RETURN_STATUS_T ev_status = AFW_CreateInternalQueuedEvAux(
 		APP_VIEWER_STARTUP_EVENT,
 		AFW_BUF_FLAG_READ_ONLY,
 		VIEWER_TITLE_MAX_LENGTH + msg_size + 1,
 		(AFW_EV_BUF_T *) buf
 	);
-	if (status != SYN_SUCCESS) {
-		D("[EP3 APV E]: %s\n", "Cannot send event with data");
-		D("[EP3 APV E]: %s\n", "AFW_CreateInternalQueuedEvAux()");
-		D("[EP3 APV E]:  status=%d\n", status);
-		return RESULT_FAIL;
+	if (ev_status != SYN_SUCCESS) {
+		D("[E3 AV E]: %s\n", "Cannot send event with data!");
+		D("[E3 AV E]: %s\n", "AFW_CreateInternalQueuedEvAux()");
+		D("[E3 AV E]:  ret=%d\n", ev_status);
+		return STATUS_APV_FAIL_SEND_EVENT;
 	}
 
 	/*
@@ -321,7 +306,7 @@ extern STATUS EP3_API_View(const char *title, const char *format, ...) {
 	 *
 	 * Отправим сообщение в лог на всякий случай тоже.
 	 */
-	L("[EP3 APV I]: %s - %s\n", buf, buf + VIEWER_TITLE_MAX_LENGTH);
+	L("[E3 AV I]: %s - %s\n", buf, buf + VIEWER_TITLE_MAX_LENGTH);
 
-	return RESULT_OK;
+	return STATUS_APV_OK;
 }

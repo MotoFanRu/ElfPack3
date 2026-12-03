@@ -1,5 +1,7 @@
-#ifndef P2K_EP3_AGENT_ENTRY_H
-#define P2K_EP3_AGENT_ENTRY_H
+#ifndef P2K_EP3_BIN_ENTRY_H
+#define P2K_EP3_BIN_ENTRY_H
+
+#include "P2K_SDK_Base.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -19,7 +21,7 @@ extern "C" {
  *
  * Функция ничего не возвращает и не принимает никаких аргументов.
  */
-extern void EP3_Agent_Main_Register_Entry(void);
+EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void);
 
 /*
  * EXL, 15-Nov-2026:
@@ -57,4 +59,4 @@ extern void APP_CALC_MainRegister(void);
 }
 #endif /* __cplusplus */
 
-#endif /* P2K_EP3_AGENT_ENTRY_H */
+#endif /* P2K_EP3_BIN_ENTRY_H */

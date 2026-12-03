@@ -16,8 +16,9 @@ extern "C" {
 #define EP3_ELF_LDR_CFG_NAME           "ep3.cfg"
 #define EP3_ELF_LDR_LOG_NAME           "ep3.log"
 
-#define FILE_SIZE_TOO_SMALL            (32)
-#define MEMORY_SIZE_TOO_SMALL          (32)
+// TODO: Move it to other things.
+// #define FILE_SIZE_TOO_SMALL            (32)
+// #define MEMORY_SIZE_TOO_SMALL          (32)
 
 #define EP3_GLOBAL_BASE                "ep3/glb"
 
@@ -26,8 +27,37 @@ typedef struct tagEP3_BASE_T {
 	UINT32 lib_addr;
 } EP3_BASE_T;
 
+// TODO: Перевести HEX в DEC и добавить в комментарии.
 enum tagEP3_STATUS_T {
-	RESULT_DEF_OK = 0x1000,
+	// STATUS_OK                                              = 0x00000000,
+	// STATUS_FAIL                                            = 0x00000001,
+
+	STATUS_BIN_OK                                          = 0x00001000,
+	STATUS_BIN_FAIL                                        = 0x00001001,
+	STATUS_BIN_FAIL_ARGS_NULL                              = 0x00001002,
+	STATUS_BIN_FAIL_ARGS_EMPTY                             = 0x00001003,
+	STATUS_BIN_FAIL_ARGS_WRONG                             = 0x00001004,
+	STATUS_BIN_FAIL_FILE                                   = 0x00001005,
+	STATUS_BIN_FREE_MEMORY                                 = 0x00001006,
+
+	STATUS_APV_OK                                          = 0x00002000,
+	STATUS_APV_FAIL                                        = 0x00002001,
+	STATUS_APV_FAIL_ARGS_NULL                              = 0x00002002,
+	STATUS_APV_FAIL_ARGS_EMPTY                             = 0x00002003,
+	STATUS_APV_FAIL_SEND_EVENT                             = 0x00002004,
+
+	STATUS_FS_OK                                           = 0x00003000,
+	STATUS_FS_FAIL                                         = 0x00003001,
+	STATUS_FS_FAIL_ARGS_NULL                               = 0x00003002,
+	STATUS_FS_FAIL_ARGS_EMPTY                              = 0x00003003,
+	STATUS_FS_FAIL_ARGS_WRONG                              = 0x00003004,
+	STATUS_FS_FAIL_FILE_NOT_FOUND                          = 0x00003005,
+	STATUS_FS_FAIL_FILE_CANT_OPEN                          = 0x00003006,
+	STATUS_FS_FAIL_FILE_CANT_READ                          = 0x00003007,
+	STATUS_FS_FAIL_FILE_CANT_ALLOCATE                      = 0x00003008,
+	STATUS_FS_FAIL_FILE_CANT_CLONE_MEMORY                  = 0x00003009,
+
+	RESULT_DEF_OK = 0xA000,
 	RESULT_DEF_FAIL,
 	RESULT_DEF_FAIL_NULL_ARG,
 	RESULT_DEF_FAIL_EMPTY_STRING,
@@ -63,7 +93,8 @@ enum tagEP3_STATUS_T {
 	RESULT_DEF_FAIL_COLLISION_FOUND,
 	RESULT_DEF_FAIL_SORT_CHECK,
 
-	RESULT_CFG_OK = 0x2000,
+	RESULT_CFG_OK = 0xB000,
+	STATUS_CFG_OK = 0xB000,
 	RESULT_CFG_FAIL,
 	RESULT_CFG_FAIL_NULL_ARG,
 	RESULT_CFG_FAIL_EMPTY_STRING,
@@ -79,12 +110,6 @@ enum tagEP3_STATUS_T {
 	RESULT_CFG_FAIL_FILE_CANT_ALLOCATE_BUFFER,
 	RESULT_CFG_FAIL_FILE_CANT_READ_TO_BUFFER,
 	RESULT_CFG_FAIL_FILE_CANT_PARSE,
-
-	RESULT_CMP_OK = 0x3000,
-	RESULT_CMP_FAIL,
-	RESULT_CMP_FAIL_NULL_ARG,
-	RESULT_CMP_FAIL_EMPTY_STRING,
-	RESULT_CMP_FAIL_FILE_NOT_FOUND,
 };
 typedef signed int                     EP3_STATUS_T;
 

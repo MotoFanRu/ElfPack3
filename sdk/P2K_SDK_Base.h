@@ -81,7 +81,7 @@ extern "C" {
 
 /* NULL_ADDR */
 #if !defined(FTR_DONT_DEFINE_SDK_NULL_ADDR)
-	#define NULL_ADDR                  (0x00000000)
+	#define NULL_ADDR                  (0x00000000UL)
 #endif /* !FTR_DONT_DEFINE_SDK_NULL_ADDR */
 
 /* BOOL */
@@ -97,6 +97,7 @@ extern "C" {
 	enum tagSTATUS {
 		RESULT_OK = 0x0000,
 		RESULT_FAIL,
+		/*
 		RESULT_FAIL_WRONG_ARG,
 		RESULT_FAIL_NOT_FOUND,
 		RESULT_FAIL_FILE_NOT_FOUND,
@@ -111,6 +112,7 @@ extern "C" {
 		RESULT_FAIL_CANT_REGISTER,
 		RESULT_FAIL_ALREADY_RUNNING,
 		RESULT_OK_CLEAN_MEMORY = 0x1000,
+		*/
 	};
 	typedef signed int                 STATUS;
 #endif /* !FTR_DONT_DEFINE_SDK_RESULT_STATUS */
@@ -274,7 +276,25 @@ extern "C" {
 	#define EP3_INTERNAL               static
 	#define EP3_EXTERNAL               extern
 	#define EP3_PUBLIC_API             extern
+	#define EP3_ENTRY_POINT            extern
 #endif /* !FTR_DONT_DEFINE_VISIBILITY_MACROS */
+
+#if !defined(FTR_DONT_DEFINE_ADDR)
+	#if defined(__SIZEOF_POINTER__)
+		#if   (__SIZEOF_POINTER__ == 8)
+			#define PRI_ADDR           "0x%016llX"
+			typedef unsigned long long ADDR;
+		#elif (__SIZEOF_POINTER__ == 4)
+			#define PRI_ADDR           "0x%08lX"
+			typedef unsigned long      ADDR;
+		#elif (__SIZEOF_POINTER__ == 2)
+			#define PRI_ADDR           "0x%04X"
+			typedef unsigned short     ADDR;
+		#else
+			#error "Unsupported pointer size!"
+		#endif
+	#endif /* __SIZEOF_POINTER__ */
+#endif /* !FTR_DONT_DEFINE_ADDR */
 
 #ifdef __cplusplus
 }

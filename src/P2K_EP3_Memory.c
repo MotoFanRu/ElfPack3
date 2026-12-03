@@ -54,3 +54,52 @@ EP3_EXTERNAL void MEM_Free(void *address) {
 	#error "Set FTR_ALLOC_SUAPI or FTR_ALLOC_UIS or FTR_ALLOC_J2ME defines!"
 #endif /* FTR_ALLOC_SUAPI, FTR_ALLOC_UIS, FTR_ALLOC_J2ME */
 }
+
+EP3_EXTERNAL void *MEM_Clone(const void *src_addr, SIZE_T size) {
+	P();
+
+	if (src_addr == NULL) {
+		return NULL;
+	}
+	if (size < MEM_MEMORY_SIZE_TOO_SMALL) {
+		return NULL;
+	}
+
+	void *dst_addr = MEM_Alloc(size);
+	if (dst_addr == NULL) {
+		return NULL;
+	}
+
+	D("[EP3 BIN I]: %s\n", "Cloning memory...");
+	D("[EP3 BIN I]: dst_addr=0x%08X\n", dst_addr);
+	D("[EP3 BIN I]: src_addr=0x%08X\n", src_addr);
+	D("[EP3 BIN I]: size=%d\n", size);
+	memcpy(dst_addr, src_addr, size);
+
+	return dst_addr;
+}
+
+EP3_EXTERNAL void *MEM_Restore(void *dst_addr, void *src_addr, SIZE_T size) {
+	P();
+
+	if (dst_addr == NULL) {
+		return NULL;
+	}
+	if (src_addr == NULL_ADDR) {
+		return NULL;
+	}
+	if (size <= MEM_MEMORY_SIZE_TOO_SMALL) {
+		return NULL_ADDR;
+	}
+
+	D("[EP3 BIN I]: %s\n", "Restoring memory...");
+	D("[EP3 BIN I]: dst_addr=0x%08X\n", dst_addr);
+	D("[EP3 BIN I]: src_addr=0x%08X\n", src_addr);
+	D("[EP3 BIN I]: size=%d\n", size);
+
+	memcpy(dst_addr, src_addr, size);
+
+	MEM_Free(src_addr);
+
+	return dst_addr;
+}

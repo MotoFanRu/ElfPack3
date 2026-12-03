@@ -1,5 +1,5 @@
-#ifndef P2K_EP3_COMPONENT_H
-#define P2K_EP3_COMPONENT_H
+#ifndef P2K_EP3_FILE_SYSTEM_H
+#define P2K_EP3_FILE_SYSTEM_H
 
 #include "P2K_SDK_Base.h"
 
@@ -9,7 +9,20 @@
 extern "C" {
 #endif /* __cplusplus */
 
-#define CMP_COMPONENT_PATH_MAX                             (16)
+#define FS_COMPONENT_PATH_MAX                              (16)
+
+#define FS_FILE_SIZE_TOO_SMALL                             (32)
+
+EP3_EXTERNAL EP3_STATUS_T FS_Read_Binary_File(
+	ADDR *load_addr,
+	ADDR *file_addr,
+	ADDR *save_addr,
+	UINT32 *load_size,
+	UINT32 *file_size,
+	const WCHAR *file_path,
+	const BOOL need_memory_allocate,
+	const BOOL need_memory_save
+);
 
 /*
  * EXL, 15-Nov-2026:
@@ -32,10 +45,10 @@ extern "C" {
  *     RESULT_FAIL_WRONG_ARG
  *     RESULT_FAIL_FILE_NOT_FOUND
  */
-EP3_EXTERNAL EP3_STATUS_T CMP_Find_Component(const char *file_name, WCHAR *out_path);
+EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(const char *file_name, WCHAR *out_path);
 
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
 
-#endif /* !P2K_EP3_COMPONENT_H */
+#endif /* !P2K_EP3_FILE_SYSTEM_H */

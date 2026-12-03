@@ -63,7 +63,7 @@ def build_bin_ldr(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 		(a.consts.P2K_SDK_SRC / 'P2K_EP3_Task_Reactor.c',   a.consts.P2K_SDK_BUILD / 'BIN_P2K_EP3_Task_Reactor.o'),
 		(a.consts.P2K_SDK_SRC / 'P2K_EP3_APP_Viewer.c',     a.consts.P2K_SDK_BUILD / 'BIN_P2K_EP3_APP_Viewer.o'),
 		(a.consts.P2K_SDK_SRC / 'P2K_EP3_BIN_Loader.c',     a.consts.P2K_SDK_BUILD / 'BIN_P2K_EP3_BIN_Loader.o'),
-		(a.consts.P2K_SDK_SRC / 'P2K_EP3_Agent_Entry.c', a.consts.P2K_SDK_BUILD / 'BIN_P2K_EP3_Agent_Entry.o'),
+		(a.consts.P2K_SDK_SRC / 'P2K_EP3_BIN_Entry.c', a.consts.P2K_SDK_BUILD / 'BIN_P2K_EP3_BIN_Entry.o'),
 	]
 	for src, obj in src_obj:
 		if not a.toolchain.gcc_cc(recipe.toolchain, src, obj, cflags):

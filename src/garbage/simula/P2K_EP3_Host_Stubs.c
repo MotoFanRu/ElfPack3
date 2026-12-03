@@ -6,7 +6,7 @@
 #include <P2K_UIS_Ustring_Portable.h>
 #include <P2K_Logger.h>
 
-#include <P2K_EP3_Agent_Entry.h>
+#include <P2K_EP3_BIN_Entry.h>
 #include <P2K_EP3_APP_Viewer.h>
 #include <P2K_EP3_ELF_Loader.h>
 

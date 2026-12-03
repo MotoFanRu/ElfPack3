@@ -1,17 +1,17 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_SUAPI.h>
 
 #include <P2K_Logger.h>
 
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_PFW_Version.h>
 #include <P2K_EP3_APP_Viewer.h>
-#include <P2K_EP3_Component.h>
+#include <P2K_EP3_HW_Keyboard.h>
+#include <P2K_EP3_File_System.h>
 #include <P2K_EP3_BIN_Loader.h>
-#include <P2K_EP3_Agent_Entry.h>
+#include <P2K_EP3_BIN_Entry.h>
 
 __attribute__((used, section(".text.ep3.bin_entry_point")))
-void EP3_Agent_Main_Register_Entry(void) {
+EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void) {
 	/*
 	 * EXL, 15-Nov-2026:
 	 *
@@ -25,11 +25,11 @@ void EP3_Agent_Main_Register_Entry(void) {
 	 *     V() (VIEW)  - Вывод сообщения на экран телефона.
 	 */
 	P();
-	L("[EP3 AGT I]: %s\n", "Hello Moto");
-	L("[EP3 AGT I]: %s %s\n", "Phone:", EP3_API_Get_Phone());
-	L("[EP3 AGT I]: %s %s\n", "Firmware:", EP3_API_Get_Firmware());
-	L("[EP3 AGT I]: %s %s\n", "Version:", EP3_API_Get_Version());
-	D("[EP3 AGT D]: %s\n", "Debug");
+	L("[E3 BE I]: %s\n", "Hello Moto");
+	L("[E3 BE I]: %s %s\n", "Phone:", EP3_API_Get_Phone());
+	L("[E3 BE I]: %s %s\n", "Firmware:", EP3_API_Get_Firmware());
+	L("[E3 BE I]: %s %s\n", "Version:", EP3_API_Get_Version());
+	D("[E3 BE D]: %s\n", "Debug!");
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -48,7 +48,7 @@ void EP3_Agent_Main_Register_Entry(void) {
 	 * Регистрируем простое приложение для просмотра сообщений на
 	 * дисплее телефона.
 	 */
-	EP3_APP_Viewer_Register();
+	APP_Viewer_MainRegister();
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -56,17 +56,10 @@ void EP3_Agent_Main_Register_Entry(void) {
 	 * Проверяем, нажата ли кнопка "0" на телефоне во время включения.
 	 * Если кнопки нажата, то ничего не запускаем и выводим сообщение.
 	 */
-// TODO: Implement it with some keyboard port research.
-#if 0
-	if (EP3_API_Key_State() == P2K_KEY_0) {
-		V(
-			"[EP3 AGT V]:",
-			"The '0' key was pressed during startup, '%s' is disabled.",
-			EP3_ELF_LDR_NAME
-		);
+	if (HWKB_IsZeroDisableKeyPressed()) {
+		V("[E3 BE V]:", "The '0' key was pressed during startup, '%s' is disabled.", EP3_ELF_LDR_NAME);
 		return;
 	}
-#endif
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -74,12 +67,14 @@ void EP3_Agent_Main_Register_Entry(void) {
 	 * Ищем нужный компонент в файловой системе телефона. Если ничего не нашли,
 	 * просто выводим ошибку в лог вместо дисплея телефона и ничего не делаем.
 	 */
-	WCHAR file_path[CMP_COMPONENT_PATH_MAX];
-	if (CMP_Find_Component(EP3_ELF_LDR_NAME, file_path) != RESULT_OK) {
-		L("[EP3 AGT E]: Not found: %s", EP3_ELF_LDR_NAME);
+	WCHAR file_path[FS_COMPONENT_PATH_MAX];
+	if (FS_Find_Component(EP3_ELF_LDR_NAME, file_path) != STATUS_FS_OK) {
+		L("[E3 BE E]: Not found: %s", EP3_ELF_LDR_NAME);
 		return;
 	}
 
+	// TODO: Can I delete this?
+#if 0
 	/*
 	 * EXL, 15-Nov-2026:
 	 *
@@ -124,6 +119,7 @@ void EP3_Agent_Main_Register_Entry(void) {
 	D("[EP3 AGT D]: %s\n", "suFindName()");
 	D("[EP3 AGT D]:  status=%d\n", status);
 	D("[EP3 AGT D]:  bin_load_func=0x%08X\n", (UINTPTR) bin_load_func);
+#endif
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -134,17 +130,17 @@ void EP3_Agent_Main_Register_Entry(void) {
 	 * в режиме `-mthumb` вместо `-marm` мы должны установить бит, который
 	 * сделает загружаемый адрес нечётным для Thumb.
 	 */
-	BIN_LOADER_ARGS_T args = { 0 };
-	args.file_path = file_path;
+	BIN_ARGS_T args = { 0 };
+	args.fpath = file_path;
 
 #if defined(FTR_LOAD_TO_ADDR)
-	args.load_addr = (UINTPTR *) FTR_LOAD_TO_ADDR;
+	args.load_addr = (ADDR *) FTR_LOAD_TO_ADDR;
 #endif /* FTR_LOAD_TO_ADDR */
 
 #if defined(FTR_THUMB_MODE)
 	args.set_addr_bit  = TRUE;
 #endif /* FTR_THUMB_MODE */
 
-	/* EP3_API_BIN_Load() */
-	bin_load_func(&args);
+	const EP3_STATUS_T jump_status = EP3_API_BIN_Jump(&args);
+	D("[E3 BE D]: jump_status=0x%08X\n", jump_status);
 }

@@ -2,12 +2,14 @@
 #define P2K_EP3_APP_VIEWER_H
 
 #include "P2K_SDK_Base.h"
+#include "P2K_Application.h"
+
+#include "P2K_EP3_Base.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
 
-#define APP_VIEWER_FUNC_NAME           "ep3/apv"
 #define APP_VIEWER_STARTUP_EVENT       ((AFW_EVENT_CODE_T) 0xA000ACED)
 #define VIEWER_TITLE_MAX_LENGTH        (32)
 #define VIEWER_MESSAGE_MAX_LENGTH      (128)
@@ -17,7 +19,25 @@ extern "C" {
  *
  * Функция регистрации приложения в P2K/Synergy фреймворке AFW.
  */
-extern void EP3_APP_Viewer_Register(void);
+EP3_EXTERNAL void APP_Viewer_MainRegister(void);
+
+#if defined(FTR_HOST_BUILD)
+
+EP3_INTERNAL SYN_RETURN_STATUS_T AppStart(
+	AFW_EVENT_GROUP_T *p_evg,
+	const AFW_APP_REGISTRY_ID_T reg_id,
+	const AFW_EV_DATA_APP_REG_T *reg_hdl
+);
+EP3_INTERNAL SYN_RETURN_STATUS_T AppExit(
+	AFW_EVENT_GROUP_T *p_evg,
+	APP_INSTANCE_DATA_T *p_apd
+);
+EP3_INTERNAL SYN_RETURN_STATUS_T AppView(
+	AFW_EVENT_GROUP_T *p_evg,
+	APP_INSTANCE_DATA_T *p_apd
+);
+
+#endif /* FTR_HOST_BUILD */
 
 /*
  * EXL, 15-Nov-2026:
@@ -30,11 +50,10 @@ extern void EP3_APP_Viewer_Register(void);
  *
  * Возвращает:
  *     RESULT_OK
- *     RESULT_FAIL           (не удалось отправить ивент)
- *     RESULT_FAIL_WRONG_ARG
+ *     STATUS_APV_FAIL_SEND_EVENT      (не удалось отправить ивент)
+ *     STATUS_APV_FAIL_ARGS_EMPTY      (пустые аргументы)
  */
-extern STATUS EP3_API_View(const char *title, const char *format, ...);
-typedef STATUS (* EP3_API_VIEW_T)(const char *title, const char *format, ...);
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_View(const char *title, const char *format, ...);
 
 #ifdef __cplusplus
 }

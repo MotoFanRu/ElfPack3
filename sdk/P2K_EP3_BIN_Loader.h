@@ -1,79 +1,64 @@
 #ifndef P2K_EP3_BIN_LOADER_H
 #define P2K_EP3_BIN_LOADER_H
 
+#include "P2K_SDK_Base.h"
+
+#include "P2K_EP3_Base.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
 
-#define BINLOADER_FUNC_NAME            "ep3/bin"
-
 /*
  * EXL, 15-Nov-2026:
  *
- * Структура аргументов, которые передаются в функцию загрузки и исполнения
- * бинарных образов.
+ * Структура аргументов, которые передаются как функции загрузчиков бинарных
+ * исполняемых файлов, так и в их точку входа.
  *
- *     file_path    - Указатель на путь до файла бинарного образа.
- *     wargs        - Указатель на массив различных аргументов.
- *     load_addr    - Адрес загрузки, который может быть перезаписан конфигом,
- *                    если он лежит рядом, либо аллокатором памяти, если
- *                    этот аргумент изначально равен `NULL_ADDR`. Выделенную
- *                    память нужно будет освобождать в приложении вручную.
- *     set_addr_bit - Флаг, указывающий нужно ли делать адрес загрузки нечётным.
- *                    Это необходимо для корректной работы режима Thumb в
- *                    процессорах семейства ARM.
- *     save_mem     - Флаг, указывающий на то, нужно ли сохранять содержимое
- *                    блока памяти перед загрузкой туда бинарного образа.
- *                    Восстанавливать блок нужно в самом приложении вручную.
- */
-typedef struct tagBIN_LOADER_ARGS_T {
-	const WCHAR *file_path;
-	const WCHAR *wargs;
-	const UINTPTR *load_addr;
-	BOOL set_addr_bit;
-	BOOL save_mem;
-} BIN_LOADER_ARGS_T;
-
-/*
- * EXL, 15-Nov-2026:
- *
- * Структура аргументов, которые передаются в точку входа бинарных образов.
- *
- *     file_path           - Указатель на путь до файла бинарного образа.
+ *     fpath               - Указатель на путь до файла бинарного образа.
  *     wargs               - Указатель на массив различных аргументов.
- *     dir_path            - Указатель на путь до директории с бинарным образом.
  *     load_addr           - Оригинальный адрес загрузки бинарного образа.
  *                           Именно его нужно использовать при освобождении
  *                           памяти вручную если он не фиксированный.
- *     load_addr_adjusted  - Выровненный адрес с применённым битом если нужно.
+ *     file_addr           - Выровненный адрес с применённым битом если нужно.
+ *                           Именно на этот адрес нужно выполнять jump.
  *     save_addr           - Адрес сохранённого клонированного блока памяти.
  *                           Если `NULL_ADDR`, то блок не был выделен.
- *     file_size           - Размер файла, необходимо знать, чтобы восстановить
+ *     load_size           - Размер блока, необходимо знать, чтобы восстановить
  *                           скопированный блок памяти обратно.
- *     save_addr_allocated - Флаг, указывающий на то, что нужно освободить
+ *     file_size           - Размер самого файла, который может быть меньше блока
+ *                           выделенной памяти.
+ *     set_addr_bit        - Флаг, указывающий на то, что адрес `file_addr` нужно
+ *                           сделать нечётным. Либо на то, что адрес был сделан нечётным.
+ *     save_addr_alloc     - Флаг, указывающий на то, что нужно освободить или выделить
  *                           память сохранённого клонированного блока.
- *     load_addr_allocated - Флаг, указывающий на то, что нужно освободить
+ *     load_addr_alloc     - Флаг, указывающий на то, что нужно освободить или выделить
  *                           память выделенную под бинарный образ.
+ *     register_binary     - Флаг, указывающий на то, что исполняемый файл должен быть
+ *                           зарегистрирован в системе.
  */
 typedef struct tagBIN_ARGS_T {
-	const WCHAR *file_path;
+	const WCHAR *fpath;
 	const WCHAR *wargs;
-	const WCHAR *dir_path;
-	const UINTPTR *load_addr;
-	const UINTPTR *load_addr_adjusted;
-	const UINTPTR *save_addr;
+	ADDR *load_addr;
+	ADDR *file_addr;
+	ADDR *save_addr;
+	UINT32 load_size;
 	UINT32 file_size;
-	BOOL save_addr_allocated;
-	BOOL load_addr_allocated;
+	BOOL set_addr_bit;
+	BOOL load_addr_alloc;
+	BOOL save_addr_alloc;
+	BOOL register_binary;
 } BIN_ARGS_T;
 
 /*
  * EXL, 15-Nov-2026:
  *
- * Функция загрузки бинарного образа в память и переход к его исполнению.
+ * Функции загрузки бинарного образа в память и переход к его исполнению.
  */
-extern STATUS EP3_API_BIN_Load(const BIN_LOADER_ARGS_T *args);
-typedef STATUS (* EP3_API_BIN_LOAD_T)(const BIN_LOADER_ARGS_T *args);
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Jump(BIN_ARGS_T *args);
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Load(BIN_ARGS_T *args);
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Unload(BIN_ARGS_T *args);
 
 /*
  * EXL, 15-Nov-2026:
@@ -97,10 +82,10 @@ extern void *EP3_API_BIN_Restore_Memory(void *dst_addr, void *src_addr, SIZE_T s
  * EXL, 15-Nov-2026:
  *
  * Функция точки входа бинарного образа, при возвращении результата
- * исполнения `RESULT_OK_CLEAN_MEMORY` автоматически освобождает память и
+ * исполнения `STATUS_BIN_FREE_MEMORY` автоматически освобождает память и
  * восстанавливает клонированные блоки.
  */
-typedef STATUS (* EP3_BIN_LOADER_ROUTINE_T)(const BIN_ARGS_T *args);
+typedef EP3_STATUS_T (* EP3_BIN_LOADER_ROUTINE_T)(BIN_ARGS_T *args);
 
 #ifdef __cplusplus
 }

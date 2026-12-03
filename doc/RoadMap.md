@@ -11,8 +11,10 @@
 ## Dec, 2026
 
 * 🟨 Is SO Libraries really shared?
+* 🟨 Reimplement BIN API.
 * 🟨 Reimplement CFG API.
 * 🟨 Reimplement DEF API.
+* 🟨 Use .a libraries for both BIN and ELF parts.
 
 ## Nov, 2026
 
