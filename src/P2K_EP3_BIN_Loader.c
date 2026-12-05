@@ -3,30 +3,12 @@
 #include <P2K_Logger.h>
 
 #include <P2K_EP3_Base.h>
-#include <P2K_EP3_File_System.h>
-#include <P2K_EP3_CFG_Common.h>
 #include <P2K_EP3_Memory.h>
+#include <P2K_EP3_File_System.h>
+#include <P2K_EP3_CFG_Config.h>
 #include <P2K_EP3_BIN_Loader.h>
 
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Jump(BIN_ARGS_T *args) {
-	P();
-
-	if (
-		FS_Read_Binary_File(
-			args->load_addr,
-			args->file_addr,
-			args->save_addr,
-			&args->load_size,
-			&args->file_size,
-			args->fpath,
-			args->load_addr_alloc,
-			args->save_addr_alloc
-		) != STATUS_FS_OK
-	) {
-		P();
-		return STATUS_BIN_FAIL_FILE;
-	}
-
+EP3_INTERNAL EP3_STATUS_T BIN_LDR_Jump_To(LOAD_ARGS_T *args) {
 	/*
 	 * EXL, 15-Nov-2026:
 	 *
@@ -34,8 +16,47 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Jump(BIN_ARGS_T *args) {
 	 * переключить режим процессора из ARM в Thumb. В случае использования
 	 * ARM вместо Thumb или M-CORE этот бит выставлять не имеет смысла.
 	 */
-	if (args->set_addr_bit) {
-		args->file_addr = (ADDR *) (((ADDR) args->file_addr) | 1);
+	const ADDR jump_addr = (args->bit_addr) ? (args->load_addr | ((ADDR) 1)) : args->load_addr;
+
+	LU("[E3 BL I]: => Run: %s\n", args->fpath);
+	L("[E3 BL I]:  jump_addr=" PRI_ADDR "\n", (ADDR) jump_addr);
+
+#if !defined(FTR_HOST_BUILD)
+	// TODO: Check twice cast there.
+	const EP3_BIN_LOADER_FUNC_T jump_func = (const EP3_BIN_LOADER_FUNC_T) jump_addr;
+
+	// TODO: Check cache coherency:
+	// 1. On ARM7TDMI-S and M-CORE (von Neumann / unified cache),
+	// jumping straight to jump_addr after DL_FsReadFile works out of t
+	// he box. On ARM926EJF-S and ARM1136JF-S (Harvard I-cache and D-cache),
+	// data written by DL_FsReadFile sits in the D-cache until cleaned,
+	// while the I-cache may hold stale instructions from a prior allocation
+	// at that address. Make sure you clean D-cache and invalidate
+	// I-cache (e.g., via OS/PAL cache APIs or MCR p15, 0, ... if in
+	// privileged mode) before calling jump_func(args)
+	// on ARM9/ARM11 targets.
+
+	const EP3_STATUS_T jump_ret = jump_func(args);
+#else
+	const EP3_STATUS_T jump_ret = STATUS_BIN_OK;
+#endif /* !FTR_HOST_BUILD */
+
+	return jump_ret;
+}
+
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Jump(LOAD_ARGS_T *args) {
+	P();
+
+	if (IS_NULL(args)) {
+		P();
+		return STATUS_BIN_FAIL_ARGS_NULL;
+	}
+
+	const EP3_STATUS_T ret_load = FS_Load_Binary_File(args);
+	if (ret_load != STATUS_FS_OK) {
+		P();
+		L("[E3 BL I]:  ret_load=0x%08X\n", ret_load);
+		return STATUS_BIN_FAIL_LOAD_FILE;
 	}
 
 	/*
@@ -56,17 +77,20 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Jump(BIN_ARGS_T *args) {
 	 * на стороне приложения через регистрацию имён в SUAPI или токен
 	 * приложения AFW.
 	 */
-	LU("[E3 BL I]: Will run: %s\n", args->fpath);
-	L("[E3 BL I]: Jump to file_addr=" PRI_ADDR "\n", (ADDR) args->file_addr);
-	const EP3_BIN_LOADER_ROUTINE_T jump_to = (EP3_BIN_LOADER_ROUTINE_T) ((ADDR) args->file_addr);
-	const STATUS jump_status = jump_to(args);
-	L("[E3 BL I]: jump_status=0x%08X\n", jump_status);
+
+	const EP3_STATUS_T ret_jump = BIN_LDR_Jump_To(args);
+	L("[E3 BL I]:  ret_jump=0x%08X\n", ret_jump);
 
 	return STATUS_BIN_OK;
 }
 
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Load(BIN_ARGS_T *args) {
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Load(LOAD_ARGS_T *args) {
 	P();
+
+	if (IS_NULL(args)) {
+		P();
+		return STATUS_BIN_FAIL_ARGS_NULL;
+	}
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -77,8 +101,9 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Load(BIN_ARGS_T *args) {
 	CFG_EXE_T cfg;
 	if (CFG_Executable_Load(&cfg, args->fpath) == STATUS_CFG_OK) {
 		P();
-		args->load_addr = (ADDR *) cfg.load_addr;
-		args->save_addr_alloc = !(cfg.leave_it);
+		args->load_addr = cfg.addr_load;
+		args->bit_addr = cfg.addr_bit;
+		args->load_mode = (cfg.addr_save) ? LOAD_MODE_CLONE : LOAD_MODE_NONE;
 	}
 
 	/*
@@ -91,68 +116,52 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Load(BIN_ARGS_T *args) {
 	 * в памяти для загрузки программы. К счастью, в новом форке компилятора
 	 * M-CORE GCC появилась возможность генерации позиционно-независимого кода.
 	 */
-	if (
-		FS_Read_Binary_File(
-			args->load_addr,
-			args->file_addr,
-			args->save_addr,
-			&args->load_size,
-			&args->file_size,
-			args->fpath,
-			args->load_addr_alloc,
-			args->save_addr_alloc
-		) != STATUS_FS_OK
-	) {
+	const EP3_STATUS_T ret_load = FS_Load_Binary_File(args);
+	if (ret_load != STATUS_FS_OK) {
 		P();
-		return STATUS_BIN_FAIL_FILE;
+		L("[E3 BL I]:  ret_load=0x%08X\n", ret_load);
+		return STATUS_BIN_FAIL_LOAD_FILE;
 	}
 
-	if (args->set_addr_bit) {
-		args->file_addr = (ADDR *) (((ADDR) args->file_addr) | 1);
-	}
-
-	if (args->register_binary) {
-		D("[E3 BL D]: %s\n", "Will register binary!");
+	if (args->register_it) {
+		D("[E3 BL D]: %s\n", "Not yet implemented!");
+		// D("[E3 BL D]: %s\n", "Will register binary!");
 		// TODO: Not yet implemented.
 	}
 
-	LU("[E3 BL I]: Will run: %s\n", args->fpath);
-	L("[E3 BL I]: Jump to file_addr=" PRI_ADDR "\n", (ADDR) args->file_addr);
-	const EP3_BIN_LOADER_ROUTINE_T jump_to = (EP3_BIN_LOADER_ROUTINE_T) ((ADDR) args->file_addr);
-	const STATUS jump_status = jump_to(args);
-	L("[E3 BL I]: jump_status=0x%08X\n", jump_status);
+	const EP3_STATUS_T ret_jump = BIN_LDR_Jump_To(args);
+	L("[E3 BL I]:  ret_jump=0x%08X\n", ret_jump);
 
-	if (jump_status == STATUS_BIN_FREE_MEMORY) {
-		EP3_API_BIN_Unload(args);
+	if (ret_jump == STATUS_BIN_FREE_MEMORY) {
+		EP3_API_BIN_Free(args);
 	}
 
 	return STATUS_BIN_OK;
 }
 
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Unload(BIN_ARGS_T *args) {
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Free(LOAD_ARGS_T *args) {
 	P();
 
-	if (args->load_addr_alloc && args->load_addr) {
+	if (IS_NULL(args)) {
 		P();
-		return STATUS_BIN_FAIL_ARGS_WRONG;
+		return STATUS_BIN_FAIL_ARGS_NULL;
 	}
 
-	if (args->register_binary) {
-		D("[E3 BL D]: %s\n", "Will unregister binary!");
+	if (args->register_it) {
+		D("[E3 BL D]: %s\n", "Not yet implemented!");
+		// D("[E3 BL D]: %s\n", "Will unregister binary!");
 		// TODO: Not yet implemented.
 	}
-	if (args->load_addr_alloc) {
-		D("[E3 BL D]: %s\n", "Will freed memory!");
-		D("[E3 BL D]: args->load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
+	if (args->load_mode == LOAD_MODE_ALLOC) {
+		D("[E3 BL D]: %s\n", "Freed memory!");
+		D("[E3 BL D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
 		MEM_Free((void *) args->load_addr);
-		args->load_addr = NULL;
 	}
-	if (args->save_addr_alloc) {
-		D("[E3 BL D]: %s\n", "Will restore memory!");
-		D("[E3 BL D]: args->load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
-		D("[E3 BL D]: args->save_addr=" PRI_ADDR "\n", (ADDR) args->save_addr);
+	if (args->load_mode == LOAD_MODE_CLONE) {
+		D("[E3 BL D]: %s\n", "Restore memory!");
+		D("[E3 BL D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
+		D("[E3 BL D]:  save_addr=" PRI_ADDR "\n", (ADDR) args->save_addr);
 		MEM_Restore((void *) args->load_addr, (void *) args->save_addr, args->load_size);
-		args->save_addr = NULL;
 	}
 
 	return STATUS_BIN_OK;

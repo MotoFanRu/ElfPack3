@@ -36,8 +36,12 @@ Before loading an executable file into RAM and execute it, check for a configura
 
 ```cfg
 # The address at which the executable code will be loaded.
-load_addr 0x03FC0000
+# Should be 4-byte aligned.
+addr_load 0x03FC0000
 
-# Disable restoration of the original memory content.
-leave_it 1
+# Save (clone copy) original memory block from `addr_load` before loading.
+addr_save 1
+
+# Set address bit for Thumb architecture and other.
+addr_bit 1
 ```

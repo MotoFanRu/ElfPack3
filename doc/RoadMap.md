@@ -10,17 +10,21 @@
 
 ## Dec, 2026
 
+* ✅ Research alignment in used memory allocators.
 * 🟨 Is SO Libraries really shared?
 * 🟨 Reimplement BIN API.
 * 🟨 Reimplement CFG API.
 * 🟨 Reimplement DEF API.
 * 🟨 Use .a libraries for both BIN and ELF parts.
+* 🟨 Test rewritten Viewer.
 
 ## Nov, 2026
 
 * ✅ Environment variables.
 * ✅ Entry point research.
 * 🟨 Cache ARM invalidation research.
+    (Note: Remember to ensure instruction/data cache coherence—e.g., flushing D-cache and invalidating I-cache—before jumping to jump_addr on your ARM926EJF-S and ARM1136JF-S targets, which have separate Harvard I/D caches!)
+    Would you like to check cache invalidation/flushing for ARM926EJF-S / ARM1136JF-S before jump_func(args), or test the full EP3_API_BIN_Load -> EP3_API_BIN_Unload flow?
 * ✅ Fix PLT patch.
 * ✅ Test V() on Agent startup.
 * ✅ Test ep3.log functional.

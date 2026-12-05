@@ -7,8 +7,6 @@
 extern "C" {
 #endif /* __cplusplus */
 
-#define UNICODE_NULL                   L'\0'
-
 typedef UINT16                         UIS_STRING_T;
 typedef char                           UIS_FORMAT_STRING_T;
 

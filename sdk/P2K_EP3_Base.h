@@ -37,8 +37,17 @@ enum tagEP3_STATUS_T {
 	STATUS_BIN_FAIL_ARGS_NULL                              = 0x00001002,
 	STATUS_BIN_FAIL_ARGS_EMPTY                             = 0x00001003,
 	STATUS_BIN_FAIL_ARGS_WRONG                             = 0x00001004,
-	STATUS_BIN_FAIL_FILE                                   = 0x00001005,
+	STATUS_BIN_FAIL_LOAD_FILE                              = 0x00001005,
 	STATUS_BIN_FREE_MEMORY                                 = 0x00001006,
+
+	STATUS_TAR_OK                                          = 0x00002000,
+	STATUS_TAR_FAIL                                        = 0x00002001,
+	STATUS_TAR_FAIL_ARGS_NULL                              = 0x00002002,
+	STATUS_TAR_FAIL_ARGS_EMPTY                             = 0x00002003,
+	STATUS_TAR_FAIL_ARGS_WRONG                             = 0x00002004,
+	STATUS_TAR_FAIL_PORT_NOT_FOUND                         = 0x00002005,
+	STATUS_TAR_FAIL_MESSAGE_CANT_CREATE                    = 0x00002006,
+	STATUS_TAR_FAIL_MESSAGE_CANT_SEND                      = 0x00002007,
 
 	STATUS_APV_OK                                          = 0x00002000,
 	STATUS_APV_FAIL                                        = 0x00002001,
@@ -51,11 +60,12 @@ enum tagEP3_STATUS_T {
 	STATUS_FS_FAIL_ARGS_NULL                               = 0x00003002,
 	STATUS_FS_FAIL_ARGS_EMPTY                              = 0x00003003,
 	STATUS_FS_FAIL_ARGS_WRONG                              = 0x00003004,
-	STATUS_FS_FAIL_FILE_NOT_FOUND                          = 0x00003005,
-	STATUS_FS_FAIL_FILE_CANT_OPEN                          = 0x00003006,
-	STATUS_FS_FAIL_FILE_CANT_READ                          = 0x00003007,
-	STATUS_FS_FAIL_FILE_CANT_ALLOCATE                      = 0x00003008,
-	STATUS_FS_FAIL_FILE_CANT_CLONE_MEMORY                  = 0x00003009,
+	STATUS_FS_FAIL_ADDR_UNALIGNED                          = 0x00003005,
+	STATUS_FS_FAIL_FILE_NOT_FOUND                          = 0x00003006,
+	STATUS_FS_FAIL_FILE_CANT_OPEN                          = 0x00003007,
+	STATUS_FS_FAIL_FILE_CANT_READ                          = 0x00003008,
+	STATUS_FS_FAIL_FILE_CANT_ALLOCATE                      = 0x00003009,
+	STATUS_FS_FAIL_FILE_CANT_CLONE_MEMORY                  = 0x0000300A,
 
 	RESULT_DEF_OK = 0xA000,
 	RESULT_DEF_FAIL,
@@ -112,6 +122,56 @@ enum tagEP3_STATUS_T {
 	RESULT_CFG_FAIL_FILE_CANT_PARSE,
 };
 typedef signed int                     EP3_STATUS_T;
+
+enum tagLOAD_MODE_T {
+	LOAD_MODE_NONE,
+	LOAD_MODE_ALLOC,
+	LOAD_MODE_CLONE
+};
+typedef UINT16                          LOAD_MODE_T;
+
+/*
+ * EXL, 15-Nov-2026:
+ *
+ * Структура аргументов, которые передаются как функции загрузчиков бинарных
+ * исполняемых файлов, так и в их точку входа.
+ *
+ *     fpath               - Указатель на путь до файла бинарного образа.
+ *     wargs               - Указатель на массив различных аргументов.
+ *     load_addr           - Оригинальный адрес загрузки бинарного образа.
+ *                           Именно его нужно использовать при освобождении
+ *                           памяти вручную если он не фиксированный.
+ *     file_addr           - Выровненный адрес с применённым битом если нужно.
+ *                           Именно на этот адрес нужно выполнять jump.
+ *     save_addr           - Адрес сохранённого клонированного блока памяти.
+ *                           Если `NULL_ADDR`, то блок не был выделен.
+ *     load_size           - Размер блока, необходимо знать, чтобы восстановить
+ *                           скопированный блок памяти обратно.
+ *     file_size           - Размер самого файла, который может быть меньше блока
+ *                           выделенной памяти.
+ *     mem_mode            - Режим, указывающий на то, что нужно освободить или выделить
+ *                           специфические блоки памяти.
+ *                               MEM_MODE_NONE - Ничего не нужно освобождать и выделять.
+ *                               MEM_MODE_ALLOC - Под бинарный образ была выделена память.
+ *                               MEM_MODE_CLONE - Под бинарный образ была скопирована память.
+ *                           память сохранённого клонированного блока.
+ *     load_addr_alloc     - Флаг, указывающий на то, что нужно освободить или выделить
+ *                           память под бинарный образ.
+ *     set_addr_bit        - Флаг, указывающий на то, что адрес `file_addr` нужно
+ *                           сделать нечётным. Либо на то, что адрес был сделан нечётным.
+ *     register_binary     - Флаг, указывающий на то, что исполняемый файл должен быть
+ *                           зарегистрирован в системе.
+ */
+typedef struct tagLOAD_ARGS_T {
+	const WCHAR *fpath;
+	const WCHAR *wargs;
+	ADDR load_addr;
+	ADDR save_addr;
+	UINT32 load_size;
+	LOAD_MODE_T load_mode;
+	BOOL bit_addr;
+	BOOL register_it;
+} LOAD_ARGS_T;
 
 #ifdef __cplusplus
 }

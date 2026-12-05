@@ -1,6 +1,4 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_C_Lib.h>
-#include <P2K_UIS_Ustring.h>
 #include <P2K_UIS_Ustring_Portable.h>
 #include <P2K_DL_File_System.h>
 
@@ -13,25 +11,25 @@
 EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
 	DL_FS_HANDLE_T *file_handle,
 	DL_FS_SIZE_T *file_size,
-	const WCHAR *file_path,
 	const DL_FS_OPEN_MODE_T open_mode,
-	const BOOL return_on_small_non_exist_files
+	const BOOL error_on_small_and_non_exist_files,
+	const WCHAR *file_path
 ) {
 	P();
 
-	if (file_handle == NULL) {
+	if (IS_NULL(file_handle)) {
 		P();
 		return STATUS_FS_FAIL_ARGS_NULL;
 	}
 	*file_handle = DL_FS_HANDLE_INVALID;
 
-	if (file_size == NULL) {
+	if (IS_NULL(file_size)) {
 		P();
 		return STATUS_FS_FAIL_ARGS_NULL;
 	}
 	*file_size = (DL_FS_SIZE_T) 0UL;
 
-	if (EMPTY_STR(file_path)) {
+	if (IS_EMPTY_STR(file_path)) {
 		P();
 		return STATUS_FS_FAIL_ARGS_EMPTY;
 	}
@@ -45,11 +43,11 @@ EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
 	 */
 	const DL_FS_SIZE_T local_file_size = DL_FsSGetFileSize(file_path, DL_FS_OWNER_RESERVED);
 	*file_size = local_file_size;
-	if (return_on_small_non_exist_files) {
+	if (error_on_small_and_non_exist_files) {
 		if (local_file_size < FS_FILE_SIZE_TOO_SMALL) {
 			D("[E3 FS E]: %s\n", "File not exist or too small.");
 			DU("[E3 FS E]:  file_path=%s\n", file_path);
-			D("[E3 FS E]:  file_size=%d\n", file_size);
+			D("[E3 FS E]:  file_size=%d\n", local_file_size);
 			return STATUS_FS_FAIL_FILE_NOT_FOUND;
 		}
 	}
@@ -72,57 +70,64 @@ EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
 	return STATUS_FS_OK;
 }
 
-EP3_EXTERNAL EP3_STATUS_T FS_Read_Binary_File(
-	ADDR *load_addr,
-	ADDR *file_addr,
-	ADDR *save_addr,
-	UINT32 *load_size,
-	UINT32 *file_size,
-	const WCHAR *file_path,
-	const BOOL need_memory_allocate,
-	const BOOL need_memory_save
-) {
+EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 	P();
 
-	if (load_size == NULL) {
+	if (IS_NULL(args)) {
 		P();
 		return STATUS_FS_FAIL_ARGS_NULL;
 	}
-	*load_size = 0UL;
 
-	if (file_size == NULL) {
-		P();
-		return STATUS_FS_FAIL_ARGS_NULL;
-	}
-	*file_size = 0UL;
+	args->save_addr = NULL_ADDR;
+	args->load_size = 0UL;
 
-	if (need_memory_allocate && need_memory_save) {
+	if (
+		(args->load_mode != LOAD_MODE_NONE)  &&
+		(args->load_mode != LOAD_MODE_ALLOC) &&
+		(args->load_mode != LOAD_MODE_CLONE)
+	) {
 		P();
 		return STATUS_FS_FAIL_ARGS_WRONG;
 	}
 
-	DL_FS_SIZE_T fsize;
-	DL_FS_HANDLE_T file_handle;
-	const EP3_STATUS_T file_open_status = FS_Check_Open_File(&file_handle, &fsize, file_path, DL_FS_READ_MODE, TRUE);
-	if (file_open_status != STATUS_FS_OK) {
-		return file_open_status;
-	}
-	*file_size = fsize;
-
-	file_addr = load_addr;
-	*load_size = fsize;
-	if (need_memory_allocate) {
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Если аллокация не нужна, проверим корректность фиксированного адреса для загрузки.
+	 */
+	if (args->load_mode != LOAD_MODE_ALLOC) {
 		/*
 		 * EXL, 15-Nov-2026:
 		 *
-		 * На всякий случай к размеру загружаемого бинарного образа
-		 * программы добавим 4 байта, чтобы адрес потом можно было
-		 * безопасно его выровнять.
+		 * Мы не можем записать что-то в NULL-адрес.
 		 */
-		const UINT32 lsize = fsize + 4;
-		load_addr = (ADDR *) MEM_Alloc(lsize);
-		if (load_addr == NULL) {
-			D("[E3 FS E]: Failed to allocate %d bytes!\n", lsize);
+		if (IS_NULL_ADDR(args->load_addr)) {
+			P();
+			return STATUS_FS_FAIL_ARGS_WRONG;
+		}
+
+		/*
+		 * EXL, 15-Nov-2026:
+		 *
+		 * Мы не можем исполнить что-то с адреса, который не выровнен.
+		 */
+		if (IS_NOT_ZERO(args->load_addr & (ADDR) 3)) {
+			P();
+			return STATUS_FS_FAIL_ADDR_UNALIGNED;
+		}
+	}
+
+	DL_FS_HANDLE_T file_handle;
+	const EP3_STATUS_T ret_open =
+		FS_Check_Open_File(&file_handle, &args->load_size, DL_FS_READ_MODE, TRUE, args->fpath);
+	if (ret_open != STATUS_FS_OK) {
+		return ret_open;
+	}
+
+	if (args->load_mode == LOAD_MODE_ALLOC) {
+		args->load_addr = (ADDR) MEM_Alloc(args->load_size);
+		if (IS_NULL_ADDR(args->load_addr)) {
+			D("[E3 FS E]: Failed to allocate %d bytes!\n", args->load_size);
 			DL_FsCloseFile(file_handle);
 			return STATUS_FS_FAIL_FILE_CANT_ALLOCATE;
 		}
@@ -130,12 +135,27 @@ EP3_EXTERNAL EP3_STATUS_T FS_Read_Binary_File(
 		/*
 		 * EXL, 15-Nov-2026:
 		 *
-		 * Выравниваем адрес загрузки бинарного образа таким образом,
-		 * чтобы он был кратен 4 байтам. Но при этом сохраняем
-		 * оригинальный адрес, чтобы иметь возможность освободить память.
+		 * Так как было исследовано и установлено, что все используемые
+		 * аллокаторы возвращают выровненные по 4 байта адреса,
+		 * дополнительные манипуляции с аллоцирование большего
+		 * объёма (size + 4) и последующим выравниванием памяти не требуются.
+		 *
+		 *  args->load_mode = (args->load_mode + ((ADDR) 3)) & ~((ADDR) 3);
+		 *
+		 *  Однако проверку на то что адрес выданный аллокатором выровнен
+		 *  всё-таки следует выполнить. Ошибка лучше исключения процессора.
 		 */
-		file_addr = (ADDR *) (((ADDR) load_addr + 3) & ~3UL);
-		*load_size = lsize;
+		if (IS_NOT_ZERO(args->load_addr & (ADDR) 3)) {
+			P();
+			D("[E3 FS E]: %s\n", "Address unaligned!");
+			D("[E3 FS E]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
+			MEM_Free((void *) args->load_addr);
+			args->load_addr = NULL_ADDR;
+			DL_FsCloseFile(file_handle);
+			return STATUS_FS_FAIL_ADDR_UNALIGNED;
+		}
+
+		D("[E3 FS D]: %s\n", "Memory allocated!");
 	}
 
 	/*
@@ -143,18 +163,16 @@ EP3_EXTERNAL EP3_STATUS_T FS_Read_Binary_File(
 	 *
 	 * Скопируем и сохраним оригинальный блок памяти по адресу, если это нужно.
 	 */
-	// BOOL memory_block_saved = FALSE;
-	if (need_memory_save) {
-		save_addr = MEM_Clone(load_addr, *load_size);
-		if (save_addr == NULL) {
+	if (args->load_mode == LOAD_MODE_CLONE) {
+		const ADDR cloned = (ADDR) MEM_Clone((void *) args->load_addr, args->load_size);
+		if (IS_NULL_ADDR(cloned)) {
 			P();
 			DL_FsCloseFile(file_handle);
 			return STATUS_FS_FAIL_FILE_CANT_CLONE_MEMORY;
 		}
+		args->save_addr = cloned;
+
 		D("[E3 FS D]: %s\n", "Memory cloned!");
-		D("[E3 FS D]:  load_addr=" PRI_ADDR "\n", (ADDR) load_addr);
-		D("[E3 FS D]:  save_addr=" PRI_ADDR "\n", (ADDR) save_addr);
-		D("[E3 FS D]:  load_size=%d\n", *load_size);
 	}
 
 	/*
@@ -163,35 +181,33 @@ EP3_EXTERNAL EP3_STATUS_T FS_Read_Binary_File(
 	 * Прочитаем файл и загрузим его внутрь выделенной памяти.
 	 */
 	DL_FS_COUNT_T elements_read;
-	const DL_FS_RESULT_T fs_result = DL_FsReadFile((void *) file_addr, fsize, 1, file_handle, &elements_read);
-	if (fs_result != DL_FS_RESULT_SUCCESS) {
+	const DL_FS_RESULT_T ret_read =
+		DL_FsReadFile((void *) args->load_addr, args->load_size, 1, file_handle, &elements_read);
+	if (ret_read != DL_FS_RESULT_SUCCESS) {
 		D("[E3 FS E]: %s\n", "Failed to read file into memory!");
-		if (need_memory_allocate) {
-			MEM_Free((void *) load_addr);
-		}
-		if (need_memory_save) {
-			MEM_Restore((void *) load_addr, (void *) save_addr, *load_size);
-		}
-		DL_FsCloseFile(file_handle);
-		return STATUS_FS_FAIL_FILE_CANT_READ;
 	}
 	if (elements_read != 1) {
 		D("[E3 FS E]: %s\n", "Wrong elements count!");
-		if (need_memory_allocate) {
-			MEM_Free((void *) load_addr);
+	}
+	if (ret_read != DL_FS_RESULT_SUCCESS || elements_read != 1) {
+		P();
+		if (args->load_mode == LOAD_MODE_CLONE) {
+			MEM_Restore((void *) args->load_addr, (void *) args->save_addr, args->load_size);
+			args->save_addr = NULL_ADDR;
 		}
-		if (need_memory_save) {
-			MEM_Restore((void *) load_addr, (void *) save_addr, *load_size);
+		if (args->load_mode == LOAD_MODE_ALLOC) {
+			MEM_Free((void *) args->load_addr);
+			args->load_addr = NULL_ADDR;
 		}
 		DL_FsCloseFile(file_handle);
 		return STATUS_FS_FAIL_FILE_CANT_READ;
 	}
+
 	D("[E3 FS D]: %s\n", "File loaded to memory!");
-	DU("[E3 FS D]:  file_path=%s\n", file_path);
-	D("[E3 FS D]:  load_size=%d\n", *load_size);
-	D("[E3 FS D]:  file_size=%d\n", *file_size);
-	D("[E3 FS D]:  load_addr=" PRI_ADDR "\n", (ADDR) load_addr);
-	D("[E3 FS D]:  file_addr=" PRI_ADDR "\n", (ADDR) file_addr);
+	DU("[E3 FS D]:  fpath=%s\n", args->fpath);
+	D("[E3 FS D]:  load_size=%d\n", args->load_size);
+	D("[E3 FS D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
+	D("[E3 FS D]:  save_addr=" PRI_ADDR "\n", (ADDR) args->save_addr);
 	DL_FsCloseFile(file_handle);
 
 	return STATUS_FS_OK;
@@ -200,11 +216,11 @@ EP3_EXTERNAL EP3_STATUS_T FS_Read_Binary_File(
 EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(const char *file_name, WCHAR *out_path) {
 	P();
 
-	if (out_path == NULL) {
+	if (IS_NULL(out_path)) {
 		P();
 		return STATUS_FS_FAIL_ARGS_NULL;
 	}
-	if (EMPTY_STR(file_name)) {
+	if (IS_EMPTY_STR(file_name)) {
 		P();
 		return STATUS_FS_FAIL_ARGS_EMPTY;
 	}

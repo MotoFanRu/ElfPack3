@@ -3,9 +3,9 @@
 #include <P2K_UIS_Ustring.h>
 #include <P2K_UIS_Ustring_Portable.h>
 
-#include <P2K_Assert.h>
+#include <P2K_EP3_CFG_Config.h>
 
-#include <P2K_EP3_CFG_Common.h>
+#include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_CFG_Directive(void) {
 	ASSERT_FALSE(CFG_Directive(NULL));
@@ -486,25 +486,53 @@ EP3_INTERNAL void test_CFG_Executable_Parse(void) {
 
 	const char *test_04 =
 		"# The address at which the executable code will be loaded.\r\n"
-		"load_addr 0x03FC0000\r\n"
+		"# Should be 4-byte aligned.\r\n"
+		"addr_load 0x03FC0000\r\n"
 		"\r\n"
-		"# Disable restoration of the original memory content.\r\n"
-		"leave_it 1\r\n"
+		"# Save (clone copy) original memory block from `addr_load` before loading.\r\n"
+		"addr_save 1\r\n"
+		"\r\n"
+		"# Set address bit for Thumb architecture and other.\r\n"
+		"addr_bit 1\r\n"
 	;
 	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Executable_Parse(&cfg, test_04));
-	ASSERT_EQ_INT(1, cfg.leave_it);
-	ASSERT_EQ_INT(0x03FC0000, cfg.load_addr);
+	ASSERT_EQ_INT(0x03FC0000, cfg.addr_load);
+	ASSERT_EQ_INT(1, cfg.addr_save);
+	ASSERT_EQ_INT(1, cfg.addr_bit);
 
 	const char *test_05 =
-	"# The address at which the executable code will be loaded.\n"
-	"load_addr 0xA000A000\n"
-	"\n"
-	"# Disable restoration of the original memory content.\n"
-	"leave_it 0\n"
-;
+		"# The address at which the executable code will be loaded.\r\n"
+		"# Should be 4-byte aligned.\r\n"
+		"addr_load 0xA000A000\r\n"
+		"\r\n"
+		"# Save (clone copy) original memory block from `addr_load` before loading.\r\n"
+		"addr_save 0\r\n"
+		"\r\n"
+		"# Set address bit for Thumb architecture and other.\r\n"
+		"addr_bit 0\r\n"
+	;
 	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Executable_Parse(&cfg, test_05));
-	ASSERT_EQ_INT(0, cfg.leave_it);
-	ASSERT_EQ_INT(0xA000A000, cfg.load_addr);
+	ASSERT_EQ_INT(0xA000A000, cfg.addr_load);
+	ASSERT_EQ_INT(0, cfg.addr_save);
+	ASSERT_EQ_INT(0, cfg.addr_bit);
+
+	const char *test_06 =
+		"# The address at which the executable code will be loaded.\r\n"
+		"# Should be 4-byte aligned.\r\n"
+		"\r\n"
+	;
+	ASSERT_EQ_INT(RESULT_CFG_FAIL_LOAD_ADDR_IS_NULL, CFG_Executable_Parse(&cfg, test_06));
+
+	const char *test_07 =
+		"# The address at which the executable code will be loaded.\r\n"
+		"# Should be 4-byte aligned.\r\n"
+		"addr_load 0xA000A000\r\n"
+		"\r\n"
+	;
+	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Executable_Parse(&cfg, test_07));
+	ASSERT_EQ_INT(0xA000A000, cfg.addr_load);
+	ASSERT_EQ_INT(0, cfg.addr_save);
+	ASSERT_EQ_INT(0, cfg.addr_bit);
 }
 
 EP3_INTERNAL void test_CFG_General_Load(void) {

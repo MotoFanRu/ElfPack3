@@ -4,8 +4,8 @@
 
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_PFW_Version.h>
-#include <P2K_EP3_APP_Viewer.h>
-#include <P2K_EP3_HW_Keyboard.h>
+#include <P2K_EP3_Viewer.h>
+#include <P2K_EP3_Keyboard.h>
 #include <P2K_EP3_File_System.h>
 #include <P2K_EP3_BIN_Loader.h>
 #include <P2K_EP3_BIN_Entry.h>
@@ -48,7 +48,7 @@ EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void) {
 	 * Регистрируем простое приложение для просмотра сообщений на
 	 * дисплее телефона.
 	 */
-	APP_Viewer_MainRegister();
+	Viewer_MainRegister();
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -56,7 +56,7 @@ EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void) {
 	 * Проверяем, нажата ли кнопка "0" на телефоне во время включения.
 	 * Если кнопки нажата, то ничего не запускаем и выводим сообщение.
 	 */
-	if (HWKB_IsZeroDisableKeyPressed()) {
+	if (KBD_IsZeroDisableKeyPressed()) {
 		V("[E3 BE V]:", "The '0' key was pressed during startup, '%s' is disabled.", EP3_ELF_LDR_NAME);
 		return;
 	}
@@ -130,17 +130,21 @@ EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void) {
 	 * в режиме `-mthumb` вместо `-marm` мы должны установить бит, который
 	 * сделает загружаемый адрес нечётным для Thumb.
 	 */
-	BIN_ARGS_T args = { 0 };
+	LOAD_ARGS_T args = { 0 };
 	args.fpath = file_path;
 
 #if defined(FTR_LOAD_TO_ADDR)
-	args.load_addr = (ADDR *) FTR_LOAD_TO_ADDR;
+	args.load_addr = (ADDR) FTR_LOAD_TO_ADDR;
+	args.load_mode = LOAD_MODE_NONE;
+#else
+	args.load_addr = NULL_ADDR;
+	args.load_mode = LOAD_MODE_ALLOC;
 #endif /* FTR_LOAD_TO_ADDR */
 
 #if defined(FTR_THUMB_MODE)
-	args.set_addr_bit  = TRUE;
+	args.bit_addr = TRUE;
 #endif /* FTR_THUMB_MODE */
 
-	const EP3_STATUS_T jump_status = EP3_API_BIN_Jump(&args);
-	D("[E3 BE D]: jump_status=0x%08X\n", jump_status);
+	const EP3_STATUS_T ret_bin_jump = EP3_API_BIN_Jump(&args);
+	D("[E3 BE D]: ret_bin_jump=0x%08X\n", ret_bin_jump);
 }

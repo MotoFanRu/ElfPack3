@@ -1,5 +1,5 @@
-#ifndef P2K_EP3_CFG_COMMON_H
-#define P2K_EP3_CFG_COMMON_H
+#ifndef P2K_EP3_CFG_CONFIG_H
+#define P2K_EP3_CFG_CONFIG_H
 
 #include "P2K_SDK_Base.h"
 
@@ -14,8 +14,9 @@ extern "C" {
 #define CFG_TOKEN_ADDR_SUFFIX_LENGTH                       (2)
 
 #define CFG_VALUE_OFFSET                                   (8)
-#define CFG_LOAD_ADDR_OFFSET                               (10)
-#define CFG_LEAVE_IT_OFFSET                                (9)
+#define CFG_ADDR_LOAD_OFFSET                               (10)
+#define CFG_ADDR_SAVE_OFFSET                               (10)
+#define CFG_ADDR_BIT_OFFSET                                (9)
 
 #define CFG_MAX_LIB_PATH_ENTRIES                           (3)
 #define CFG_MAX_LIB_PATH_LENGTH                            (16)
@@ -44,8 +45,9 @@ typedef struct tagCFG_GEN_T {
 } CFG_GEN_T;
 
 typedef struct tagCFG_EXE_T {
-	ADDR load_addr;
-	BOOL leave_it;
+	ADDR addr_load;
+	BOOL addr_save;
+	BOOL addr_bit;
 } CFG_EXE_T;
 
 EP3_EXTERNAL EP3_STATUS_T CFG_General_Load(CFG_GEN_T *cfg, const char *file_name);
@@ -72,4 +74,4 @@ EP3_INTERNAL EP3_STATUS_T CFG_Executable_Parse(CFG_EXE_T *cfg, const char *buf);
 }
 #endif /* __cplusplus */
 
-#endif /* P2K_EP3_CFG_COMMON_H */
+#endif /* P2K_EP3_CFG_CONFIG_H */

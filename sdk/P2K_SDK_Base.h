@@ -70,6 +70,23 @@ extern "C" {
 	typedef double                     f64;  /* IEEE 754 double. */
 #endif /* !FTR_DONT_DEFINE_SDK_RUST_TYPES */
 
+#if !defined(FTR_DONT_DEFINE_ADDR)
+	#if defined(__SIZEOF_POINTER__)
+		#if   (__SIZEOF_POINTER__ == 8)
+			#define PRI_ADDR           "0x%016llX"
+			typedef unsigned long long ADDR;
+		#elif (__SIZEOF_POINTER__ == 4)
+			#define PRI_ADDR           "0x%08lX"
+			typedef unsigned long      ADDR;
+		#elif (__SIZEOF_POINTER__ == 2)
+			#define PRI_ADDR           "0x%04X"
+			typedef unsigned short     ADDR;
+		#else
+			#error "Unsupported pointer size!"
+		#endif
+	#endif /* __SIZEOF_POINTER__ */
+#endif /* !FTR_DONT_DEFINE_ADDR */
+
 /* NULL */
 #if !defined(FTR_DONT_DEFINE_SDK_NULL)
 	#if !defined(__cplusplus)
@@ -84,6 +101,16 @@ extern "C" {
 	#define NULL_ADDR                  (0x00000000UL)
 #endif /* !FTR_DONT_DEFINE_SDK_NULL_ADDR */
 
+/* ASCII_NULL */
+#if !defined(FTR_DONT_DEFINE_SDK_NULL_ASCII)
+	#define ASCII_NULL                 '\0'
+#endif /* !FTR_DONT_DEFINE_SDK_NULL_ASCII */
+
+/* UNICODE_NULL */
+#if !defined(FTR_DONT_DEFINE_SDK_NULL_UNICODE)
+	#define UNICODE_NULL               L'\0'
+#endif /* !FTR_DONT_DEFINE_SDK_NULL_UNICODE */
+
 /* BOOL */
 #if !defined(FTR_DONT_DEFINE_SDK_BOOL)
 	typedef unsigned char              BOOL;
@@ -95,8 +122,8 @@ extern "C" {
 /* RESULT STATUS */
 #if !defined(FTR_DONT_DEFINE_SDK_RESULT_STATUS)
 	enum tagSTATUS {
-		RESULT_OK = 0x0000,
-		RESULT_FAIL,
+		RESULT_OK                      = 0x00000000,
+		RESULT_FAIL                    = 0x00000001,
 		/*
 		RESULT_FAIL_WRONG_ARG,
 		RESULT_FAIL_NOT_FOUND,
@@ -260,15 +287,22 @@ extern "C" {
 
 /* DATA Macros. */
 #if !defined(FTR_DONT_DEFINE_ACCESS_MACROS)
-	#define GET_DATA(x)                ((UINTPTR) (x))
-	#define GET_DATA_ADDR(x)           ((UINTPTR) (&x))
-	#define GET_FUNC_ADDR(x)           ((UINTPTR) (&x))
+	#define GET_DATA(x)                ((ADDR) (x))
+	#define GET_DATA_ADDR(x)           ((ADDR) (&x))
+	#define GET_FUNC_ADDR(x)           ((ADDR) (&x))
 #endif /* !FTR_DONT_DEFINE_ACCESS_MACROS */
 
-/* EMPTY_STR */
-#if !defined(FTR_DONT_DEFINE_EMPTY_STR)
-	#define EMPTY_STR(str)             (!(str) || !(str)[0])
-#endif /* !FTR_DONT_DEFINE_EMPTY_STR */
+/* IS Macros. */
+#if !defined(FTR_DONT_DEFINE_IS_MACROS)
+	#define IS_NULL(x)                    ((x) == NULL)
+	#define IS_NOT_NULL(x)                ((x) != NULL)
+	#define IS_NULL_ADDR(x)               ((x) == 0x00000000UL)
+	#define IS_NOT_NULL_ADDR(x)           ((x) != 0x00000000UL)
+	#define IS_ZERO(x)                    ((x) == 0)
+	#define IS_NOT_ZERO(x)                ((x) != 0)
+	#define IS_EMPTY_STR(str)             (((str) == NULL) || ((str)[0] == '\0'))
+	#define IS_NON_EMPTY_STR(str)         (((str) != NULL) && ((str)[0] != '\0'))
+#endif /* !FTR_DONT_DEFINE_IS_MACROS */
 
 /* Visibility linkage. */
 #if !defined(FTR_DONT_DEFINE_VISIBILITY_MACROS)
@@ -278,23 +312,6 @@ extern "C" {
 	#define EP3_PUBLIC_API             extern
 	#define EP3_ENTRY_POINT            extern
 #endif /* !FTR_DONT_DEFINE_VISIBILITY_MACROS */
-
-#if !defined(FTR_DONT_DEFINE_ADDR)
-	#if defined(__SIZEOF_POINTER__)
-		#if   (__SIZEOF_POINTER__ == 8)
-			#define PRI_ADDR           "0x%016llX"
-			typedef unsigned long long ADDR;
-		#elif (__SIZEOF_POINTER__ == 4)
-			#define PRI_ADDR           "0x%08lX"
-			typedef unsigned long      ADDR;
-		#elif (__SIZEOF_POINTER__ == 2)
-			#define PRI_ADDR           "0x%04X"
-			typedef unsigned short     ADDR;
-		#else
-			#error "Unsupported pointer size!"
-		#endif
-	#endif /* __SIZEOF_POINTER__ */
-#endif /* !FTR_DONT_DEFINE_ADDR */
 
 #ifdef __cplusplus
 }

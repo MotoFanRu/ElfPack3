@@ -6,7 +6,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 add_compile_options(
-	-m32
+#	-m32
 	-Wall
 	-Wextra
 	-Wpedantic
@@ -17,19 +17,24 @@ add_compile_options(
 )
 
 add_link_options(
-	-m32
+#	-m32
 )
 
+# TODO: Resort sources.
 add_library(${PROJECT_NAME} STATIC
-	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_APP_Viewer.c
-	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_HW_Keyboard.c
-	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_File_System.c
-	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_BIN_Loader.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_BIN_Entry.c
+	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_BIN_Loader.c
+	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_CFG_Config.c
+	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_DEF_Library.c
+
+	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_File_System.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Host_Stubs.c
+
+	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Keyboard.c
+	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Logger.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Memory.c
-#	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_DEF_Library.c
-#	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_CFG_Common.c
+	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Task_Reactor.c
+	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Viewer.c
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC
@@ -49,9 +54,8 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC
 	FTR_C330
 	FTR_DEBUG
 	FTR_ALLOC_SUAPI
-	FTR_LOAD_TO_ADDR=0x1106B030
 	FTR_EP3_PHONE="C330"
-	FTR_EP3_FIRMWARE="TA02_G_06.03.25R_elf"
+	FTR_EP3_FIRMWARE="TA02_G_06.03.25R"
 	FTR_EP3_VERSION="v1.0 10-Nov-2025"
 	FTR_HOST_BUILD
 	FTR_DONT_DEFINE_SDK_CLIKE_TYPES
@@ -63,40 +67,28 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC
 
 include(CTest)
 
+# TODO: Resort tests.
 if(BUILD_TESTING)
-#	add_executable(test_be test_P2K_EP3_BIN_Entry.c)
-#	target_link_libraries(test_be PRIVATE ${PROJECT_NAME})
-#	add_test(NAME P2K_EP3_BIN_Entry WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/res COMMAND test_be)
+	function(add_p2k_ep3_test target_name test_name)
+		add_executable(${target_name} test_${test_name}.c)
+		target_link_libraries(${target_name} PRIVATE ${PROJECT_NAME})
+		add_test(
+			NAME ${test_name}
+			WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/res
+			COMMAND ${target_name}
+		)
+	endfunction()
 
-	add_executable(test_av test_P2K_EP3_APP_Viewer.c)
-	target_link_libraries(test_av PRIVATE ${PROJECT_NAME})
-	add_test(NAME P2K_EP3_APP_Viewer WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/res COMMAND test_av)
-
-	add_executable(test_kb test_P2K_EP3_HW_Keyboard.c)
-	target_link_libraries(test_kb PRIVATE ${PROJECT_NAME})
-	add_test(NAME P2K_EP3_HW_Keyboard WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/res COMMAND test_kb)
-
-	add_executable(test_hs test_P2K_EP3_Host_Stubs.c)
-	target_link_libraries(test_hs PRIVATE ${PROJECT_NAME})
-	add_test(NAME P2K_EP3_Host_Stubs WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/res COMMAND test_hs)
-
-	add_executable(test_fs test_P2K_EP3_File_System.c)
-	target_link_libraries(test_fs PRIVATE ${PROJECT_NAME})
-	add_test(NAME P2K_EP3_File_System WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/res COMMAND test_fs)
-
-#	add_executable(test_mem test_P2K_EP3_Memory.c)
-#	target_link_libraries(test_mem PRIVATE ${PROJECT_NAME})
-#	add_test(NAME P2K_EP3_Memory WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/res COMMAND test_mem)
-#
-#	add_executable(test_cmp test_P2K_EP3_Component.c)
-#	target_link_libraries(test_cmp PRIVATE ${PROJECT_NAME})
-#	add_test(NAME P2K_EP3_Component WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/res COMMAND test_cmp)
-#
-#	add_executable(test_cfg test_P2K_EP3_CFG_Common.c)
-#	target_link_libraries(test_cfg PRIVATE ${PROJECT_NAME})
-#	add_test(NAME P2K_EP3_CFG_Common WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/res COMMAND test_cfg)
-#
-#	add_executable(test_def test_P2K_EP3_DEF_Library.c)
-#	target_link_libraries(test_def PRIVATE ${PROJECT_NAME})
-#	add_test(NAME P2K_EP3_DEF_Library WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/res COMMAND test_def)
+	add_p2k_ep3_test(test_be P2K_EP3_BIN_Entry)
+	add_p2k_ep3_test(test_bl P2K_EP3_BIN_Loader)
+	add_p2k_ep3_test(test_cf P2K_EP3_CFG_Config)
+	add_p2k_ep3_test(test_df P2K_EP3_DEF_Library)
+	add_p2k_ep3_test(test_fs P2K_EP3_File_System)
+	add_p2k_ep3_test(test_hs P2K_EP3_Host_Stubs)
+	add_p2k_ep3_test(test_kb P2K_EP3_Keyboard)
+	add_p2k_ep3_test(test_lg P2K_EP3_Logger)
+	add_p2k_ep3_test(test_mm P2K_EP3_Memory)
+	add_p2k_ep3_test(test_pv P2K_EP3_PFW_Version)
+	add_p2k_ep3_test(test_tr P2K_EP3_Task_Reactor)
+	add_p2k_ep3_test(test_av P2K_EP3_Viewer)
 endif()

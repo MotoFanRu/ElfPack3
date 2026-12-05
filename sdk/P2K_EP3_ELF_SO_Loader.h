@@ -1,5 +1,5 @@
-#ifndef P2K_EP3_SO_LOADER_H
-#define P2K_EP3_SO_LOADER_H
+#ifndef P2K_EP3_ELF_SO_LOADER_H
+#define P2K_EP3_ELF_SO_LOADER_H
 
 #include "P2K_SDK_Base.h"
 #include "P2K_DL_File_System.h"
@@ -133,4 +133,4 @@ extern const char *EP3_dlerror(void);
 }
 #endif /* __cplusplus */
 
-#endif /* !P2K_EP3_SO_LOADER_H */
+#endif /* !P2K_EP3_ELF_SO_LOADER_H */

@@ -8,8 +8,6 @@
 extern "C" {
 #endif /* __cplusplus */
 
-#define ASCII_NULL                     ('\0')
-
 #if !defined(FTR_DONT_DEFINE_C_STDLIB_FUNCTIONS)
 
 /* TODO: RECHECK THIS!!!

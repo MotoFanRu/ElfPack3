@@ -20,7 +20,7 @@ set(SOURCES
 		../../P2K_EP3_Image_Manager.c
 #	../P2K_EP3_Logger.c
 		../../P2K_EP3_Memory.c
-		../../P2K_EP3_SO_Loader.c
+		../../P2K_EP3_ELF_SO_Loader.c
 #	../P2K_EP3_Task_Reactor.c
 		P2K_EP3_Host_Stubs.c
 )

@@ -1,7 +1,4 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_C_Arg.h>
-#include <P2K_C_Lib.h>
-#include <P2K_C_Lib_Portable.h>
 #include <P2K_SUAPI.h>
 #include <P2K_DL_File_System.h>
 #include <P2K_UIS_Ustring_Portable.h>
@@ -10,7 +7,488 @@
 #include <P2K_Logger.h>
 
 #include <P2K_EP3_Logger.h>
-#include <P2K_EP3_APP_Viewer.h>
+#include <P2K_EP3_Viewer.h>
+#include <P2K_EP3_Task_Reactor.h>
+
+#define DL_FS_MOCK_MAX_FILES                               (64)
+
+static FILE *g_dl_fs_mock_file_slots[DL_FS_MOCK_MAX_FILES] = { 0 };
+
+EP3_EXTERNAL void *suAllocMem(
+	const SU_SIZE buffer_size,
+	SU_RET_STATUS *err
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "suAllocMem()");
+	L("[E3 HS I]:  buffer_size=%d\n", buffer_size);
+	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+
+	void *buffer = malloc(buffer_size);
+	if (IS_NULL(buffer)) {
+		*err = SU_EFULL;
+	} else {
+		*err = SU_OK;
+	}
+	L("[E3 HS I]:  *err=0x%08X\n", *err);
+
+	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) buffer);
+	return buffer;
+}
+
+EP3_EXTERNAL void suFreeMem(
+	void *buffer_ptr
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "suFreeMem()");
+	L("[E3 HS I]:  buffer_ptr=" PRI_ADDR "\n", (ADDR) buffer_ptr);
+
+	free(buffer_ptr);
+}
+
+EP3_EXTERNAL SU_QUEUE_HANDLE suCreateQueue(
+	SU_RET_STATUS *err
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "suCreateQueue()");
+	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+
+	*err = SU_OK;
+	L("[E3 HS I]:  *err=0x%08X\n", *err);
+
+	static SU_QUEUE_HANDLE queue_handle = (SU_QUEUE_HANDLE) ((ADDR) 0x10000000UL);
+
+	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) queue_handle);
+	return queue_handle;
+}
+
+EP3_EXTERNAL SU_PORT_HANDLE suCreatePortFromQueue(
+	SU_QUEUE_HANDLE qhandle,
+	const UINT16 portid,
+	SU_RET_STATUS *err
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "suCreatePortFromQueue()");
+	L("[E3 HS I]:  qhandle=" PRI_ADDR "\n", (ADDR) qhandle);
+	L("[E3 HS I]:  portid=0x%04X\n", portid);
+	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+
+	*err = SU_OK;
+	L("[E3 HS I]:  *err=0x%08X\n", *err);
+
+	static SU_PORT_HANDLE port_handle = (SU_PORT_HANDLE) ((ADDR) 0x10000000UL);
+	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) port_handle);
+	return port_handle;
+}
+
+EP3_EXTERNAL void suRegisterName(
+	const char *name,
+	const UINT32 handle,
+	SU_RET_STATUS *err
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "suRegisterName()");
+	L("[E3 HS I]:  name=%s\n", name);
+	L("[E3 HS I]:  handle=0x%08X\n", handle);
+	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+
+	*err = SU_OK;
+	L("[E3 HS I]:  *err=0x%08X\n", *err);
+}
+
+EP3_EXTERNAL UINT32 suFindName(
+	const char *name,
+	const SU_TIME timeout,
+	SU_RET_STATUS *err
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "suFindName()");
+	L("[E3 HS I]:  name=%s\n", name);
+	L("[E3 HS I]:  timeout=0x%08X\n", timeout);
+
+	*err = SU_OK;
+	L("[E3 HS I]:  *err=0x%08X\n", *err);
+
+	// TODO:
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Не должен быть 0x00000000UL, так как есть проверки на NULL.
+	 */
+	L("[E3 HS I]:  ret=0x%08X\n", 0x10000000UL);
+	return 0x10000000UL;
+}
+
+EP3_EXTERNAL void *suCreateMessage(
+	const UINT32 size,
+	const UINT32 type,
+	SU_PORT_HANDLE replyport,
+	SU_RET_STATUS *err
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "suCreateMessage()");
+	L("[E3 HS I]:  size=%d\n", size);
+	L("[E3 HS I]:  type=%d\n", type);
+	L("[E3 HS I]:  replyport=" PRI_ADDR "\n", (ADDR) replyport);
+	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+
+	void *buffer = malloc(size);
+	if (IS_NULL(buffer)) {
+		*err = SU_EFULL;
+	} else {
+		*err = SU_OK;
+	}
+	L("[E3 HS I]:  *err=0x%08X\n", *err);
+
+	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) buffer);
+	return buffer;
+}
+
+EP3_EXTERNAL void suDeleteMessage(
+	void *message,
+	SU_RET_STATUS *err
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "suDeleteMessage()");
+	L("[E3 HS I]:  message=" PRI_ADDR "\n", (ADDR) message);
+	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+
+	*err = SU_OK;
+	L("[E3 HS I]:  *err=0x%08X\n", *err);
+
+	free(message);
+}
+
+EP3_EXTERNAL void suSendMessage(
+	void *message,
+	SU_PORT_HANDLE phandle,
+	SU_RET_STATUS *err
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "suSendMessage()");
+	L("[E3 HS I]:  message=" PRI_ADDR "\n", (ADDR) message);
+	L("[E3 HS I]:  phandle=" PRI_ADDR "\n", (ADDR) phandle);
+	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+
+	*err = SU_OK;
+	L("[E3 HS I]:  *err=0x%08X\n", *err);
+}
+
+EP3_EXTERNAL void *suReceiveMessageFromQueue(
+	SU_QUEUE_HANDLE qhandle,
+	const SU_TIME timeout,
+	SU_RET_STATUS *err
+) {
+	L("[E3 HS I]: %s\n", "suReceiveMessageFromQueue()");
+	L("[E3 HS I]:  qhandle=" PRI_ADDR "\n", (ADDR) qhandle);
+	L("[E3 HS I]:  timeout=%d\n", timeout);
+	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+
+	*err = SU_OK;
+	L("[E3 HS I]:  *err=0x%08X\n", *err);
+
+	TASK_REACTOR_MSG_T *message =
+		(TASK_REACTOR_MSG_T *) suCreateMessage(
+			sizeof(TASK_REACTOR_MSG_T), TASK_REACTOR_MSG_TYPE_GENERAL, NULL, err
+		);
+
+	message->func_addr = (ADDR) 0x20000000UL;
+	message->args_addr = (ADDR) 0x30000000UL;
+
+	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) message);
+	return message;
+}
+
+EP3_EXTERNAL DL_FS_SIZE_T DL_FsSGetFileSize(
+	const WCHAR *file_uri,
+	const DL_FS_OWNER_T owner_id
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "DL_FsSGetFileSize()");
+	L("[E3 HS I]:  file_uri=" PRI_ADDR "\n", (ADDR) file_uri);
+	LU("[E3 HS I]:  file_uri (string)=%s\n", file_uri);
+	L("[E3 HS I]:  owner_id=0x%02X\n", owner_id);
+
+	char file_path[DL_FS_MAX_URI_NAME_LENGTH] = { ASCII_NULL };
+	PORTABLE_u_utoa(file_uri, file_path);
+
+	FILE *fp = fopen(file_path, "rb");
+	if (IS_NULL(fp)) {
+		P();
+		return (DL_FS_SIZE_T) 0UL;
+	}
+
+	if (IS_NOT_ZERO(fseek(fp, 0, SEEK_END))) {
+		P();
+		fclose(fp);
+		return (DL_FS_SIZE_T) 0UL;
+	}
+
+	const long size = ftell(fp);
+	fclose(fp);
+
+	L("[E3 HS I]:  ret=%d\n", size);
+	return (DL_FS_SIZE_T) size;
+}
+
+EP3_EXTERNAL DL_FS_HANDLE_T DL_FsOpenFile(
+	const WCHAR *file_uri,
+	const DL_FS_OPEN_MODE_T open_mode,
+	const DL_FS_OWNER_T owner_id
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "DL_FsOpenFile()");
+	LU("[E3 HS I]: file_uri=%s\n", file_uri);
+	L("[E3 HS I]:  open_mode=0x%02X\n", open_mode);
+	L("[E3 HS I]:  owner_id=0x%02X\n", owner_id);
+
+	if (IS_EMPTY_STR(file_uri)) {
+		P();
+		return DL_FS_HANDLE_INVALID;
+	}
+
+	char uri[DL_FS_MAX_URI_NAME_LENGTH];
+	PORTABLE_u_utoa(file_uri, uri);
+
+	const char *mode;
+	switch (open_mode) {
+		default:
+		case DL_FS_READ_MODE:             mode = "rb";   break;
+		case DL_FS_WRITE_MODE:            mode = "wb";   break;
+		case DL_FS_WRITE_EXIST_MODE:      mode = "wbx";  break;
+		case DL_FS_APPEND_MODE:           mode = "ab";   break;
+		case DL_FS_READ_PLUS_MODE:        mode = "r+b";  break;
+		case DL_FS_WRITE_PLUS_MODE:       mode = "w+b";  break;
+		case DL_FS_WRITE_EXIST_PLUS_MODE: mode = "w+bx"; break;
+		case DL_FS_APPEND_PLUS_MODE:      mode = "a+b";  break;
+	}
+
+	FILE *fp = fopen(uri, mode);
+	if (IS_NULL(fp)) {
+		P();
+		return DL_FS_HANDLE_INVALID;
+	}
+
+	DL_FS_HANDLE_T handle = DL_FS_HANDLE_INVALID;
+	for (UINT16 i = 0; i < DL_FS_MOCK_MAX_FILES; ++i) {
+		if (IS_NULL(g_dl_fs_mock_file_slots[i])) {
+			g_dl_fs_mock_file_slots[i] = fp;
+			handle = (DL_FS_HANDLE_T) i;
+			break;
+		}
+	}
+
+	if (handle == DL_FS_HANDLE_INVALID) {
+		P();
+		fclose(fp);
+		return DL_FS_HANDLE_INVALID;
+	}
+
+	L("[E3 HS I]:  ret=0x%04X\n", handle);
+	return handle;
+}
+
+EP3_EXTERNAL DL_FS_RESULT_T DL_FsCloseFile(
+	const DL_FS_HANDLE_T file_handle
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "DL_FsCloseFile()");
+	L("[E3 HS I]:  file_handle=0x%04X\n", file_handle);
+
+	if (file_handle == DL_FS_HANDLE_INVALID || file_handle >= DL_FS_MOCK_MAX_FILES) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	FILE *fp = g_dl_fs_mock_file_slots[file_handle];
+	if (IS_NULL(fp)) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	const int rc = fclose(fp);
+	g_dl_fs_mock_file_slots[file_handle] = NULL;
+
+	const DL_FS_RESULT_T fs_result = IS_ZERO(rc) ? DL_FS_RESULT_SUCCESS : DL_FS_RESULT_FAIL;
+
+	L("[E3 HS I]:  ret=0x%08X\n", fs_result);
+	return fs_result;
+}
+
+EP3_EXTERNAL DL_FS_RESULT_T DL_FsReadFile(
+	void *buffer,
+	const DL_FS_SIZE_T element_size,
+	const DL_FS_COUNT_T count,
+	const DL_FS_HANDLE_T file_handle,
+	DL_FS_COUNT_T *elements_read
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "DL_FsReadFile()");
+	L("[E3 HS I]:  buffer=" PRI_ADDR "\n", (ADDR) buffer);
+	L("[E3 HS I]:  element_size=%d\n", element_size);
+	L("[E3 HS I]:  count=%d\n", count);
+	L("[E3 HS I]:  file_handle=0x%04X\n", file_handle);
+	L("[E3 HS I]:  elements_read=" PRI_ADDR "\n", (ADDR) elements_read);
+
+	if (IS_NULL(buffer) || IS_NULL(elements_read) || IS_ZERO(element_size) || IS_ZERO(count)) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+	if (file_handle == DL_FS_HANDLE_INVALID || file_handle >= DL_FS_MOCK_MAX_FILES) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	*elements_read = 0;
+
+	FILE *fp = g_dl_fs_mock_file_slots[file_handle];
+	if (IS_NULL(fp)) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	const size_t read_count = fread(buffer, (size_t) element_size, (size_t) count, fp);
+	*elements_read = (DL_FS_COUNT_T) read_count;
+	if (IS_NOT_ZERO(ferror(fp))) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	L("[E3 HS I]:  ret=0x%08X\n", DL_FS_RESULT_SUCCESS);
+	return DL_FS_RESULT_SUCCESS;
+}
+
+EP3_EXTERNAL DL_FS_RESULT_T DL_FsSeekFile(
+	const DL_FS_HANDLE_T file_handle,
+	const DL_FS_SEEK_OFFSET_T offset,
+	const DL_FS_SEEK_FROM_T seek_from
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "DL_FsSeekFile()");
+	L("[E3 HS I]:  file_handle=0x%04X\n", file_handle);
+	L("[E3 HS I]:  offset=0x%08X\n", offset);
+	L("[E3 HS I]:  seek_from=0x%02X\n", seek_from);
+
+	if (file_handle == DL_FS_HANDLE_INVALID || file_handle >= DL_FS_MOCK_MAX_FILES) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+	if (IS_ZERO(offset)) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+	if (seek_from > DL_FS_SEEK_END) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	FILE *fp = g_dl_fs_mock_file_slots[file_handle];
+	if (IS_NULL(fp)) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	int seek;
+	switch (seek_from) {
+		default:
+		case DL_FS_SEEK_SET: seek = SEEK_SET; break;
+		case DL_FS_SEEK_CUR: seek = SEEK_CUR; break;
+		case DL_FS_SEEK_END: seek = SEEK_END; break;
+	}
+
+	const int seek_result = fseek(fp, offset, seek);
+	if (IS_NOT_ZERO(ferror(fp))) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	const DL_FS_RESULT_T fs_result = IS_ZERO(seek_result) ? DL_FS_RESULT_SUCCESS : DL_FS_RESULT_FAIL;
+
+	L("[E3 HS I]:  ret=0x%08X\n", fs_result);
+	return fs_result;
+}
+
+EP3_EXTERNAL DL_FS_RESULT_T DL_FsWriteFile(
+	void *buffer,
+	const DL_FS_SIZE_T element_size,
+	const DL_FS_COUNT_T count,
+	const DL_FS_HANDLE_T file_handle,
+	DL_FS_COUNT_T *elements_written
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "DL_FsWriteFile()");
+	L("[E3 HS I]:  buffer=" PRI_ADDR "\n", (ADDR) buffer);
+	L("[E3 HS I]:  element_size=%d\n", element_size);
+	L("[E3 HS I]:  count=%d\n", count);
+	L("[E3 HS I]:  file_handle=0x%04X\n", file_handle);
+	L("[E3 HS I]:  elements_written=" PRI_ADDR "\n", (ADDR) elements_written);
+
+	if (IS_NULL(buffer) || IS_NULL(elements_written) || IS_ZERO(element_size) || IS_ZERO(count)) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+	if (file_handle == DL_FS_HANDLE_INVALID || file_handle >= DL_FS_MOCK_MAX_FILES) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	*elements_written = 0;
+
+	FILE *fp = g_dl_fs_mock_file_slots[file_handle];
+	if (IS_NULL(fp)) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	const size_t written_count = fwrite(buffer, (size_t) element_size, (size_t) count, fp);
+	*elements_written = (DL_FS_COUNT_T) written_count;
+	if (IS_NOT_ZERO(ferror(fp))) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	L("[E3 HS I]:  ret=0x%08X\n", DL_FS_RESULT_SUCCESS);
+	return DL_FS_RESULT_SUCCESS;
+}
+
+EP3_EXTERNAL DL_FS_RESULT_T DL_FsDeleteFile(
+	const WCHAR *file_uri,
+	const DL_FS_OWNER_T owner_id
+) {
+	P();
+
+	L("[E3 HS I]: %s\n", "DL_FsDeleteFile()");
+	LU("[E3 HS I]: file_uri=%s\n", file_uri);
+	L("[E3 HS I]:  owner_id=0x%02X\n", owner_id);
+
+	if (IS_EMPTY_STR(file_uri)) {
+		P();
+		return DL_FS_RESULT_FAIL;
+	}
+
+	char uri[DL_FS_MAX_URI_NAME_LENGTH];
+	PORTABLE_u_utoa(file_uri, uri);
+
+	const int remove_result = remove(uri);
+	const DL_FS_RESULT_T fs_result = IS_ZERO(remove_result) ? DL_FS_RESULT_SUCCESS : DL_FS_RESULT_FAIL;
+
+	L("[E3 HS I]:  ret=0x%08X\n", fs_result);
+	return fs_result;
+}
 
 EP3_EXTERNAL SYN_RETURN_STATUS_T AFW_InquireRoutingStackByRegId(
 	const AFW_APP_REGISTRY_ID_T reg_id
@@ -49,7 +527,7 @@ EP3_EXTERNAL AFW_EVENT_T *AFW_GetEv(
 	data[VIEWER_TITLE_MAX_LENGTH + 6] = 'e';
 	data[VIEWER_TITLE_MAX_LENGTH + 7] = '\0';
 
-	ev.ev_code = APP_VIEWER_STARTUP_EVENT;
+	ev.ev_code = VIEWER_STARTUP_EVENT;
 	ev.ev_bsize = VIEWER_TITLE_MAX_LENGTH + VIEWER_MESSAGE_MAX_LENGTH;
 	ev.ev_auxd = (AFW_EV_BUF_T *) &data;
 	L("[E3 HS I]:  ev.ev_code=0x%08X\n", ev.ev_code);
@@ -284,165 +762,8 @@ EP3_EXTERNAL UIS_DIALOG_HANDLE_T UIS_CreateViewer(
 	return !(UIS_NULL_HANDLE);
 }
 
-EP3_EXTERNAL DL_FS_SIZE_T DL_FsSGetFileSize(
-	const WCHAR *file_uri,
-	const DL_FS_OWNER_T owner_id
-) {
+EP3_EXTERNAL void APP_CALC_MainRegister(void) {
 	P();
 
-	L("[E3 HS I]: %s\n", "DL_FsSGetFileSize()");
-	L("[E3 HS I]:  file_uri=" PRI_ADDR "\n", (ADDR) file_uri);
-	LU("[E3 HS I]:  file_uri (string)=%s\n", file_uri);
-	L("[E3 HS I]:  owner_id=0x%02X\n", owner_id);
-
-	char file_path[DL_FS_MAX_URI_NAME_LENGTH] = { ASCII_NULL };
-	PORTABLE_u_utoa(file_uri, file_path);
-
-	FILE *fp = fopen(file_path, "rb");
-	if (fp == NULL) {
-		return (DL_FS_SIZE_T) 0UL;
-	}
-
-	if (fseek(fp, 0, SEEK_END) != 0) {
-		fclose(fp);
-		return (DL_FS_SIZE_T) 0UL;
-	}
-
-	const long size = ftell(fp);
-	fclose(fp);
-
-	L("[E3 HS I]:  ret=%d\n", size);
-	return (DL_FS_SIZE_T) size;
-}
-
-// TODO: Rework stubs like add EP3_EXTERNAL etc.
-// TODO: UNTESTED!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-void EP3_API_Logger(const char *format, ...) {
-	if (EMPTY_STR(format)) {
-		return;
-	}
-
-	va_list args;
-	va_start(args, format);
-
-	char buffer[LOG_BUFFER_SIZE];
-	PORTABLE_TINY_vsnprintf(buffer, LOG_BUFFER_SIZE, format, args);
-	// vsnprintf(buffer, LOG_BUFFER_SIZE, format, args);
-	buffer[LOG_BUFFER_SIZE - 1] = ASCII_NULL;
-
-	va_end(args);
-
-	fprintf(stderr, "%s", buffer);
-}
-
-void EP3_API_Logger_Unicode(const char *format, const WCHAR *message) {
-	char buffer[LOG_BUFFER_SIZE];
-	PORTABLE_u_utoa(message, buffer);
-	EP3_API_Logger(format, buffer);
-}
-
-void *suAllocMem(SU_SIZE buffer_size, SU_RET_STATUS *error_ptr) {
-	void *buffer = malloc(buffer_size);
-	if (buffer == NULL) {
-		*error_ptr = SU_EFULL;
-	} else {
-		*error_ptr = SU_OK;
-	}
-	return buffer;
-}
-
-void suFreeMem(void *buffer_ptr) {
-	free(buffer_ptr);
-}
-
-void suRegisterName(const char *name, UINT32 handle, SU_RET_STATUS *err) {
-	UNUSED(name);
-	UNUSED(handle);
-
-	*err = SU_OK;
-}
-
-UINT32 suFindName(const char *name, SU_TIME timeout, SU_RET_STATUS *err) {
-	UNUSED(name);
-	UNUSED(timeout);
-
-	*err = SU_OK;
-
-	return 0x00000000;
-}
-
-#define MAX_GLOBAL_FILES                                   (64)
-
-static FILE *g_files[MAX_GLOBAL_FILES];
-static DL_FS_HANDLE_T g_files_cursor = 0x0000;
-
-DL_FS_HANDLE_T DL_FsOpenFile(const WCHAR *file_uri, const DL_FS_OPEN_MODE_T open_mode, const DL_FS_OWNER_T owner_id) {
-	UNUSED(owner_id);
-
-	char uri[DL_FS_MAX_URI_NAME_LENGTH];
-	PORTABLE_u_utoa(file_uri, uri);
-
-	const char *mode;
-
-	switch (open_mode) {
-		default:
-		case DL_FS_READ_MODE:
-			mode = "rb"; break;
-		case DL_FS_WRITE_MODE:
-			mode = "wb"; break;
-		case DL_FS_WRITE_EXIST_MODE:
-			mode = "wbx"; break;
-		case DL_FS_APPEND_MODE:
-			mode = "ab"; break;
-		case DL_FS_READ_PLUS_MODE:
-			mode = "r+b"; break;
-		case DL_FS_WRITE_PLUS_MODE:
-			mode = "w+b"; break;
-		case DL_FS_WRITE_EXIST_PLUS_MODE:
-			mode = "w+bx"; break;
-		case DL_FS_APPEND_PLUS_MODE:
-			mode = "a+b"; break;
-	}
-
-	FILE *fp = fopen(uri, mode);
-	if (fp == NULL) {
-		return DL_FS_HANDLE_INVALID;
-	}
-
-	g_files_cursor++;
-	if (g_files_cursor >= MAX_GLOBAL_FILES) {
-		g_files_cursor = 0x0000;
-	}
-
-	g_files[g_files_cursor] = fp;
-
-	return g_files_cursor;
-}
-
-DL_FS_RESULT_T DL_FsCloseFile(const DL_FS_HANDLE_T file_handle) {
-	if (g_files[g_files_cursor]) {
-		if (!fclose(g_files[file_handle])) {
-			return DL_FS_RESULT_FAIL;
-		}
-		g_files[file_handle] = NULL;
-	}
-	return DL_FS_RESULT_SUCCESS;
-}
-
-DL_FS_RESULT_T DL_FsReadFile(
-	void *                             buffer,
-	DL_FS_SIZE_T                       element_size,
-	DL_FS_COUNT_T                      count,
-	DL_FS_HANDLE_T                     file_handle,
-	DL_FS_COUNT_T *                    elements_read
-) {
-	const size_t elements = fread(buffer, element_size, count, g_files[file_handle]);
-	if (elements != count) {
-		*elements_read = 0x00000000;
-		return DL_FS_RESULT_FAIL;
-	}
-
-	*elements_read = elements;
-	return DL_FS_RESULT_SUCCESS;
+	L("[E3 HS I]: %s\n", "APP_CALC_MainRegister()");
 }

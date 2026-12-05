@@ -12,7 +12,7 @@
 #include <P2K_EP3_Component.h>
 #include <P2K_EP3_Config.h>
 #include <P2K_EP3_Image_Manager.h>
-#include <P2K_EP3_SO_Loader.h>
+#include <P2K_EP3_ELF_SO_Loader.h>
 
 // EXL, 31-Oct-2026: Shared (.so) library loader. Based on the plain-GCC approach of the
 //   Siemens loader (sie_src/loader3): one flat image per module, SysV DT_HASH export

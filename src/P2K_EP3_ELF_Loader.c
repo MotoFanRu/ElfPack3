@@ -14,7 +14,7 @@
 #include <P2K_EP3_Config.h>
 #include <P2K_EP3_Image_Manager.h>
 #include <P2K_EP3_Events.h>
-#include <P2K_EP3_SO_Loader.h>
+#include <P2K_EP3_ELF_SO_Loader.h>
 #include <P2K_EP3_ELF_Loader.h>
 
 #if defined(FTR_LITTLE_ENDIAN)

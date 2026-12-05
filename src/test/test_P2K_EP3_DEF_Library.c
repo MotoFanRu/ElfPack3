@@ -1,10 +1,10 @@
 #include <P2K_SDK_Base.h>
 #include <P2K_Hash_Portable.h>
 
-#include <P2K_Assert.h>
-
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_DEF_Library.h>
+
+#include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_Check_PFW(void) {
 	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_PFW("# PFW \n"));
@@ -17,14 +17,14 @@ EP3_INTERNAL void test_Check_PFW(void) {
 	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_PHONE, Check_PFW("# PFW WRONG_DATA\r\n"));
 	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_FIRMWARE, Check_PFW("# PFW C330_WRONG\n"));
 	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_FIRMWARE, Check_PFW("# PFW C330_WRONG\r\n"));
-	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_PHONE, Check_PFW("# PFW WRONG_TA02_G_06.03.25R_elf\n"));
-	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_PHONE, Check_PFW("# PFW WRONG_TA02_G_06.03.25R_elf\r\n"));
-	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_FIRMWARE, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf_long_long_long_long_long_long_long_long_long_long_lon\n"));
-	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_FIRMWARE, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf_long_long_long_long_long_long_long_long_long_long_lon\r\n"));
-	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf_long_long_long_long_long_long_long_long_long_long_long\n"));
-	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf_long_long_long_long_long_long_long_long_long_long_long\r\n"));
-	ASSERT_EQ_INT(RESULT_DEF_OK, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf\n"));
-	ASSERT_EQ_INT(RESULT_DEF_OK, Check_PFW("# PFW C330_TA02_G_06.03.25R_elf\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_PHONE, Check_PFW("# PFW WRONG_TA02_G_06.03.25R\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_PHONE, Check_PFW("# PFW WRONG_TA02_G_06.03.25R\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_FIRMWARE, Check_PFW("# PFW C330_TA02_G_06.03.25R_long_long_long_long_long_long_long_long_long_long_lon\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_FIRMWARE, Check_PFW("# PFW C330_TA02_G_06.03.25R_long_long_long_long_long_long_long_long_long_long_lon\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_PFW("# PFW C330_TA02_G_06.03.25R_long_long_long_long_long_long_long_long_long_long_long_lon\n"));
+	ASSERT_EQ_INT(RESULT_DEF_FAIL_WRONG_LENGTH, Check_PFW("# PFW C330_TA02_G_06.03.25R_long_long_long_long_long_long_long_long_long_long_long_lon\r\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_PFW("# PFW C330_TA02_G_06.03.25R\n"));
+	ASSERT_EQ_INT(RESULT_DEF_OK, Check_PFW("# PFW C330_TA02_G_06.03.25R\r\n"));
 }
 
 EP3_INTERNAL void test_Check_VER(void) {
@@ -681,7 +681,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 		"# Aleph-generated definitions\n" \
 		"# https://github.com/MotoFanRu/P2K-ELF-SDK\n" \
 		"#\n" \
-		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# PFW C330_TA02_G_06.03.25R\n" \
 		"# VER EP3_30-Mar-2026\n" \
 		"# CPU ARM7\n" \
 	;
@@ -691,7 +691,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 		"# Aleph-generated definitions\n" \
 		"# https://github.com/MotoFanRu/P2K-ELF-SDK\n" \
 		"#\n" \
-		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# PFW C330_TA02_G_06.03.25R\n" \
 		"# VER EP3_30-Mar-2026\n" \
 		"# CPU ARM7\n" \
 		"\n" \
@@ -702,7 +702,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 		"# Aleph-generated definitions\n" \
 		"# https://github.com/MotoFanRu/P2K-ELF-SDK\n" \
 		"#\n" \
-		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# PFW C330_TA02_G_06.03.25R\n" \
 		"# VER EP3_30-Mar-2026\n" \
 		"# CPU ARM7\n" \
 		"\n" \
@@ -721,7 +721,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 		"# Aleph-generated definitions\n" \
 		"# https://github.com/MotoFanRu/P2K-ELF-SDK\n" \
 		"#\n" \
-		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# PFW C330_TA02_G_06.03.25R\n" \
 		"# VER EP3_30-Mar-2026\n" \
 		"# CPU ARM7\n" \
 		"\n" \
@@ -740,7 +740,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
 
 	const char *def_5 = \
-		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# PFW C330_TA02_G_06.03.25R\n" \
 		"# VER EP3_30-Mar-2026\n" \
 		"# CPU ARM7\n" \
 		"\n" \
@@ -771,7 +771,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
 
 	const char *def_5_win = \
-		"# PFW C330_TA02_G_06.03.25R_elf\r\n" \
+		"# PFW C330_TA02_G_06.03.25R\r\n" \
 		"# VER EP3_30-Mar-2026\r\n" \
 		"# CPU ARM7\r\n" \
 		"\r\n" \
@@ -802,7 +802,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
 
 	const char *def_6_1 = \
-		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# PFW C330_TA02_G_06.03.25R\n" \
 		"# VER EP3_30-Mar-2026\n" \
 		"# CPU ARM7\n" \
 		"\n" \
@@ -831,7 +831,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
 
 	const char *def_6_2 = \
-		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# PFW C330_TA02_G_06.03.25R\n" \
 		"# VER EP3_30-Mar-2026\n" \
 		"# CPU ARM7\n" \
 		"\n" \
@@ -860,7 +860,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
 
 	const char *def_6_3 = \
-		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# PFW C330_TA02_G_06.03.25R\n" \
 		"# VER EP3_30-Mar-2026\n" \
 		"# CPU ARM7\n" \
 		"\n" \
@@ -892,7 +892,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 	memset(lib, 0, sizeof(DEF_LIB_SYM_T) * 8);
 
 	const char *def_5_1 = \
-		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# PFW C330_TA02_G_06.03.25R\n" \
 		"# VER EP3_30-Mar-2026\n" \
 		"# CPU ARM7\n" \
 		"\n" \
@@ -919,7 +919,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 	ASSERT_EQ_INT(0x0019BCFD, lib[6].addr);
 
 	const char *def_5_2 = \
-		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# PFW C330_TA02_G_06.03.25R\n" \
 		"# VER EP3_30-Mar-2026\n" \
 		"# CPU ARM7\n" \
 		"\n" \
@@ -946,7 +946,7 @@ EP3_INTERNAL void test_DEF_LIB_Parse(void) {
 	ASSERT_EQ_INT(0x0019BCFD, lib[6].addr);
 
 	const char *def_5_3 = \
-		"# PFW C330_TA02_G_06.03.25R_elf\n" \
+		"# PFW C330_TA02_G_06.03.25R\n" \
 		"# VER EP3_30-Mar-2026\n" \
 		"# CPU ARM7\n" \
 		"\n" \

@@ -96,7 +96,7 @@ extern DL_FS_RESULT_T DL_FsWriteFile(
 /*
  * This function is called by application to seek in a file.
  */
-extern DL_FS_RESULT_T DL_FsFSeekFile(
+extern DL_FS_RESULT_T DL_FsSeekFile(
 	DL_FS_HANDLE_T                     file_handle,
 	DL_FS_SEEK_OFFSET_T                offset,
 	DL_FS_SEEK_FROM_T                  seek_from
@@ -111,6 +111,8 @@ extern DL_FS_SIZE_T DL_FsGetFileSize(DL_FS_HANDLE_T file_handle);
  * This function is called by application to find out size of the file by file path.
  */
 extern DL_FS_SIZE_T DL_FsSGetFileSize(const WCHAR *file_uri, DL_FS_OWNER_T owner_id);
+
+extern DL_FS_RESULT_T DL_FsDeleteFile(const WCHAR *file_uri, const DL_FS_OWNER_T owner_id);
 
 #ifdef __cplusplus
 }

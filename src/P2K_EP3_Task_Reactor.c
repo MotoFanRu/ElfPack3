@@ -1,68 +1,64 @@
 #include <P2K_SDK_Base.h>
 #include <P2K_SUAPI.h>
+
 #include <P2K_Logger.h>
 
+#include <P2K_EP3_Base.h>
 #include <P2K_EP3_Task_Reactor.h>
 
-static SU_QUEUE_HANDLE Create_Task_Port_Queue(
+EP3_INTERNAL SU_QUEUE_HANDLE TAR_Create_Task_Port_Queue(
 	const UINT16 port_id,
 	const char *port_name
 ) {
-	SU_RET_STATUS status;
+	P();
 
-	SU_QUEUE_HANDLE queue_hdl =
-		suCreateQueue(&status);
-	if (status != SU_OK) {
-		D("[EP3 TAR E]: %s\n", "Failed to create queue");
-		D("[EP3 TAR E]: %s\n", "suCreateQueue()");
-		D("[EP3 TAR E]:  status=%d\n", status);
+	SU_RET_STATUS ret_status;
+
+	SU_QUEUE_HANDLE queue_hdl = suCreateQueue(&ret_status);
+	if (ret_status != SU_OK) {
+		P();
+		D("[E3 TR E]: %s\n", "suCreateQueue()");
+		D("[E3 TR E]:  ret_status=0x%08X\n", ret_status);
 		return NULL;
 	}
 
-	SU_PORT_HANDLE port_hdl =
-		suCreatePortFromQueue(queue_hdl, port_id, &status);
-	if (status != SU_OK) {
-		D("[EP3 TAR E]: %s\n", "Failed to create port from queue");
-		D("[EP3 TAR E]: %s\n", "suCreatePortFromQueue()");
-		D("[EP3 TAR E]:  status=%d\n", status);
-		D("[EP3 TAR E]:  port_id=0x%04X\n", port_id);
-		D("[EP3 TAR E]:  queue_hdl=0x%04X\n", (UINTPTR) queue_hdl);
+	SU_PORT_HANDLE port_hdl = suCreatePortFromQueue(queue_hdl, port_id, &ret_status);
+	if (ret_status != SU_OK) {
+		P();
+		D("[E3 TR E]: %s\n", "suCreatePortFromQueue()");
+		D("[E3 TR E]:  ret_status=0x%08X\n", ret_status);
 		return NULL;
 	}
 
-	suRegisterName(port_name, (UINT32) port_hdl, &status);
-	if (status != SU_OK) {
-		D("[EP3 APV E]: %s\n", "Failed to register port name");
-		D("[EP3 APV E]: %s\n", "suRegisterName()");
-		D("[EP3 TAR E]:  status=%d\n", status);
-		D("[EP3 TAR E]:  port_name=%s\n", port_name);
-		D("[EP3 TAR E]:  port_hdl=0x%08X\n", (UINTPTR) port_hdl);
+	suRegisterName(port_name, (UINT32) ((ADDR) port_hdl), &ret_status);
+	if (ret_status != SU_OK) {
+		P();
+		D("[E3 TR E]: %s\n", "suRegisterName()");
+		D("[E3 TR E]:  ret_status=0x%08X\n", ret_status);
 		return NULL;
 	}
-	D("[EP3 TAR D]: %s\n", "Task registered");
-	D("[EP3 TAR D]: %s\n", "suRegisterName()");
-	D("[EP3 TAR D]:  port_id=0x%04X\n", port_id);
-	D("[EP3 TAR D]:  port_name=%s\n", port_name);
-	D("[EP3 TAR D]:  port_hdl=0x%08X\n", (UINTPTR) port_hdl);
-	D("[EP3 TAR D]:  queue_hdl=0x%08X\n", (UINTPTR) queue_hdl);
+
+	D("[E3 TR D]: %s\n", "Task registered!");
+	D("[E3 TR D]:  port_name=%s\n", port_name);
+	D("[E3 TR D]:  port_id=0x%04X\n", port_id);
+	D("[E3 TR D]:  port_hdl=" PRI_ADDR "\n", (ADDR) port_hdl);
+	D("[E3 TR D]:  queue_hdl=" PRI_ADDR "\n", (ADDR) queue_hdl);
 
 	return queue_hdl;
 }
 
 __attribute__((used, section(".text.ep3.task_a_entry_point")))
-void EP3_Reactor_Task_A(void) {
-	SU_RET_STATUS status;
+EP3_ENTRY_POINT void EP3_Task_Reactor_A(void) {
+	P();
 
-	SU_QUEUE_HANDLE queue_hdl =
-		Create_Task_Port_Queue(REACTOR_PORT_A, REACTOR_PORT_NAME_A);
-	if (queue_hdl == NULL) {
-		D("[EP3 TAR E]: [A]: %s\n", "Failed to create task port queue");
-		D("[EP3 TAR E]: [A]: %s\n", "Create_Task_Port_Queue()");
-		D("[EP3 TAR E]: [A]:  queue_hdl=%s\n", "NULL");
+	SU_RET_STATUS ret_status;
+
+	SU_QUEUE_HANDLE queue_hdl = TAR_Create_Task_Port_Queue(TASK_REACTOR_PORT_A, TASK_REACTOR_PORT_NAME_A);
+	if (IS_NULL(queue_hdl)) {
+		P();
 		return;
 	}
-
-	L("[EP3 TAR I]: [A]: %s\n", "Task registered " REACTOR_PORT_NAME_A);
+	L("[E3 TR I]: [A]: %s\n", "Registered " TASK_REACTOR_PORT_NAME_A);
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -71,19 +67,16 @@ void EP3_Reactor_Task_A(void) {
 	 * исполнение как API. Это позволит использовать её глобально
 	 * без внесения в библиотеки.
 	 */
-	const UINTPTR func_addr = (UINTPTR) &EP3_API_Send_To_Reactor_Core;
-	suRegisterName(REACTOR_FUNC_NAME, (UINT32) func_addr, &status);
-	if (status != SU_OK) {
-		D("[EP3 TAR E]: [A]: %s\n", "Cannot register " REACTOR_FUNC_NAME);
-		D("[EP3 TAR E]: [A]: %s\n", "suRegisterName()");
-		D("[EP3 TAR E]: [A]:  status=%d\n", status);
-		D("[EP3 TAR E]: [A]:  func_addr=0x%08X\n", (UINTPTR) func_addr);
+	const ADDR func_addr = (ADDR) &EP3_API_Send_To_Task_Reactor_Core;
+	suRegisterName(TASK_REACTOR_FUNC_NAME, (UINT32) ((ADDR) func_addr), &ret_status);
+	if (ret_status != SU_OK) {
+		P();
+		D("[E3 TR E]: [A]: %s\n", "suRegisterName()");
+		D("[E3 TR E]: [A]:  ret_status=0x%08X\n", ret_status);
 		return;
 	}
-	L("[EP3 TAR I]: [A]: %s\n", "Registered " REACTOR_FUNC_NAME);
-	D("[EP3 TAR D]: [A]: %s\n", "suRegisterName()");
-	D("[EP3 TAR D]: [A]:  status=%d\n", status);
-	D("[EP3 TAR D]: [A]:  func_addr=0x%08X\n", (UINTPTR) func_addr);
+	L("[E3 TR I]: [A]: %s\n", "Registered " TASK_REACTOR_FUNC_NAME);
+	D("[E3 TR D]: [A]:  func_addr=" PRI_ADDR "\n", (ADDR) func_addr);
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -91,56 +84,52 @@ void EP3_Reactor_Task_A(void) {
 	 * Бесконечный цикл для `EP3_Reactor_Task_A()` таска.
 	 */
 	while (TRUE) {
-		REACTOR_MSG_T *msg =
-			(REACTOR_MSG_T *) suReceiveMessageFromQueue(
-				queue_hdl, SU_WAIT_FOREVER, &status
-			);
-		if ((status == SU_OK) && (msg != NULL)) {
-			const UINTPTR f_addr = msg->func_addr;
-			const UINTPTR a_addr = msg->args_addr;
+		TASK_REACTOR_MSG_T *msg = (TASK_REACTOR_MSG_T *) suReceiveMessageFromQueue(
+			queue_hdl, SU_WAIT_FOREVER, &ret_status
+		);
 
-			D("[EP3 TAR D]: [A]: %s\n", "Received message from queue");
-			D("[EP3 TAR D]: [A]: %s\n", "suReceiveMessageFromQueue()");
-			D("[EP3 TAR D]: [A]:  msg=0x%08X\n", (UINTPTR) msg);
-			D("[EP3 TAR D]: [A]:  f_addr=0x%08X\n", (UINTPTR) f_addr);
-			D("[EP3 TAR D]: [A]:  a_addr=0x%08X\n", (UINTPTR) a_addr);
+		if ((ret_status == SU_OK) && IS_NOT_NULL(msg)) {
+			P();
 
-			suDeleteMessage(msg, &status);
-			if (status != SU_OK) {
-				D("[EP3 TAR E]: [A]: %s\n", "Cannot delete message");
-				D("[EP3 TAR E]: [A]: %s\n", "suDeleteMessage()");
-				D("[EP3 TAR E]: [A]:  status=%d\n", status);
-				D("[EP3 TAR E]: [A]:  msg=0x%08X\n", (UINTPTR) msg);
+			const ADDR f_addr = msg->func_addr;
+			const ADDR a_addr = msg->args_addr;
+
+			L("[E3 TR I]: [A]: %s\n", "Got Message!");
+			D("[E3 TR D]: [A]:  msg=" PRI_ADDR "\n", (ADDR) msg);
+			D("[E3 TR D]: [A]:  f_addr=" PRI_ADDR "\n", (ADDR) f_addr);
+			D("[E3 TR D]: [A]:  a_addr=" PRI_ADDR "\n", (ADDR) a_addr);
+
+			suDeleteMessage(msg, &ret_status);
+			if (ret_status != SU_OK) {
+				P();
 			}
 
-			const EP3_REACTOR_ROUTINE_T task_routine =
-				((EP3_REACTOR_ROUTINE_T) f_addr);
+#if !defined(FTR_HOST_BUILD)
+			const EP3_REACTOR_FUNC_T task_func = (const EP3_REACTOR_FUNC_T) f_addr;
+			const EP3_STATUS_T ret_task = task_func((const ADDR *) a_addr);
+#else
+			const EP3_STATUS_T ret_task = STATUS_TAR_OK;
+#endif /* !FTR_HOST_BUILD */
 
-			const STATUS res = task_routine((const UINTPTR *) a_addr);
-			UNUSED(res);
+			L("[E3 BL I]: [A]:  ret_task=0x%08X\n", ret_task);
 
-			D("[EP3 TAR D]: [A]: %s\n", "Returned task routine value");
-			D("[EP3 TAR D]: [A]: %s\n", "task_routine()");
-			D("[EP3 TAR D]: [A]:  res=%d\n", res);
-			D("[EP3 TAR D]: [A]:  f_addr=0x%08X\n", (UINTPTR) f_addr);
+#if defined(FTR_HOST_BUILD)
+			return;
+#endif /* FTR_HOST_BUILD */
 		}
 	}
 }
 
 __attribute__((used, section(".text.ep3.task_b_entry_point")))
-void EP3_Reactor_Task_B(void) {
-	SU_RET_STATUS status;
+EP3_ENTRY_POINT void EP3_Task_Reactor_B(void) {
+	SU_RET_STATUS ret_status;
 
-	SU_QUEUE_HANDLE queue_hdl =
-		Create_Task_Port_Queue(REACTOR_PORT_B, REACTOR_PORT_NAME_B);
-	if (queue_hdl == NULL) {
-		D("[EP3 TAR E]: [B]: %s\n", "Failed to create task port queue");
-		D("[EP3 TAR E]: [B]: %s\n", "Create_Task_Port_Queue()");
-		D("[EP3 TAR E]: [B]:  queue_hdl=%s\n", "NULL");
+	SU_QUEUE_HANDLE queue_hdl = TAR_Create_Task_Port_Queue(TASK_REACTOR_PORT_B, TASK_REACTOR_PORT_NAME_B);
+	if (IS_NULL(queue_hdl)) {
+		P();
 		return;
 	}
-
-	L("[EP3 TAR I]: [A]: %s\n", "Task registered " REACTOR_PORT_NAME_B);
+	L("[E3 TR I]: [B]: %s\n", "Registered " TASK_REACTOR_PORT_NAME_B);
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -148,102 +137,95 @@ void EP3_Reactor_Task_B(void) {
 	 * Бесконечный цикл для `EP3_Reactor_Task_B()` таска.
 	 */
 	while (TRUE) {
-		REACTOR_MSG_T *msg =
-			(REACTOR_MSG_T *) suReceiveMessageFromQueue(
-				queue_hdl, SU_WAIT_FOREVER, &status
-			);
-		if ((status == SU_OK) && (msg != NULL)) {
-			const UINTPTR f_addr = msg->func_addr;
-			const UINTPTR a_addr = msg->args_addr;
+		TASK_REACTOR_MSG_T *msg = (TASK_REACTOR_MSG_T *) suReceiveMessageFromQueue(
+				queue_hdl, SU_WAIT_FOREVER, &ret_status
+		);
+		if ((ret_status == SU_OK) && IS_NOT_NULL(msg)) {
+			P();
 
-			D("[EP3 TAR D]: [B]: %s\n", "Received message from queue");
-			D("[EP3 TAR D]: [B]: %s\n", "suReceiveMessageFromQueue()");
-			D("[EP3 TAR D]: [B]:  msg=0x%08X\n", (UINTPTR) msg);
-			D("[EP3 TAR D]: [B]:  f_addr=0x%08X\n", (UINTPTR) f_addr);
-			D("[EP3 TAR D]: [B]:  a_addr=0x%08X\n", (UINTPTR) a_addr);
+			const ADDR f_addr = msg->func_addr;
+			const ADDR a_addr = msg->args_addr;
 
-			suDeleteMessage(msg, &status);
-			if (status != SU_OK) {
-				D("[EP3 TAR E]: [B]: %s\n", "Cannot delete message");
-				D("[EP3 TAR E]: [B]: %s\n", "suDeleteMessage()");
-				D("[EP3 TAR E]: [B]:  status=%d\n", status);
-				D("[EP3 TAR E]: [B]:  msg=0x%08X\n", (UINTPTR) msg);
+			L("[E3 TR I]: [B]: %s\n", "Got Message!");
+			D("[E3 TR D]: [B]:  msg=" PRI_ADDR "\n", (ADDR) msg);
+			D("[E3 TR D]: [B]:  f_addr=" PRI_ADDR "\n", (ADDR) f_addr);
+			D("[E3 TR D]: [B]:  a_addr=" PRI_ADDR "\n", (ADDR) a_addr);
+
+			suDeleteMessage(msg, &ret_status);
+			if (ret_status != SU_OK) {
+				P();
 			}
 
-			const EP3_REACTOR_ROUTINE_T task_routine =
-				((EP3_REACTOR_ROUTINE_T) f_addr);
-			const STATUS res = task_routine((const UINTPTR *) a_addr);
-			UNUSED(res);
+#if !defined(FTR_HOST_BUILD)
+			const EP3_REACTOR_FUNC_T task_func = (const EP3_REACTOR_FUNC_T) f_addr;
+			const EP3_STATUS_T ret_task = task_func((const ADDR *) a_addr);
+#else
+			const EP3_STATUS_T ret_task = STATUS_TAR_OK;
+#endif /* !FTR_HOST_BUILD */
+			L("[E3 BL I]: [B]  ret_task=0x%08X\n", ret_task);
 
-			D("[EP3 TAR D]: [B]: %s\n", "Returned task routine value");
-			D("[EP3 TAR D]: [B]: %s\n", "task_routine()");
-			D("[EP3 TAR D]: [B]:  res=%d\n", res);
-			D("[EP3 TAR D]: [B]:  msg_func_addr=0x%08X\n", (UINTPTR) f_addr);
+#if defined(FTR_HOST_BUILD)
+			return;
+#endif /* FTR_HOST_BUILD */
 		}
 	}
 }
 
-STATUS EP3_API_Send_To_Reactor_Core(const REACTOR_ARGS_T *args) {
-	if (EMPTY_STR(args->port_name)) {
-		return RESULT_FAIL_WRONG_ARG;
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_Send_To_Task_Reactor_Core(
+	const TASK_REACTOR_ARGS_T *args
+) {
+	P();
+
+	if (IS_NULL(args)) {
+		P();
+		return STATUS_TAR_FAIL_ARGS_NULL;
 	}
-	if (args->func_addr == NULL_ADDR) {
-		return RESULT_FAIL_WRONG_ARG;
+	if (IS_EMPTY_STR(args->port_name)) {
+		P();
+		return STATUS_TAR_FAIL_ARGS_EMPTY;
+	}
+	if (IS_NULL_ADDR(args->func_addr)) {
+		P();
+		return STATUS_TAR_FAIL_ARGS_WRONG;
 	}
 
-	SU_RET_STATUS status;
+	SU_RET_STATUS ret_status;
 
-	SU_PORT_HANDLE port_hdl =
-		(SU_PORT_HANDLE) suFindName(args->port_name, SU_NOWAIT, &status);
-	if (status != SU_OK) {
-		D("[EP3 TAR E]: %s\n", "Cannot find port");
-		D("[EP3 TAR E]: %s\n", "suFindName()");
-		D("[EP3 TAR E]:  status=%d\n", status);
-		D("[EP3 TAR E]:  port_name=%s\n", args->port_name);
-		return RESULT_FAIL_NOT_FOUND;
-	}
-	if (port_hdl == NULL) {
-		D("[EP3 TAR E]: port_hdl=%s\n", "NULL");
-		return RESULT_FAIL_NULL;
+	SU_PORT_HANDLE port_hdl = (SU_PORT_HANDLE) ((ADDR) suFindName(
+		args->port_name, SU_NOWAIT, &ret_status
+	));
+	if ((ret_status != SU_OK) || IS_NULL(port_hdl)) {
+		P();
+		return STATUS_TAR_FAIL_PORT_NOT_FOUND;
 	}
 
-	REACTOR_MSG_T *msg = (REACTOR_MSG_T *) suCreateMessage(
-		sizeof(REACTOR_MSG_T), REACTOR_MSG_TYPE_GENERAL, port_hdl, &status
+	TASK_REACTOR_MSG_T *msg = (TASK_REACTOR_MSG_T *) suCreateMessage(
+		sizeof(TASK_REACTOR_MSG_T), TASK_REACTOR_MSG_TYPE_GENERAL, port_hdl, &ret_status
 	);
-	if (status != SU_OK) {
-		D("[EP3 TAR E]: %s\n", "Failed to create message");
-		D("[EP3 TAR E]: %s\n", "suCreateMessage()");
-		D("[EP3 TAR E]:  status=%d\n", status);
-		return RESULT_FAIL_CANT_CREATE;
+	if ((ret_status != SU_OK) || IS_NULL(msg)) {
+		P();
+		return STATUS_TAR_FAIL_MESSAGE_CANT_CREATE;
 	}
 
 	msg->func_addr = args->func_addr;
 	msg->args_addr = args->args_addr;
 
-	suSendMessage(msg, port_hdl, &status);
-	if (status != SU_OK) {
-		D("[EP3 TAR E]: %s\n", "Failed to send message");
-		D("[EP3 TAR E]: %s\n", "suSendMessage()");
-		D("[EP3 TAR E]:  status=%d\n", status);
-		D("[EP3 TAR E]:  port_name=%s\n", args->port_name);
-
-		suDeleteMessage(msg, &status);
-		if (status != SU_OK) {
-			D("[EP3 TAR E]: %s\n", "Cannot delete message");
-			D("[EP3 TAR E]: %s\n", "suDeleteMessage()");
-			D("[EP3 TAR E]:  status=%d\n", status);
-			D("[EP3 TAR E]:  msg=0x%08X\n", (UINTPTR) msg);
+	suSendMessage(msg, port_hdl, &ret_status);
+	if (ret_status != SU_OK) {
+		P();
+		suDeleteMessage(msg, &ret_status);
+		if (ret_status != SU_OK) {
+			P();
 		}
-
-		return RESULT_FAIL_CANT_SEND;
+		return STATUS_TAR_FAIL_MESSAGE_CANT_SEND;
 	}
-	D("[EP3 TAR D]: %s\n", "Send message to port");
-	D("[EP3 TAR D]: %s\n", "suSendMessage()");
-	D("[EP3 TAR D]:  msg=0x%08X\n", (UINTPTR) msg);
-	D("[EP3 TAR D]:  func_addr=0x%08X\n", (UINTPTR) msg->func_addr);
-	D("[EP3 TAR D]:  args_addr=0x%08X\n", (UINTPTR) msg->args_addr);
-	D("[EP3 TAR D]:  port_name=%s\n", args->port_name);
-	D("[EP3 TAR D]:  port_hdl=%s\n", (UINTPTR) port_hdl);
 
-	return RESULT_OK;
+	D("[E3 TR D]: %s\n", "Sent Message!");
+	D("[E3 TR D]:  port_name=%s\n", args->port_name);
+	D("[E3 TR D]:  port_hdl=" PRI_ADDR "\n", (ADDR) port_hdl);
+	D("[E3 TR D]:  msg=" PRI_ADDR "\n", (ADDR) msg);
+	D("[E3 TR D]:  func_addr=" PRI_ADDR "\n", (ADDR) msg->func_addr);
+	D("[E3 TR D]:  args_addr=" PRI_ADDR "\n", (ADDR) msg->args_addr);
+
+	return STATUS_TAR_OK;
 }

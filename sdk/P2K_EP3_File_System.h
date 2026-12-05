@@ -13,16 +13,7 @@ extern "C" {
 
 #define FS_FILE_SIZE_TOO_SMALL                             (32)
 
-EP3_EXTERNAL EP3_STATUS_T FS_Read_Binary_File(
-	ADDR *load_addr,
-	ADDR *file_addr,
-	ADDR *save_addr,
-	UINT32 *load_size,
-	UINT32 *file_size,
-	const WCHAR *file_path,
-	const BOOL need_memory_allocate,
-	const BOOL need_memory_save
-);
+EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args);
 
 /*
  * EXL, 15-Nov-2026:
@@ -46,6 +37,18 @@ EP3_EXTERNAL EP3_STATUS_T FS_Read_Binary_File(
  *     RESULT_FAIL_FILE_NOT_FOUND
  */
 EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(const char *file_name, WCHAR *out_path);
+
+#if defined(FTR_HOST_BUILD)
+
+EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
+	DL_FS_HANDLE_T *file_handle,
+	DL_FS_SIZE_T *file_size,
+	const DL_FS_OPEN_MODE_T open_mode,
+	const BOOL error_on_small_and_non_exist_files,
+	const WCHAR *file_path
+);
+
+#endif /* FTR_HOST_BUILD */
 
 #ifdef __cplusplus
 }
