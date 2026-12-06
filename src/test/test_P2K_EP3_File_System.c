@@ -1,5 +1,4 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_UIS_Ustring.h>
 #include <P2K_UIS_Ustring_Portable.h>
 #include <P2K_DL_File_System.h>
 
@@ -20,9 +19,15 @@ EP3_INTERNAL void test_FS_Check_Open_File(void) {
 	ASSERT_EQ_INT(STATUS_FS_FAIL_ARGS_NULL, FS_Check_Open_File(&handle_1, NULL, DL_FS_READ_MODE, TRUE, L"ep3.def"));
 	ASSERT_EQ_INT(STATUS_FS_FAIL_ARGS_EMPTY, FS_Check_Open_File(&handle_1, &size, DL_FS_READ_MODE, TRUE, NULL));
 	ASSERT_EQ_INT(STATUS_FS_FAIL_ARGS_EMPTY, FS_Check_Open_File(&handle_1, &size, DL_FS_READ_MODE, TRUE, L""));
-	ASSERT_EQ_INT(STATUS_FS_FAIL_FILE_NOT_FOUND, FS_Check_Open_File(&handle_1, &size, DL_FS_READ_MODE, TRUE, L"ep3_small.cfg"));
 
-	ASSERT_EQ_INT(STATUS_FS_FAIL_FILE_NOT_FOUND, FS_Check_Open_File(&handle_1, &size, DL_FS_READ_MODE, TRUE, L"not_found.cfg"));
+	ASSERT_EQ_INT(
+		STATUS_FS_FAIL_FILE_NOT_FOUND,
+		FS_Check_Open_File(&handle_1, &size, DL_FS_READ_MODE, TRUE, L"not_found.cfg"
+	));
+	ASSERT_EQ_INT(
+		STATUS_FS_FAIL_FILE_TOO_SMALL,
+		FS_Check_Open_File(&handle_1, &size, DL_FS_READ_MODE, TRUE, L"ep3_small.cfg"
+	));
 
 	ASSERT_EQ_INT(STATUS_FS_OK, FS_Check_Open_File(&handle_1, &size, DL_FS_READ_MODE, TRUE, L"ep3.def"));
 	ASSERT_EQ_INT(1647, size);
@@ -122,6 +127,47 @@ EP3_INTERNAL void test_FS_Load_Binary_File(void) {
 	memset(buffer, 0, 4096);
 }
 
+EP3_INTERNAL void test_FS_Load_Text_File(void) {
+	LOAD_ARGS_T args = { 0 };
+
+	ASSERT_EQ_INT(STATUS_FS_FAIL_ARGS_NULL, FS_Load_Text_File(NULL));
+
+	args.load_mode = LOAD_MODE_ALLOC;
+	ASSERT_EQ_INT(STATUS_FS_FAIL_ARGS_EMPTY, FS_Load_Text_File(&args));
+
+	args.fpath = L"";
+	args.load_mode = LOAD_MODE_ALLOC;
+	ASSERT_EQ_INT(STATUS_FS_FAIL_ARGS_EMPTY, FS_Load_Text_File(&args));
+
+	args.fpath = L"ep3.def";
+	args.load_mode = LOAD_MODE_NONE;
+	ASSERT_EQ_INT(STATUS_FS_FAIL_ARGS_WRONG, FS_Load_Text_File(&args));
+
+	args.fpath = L"ep3.def";
+	args.load_mode = LOAD_MODE_CLONE;
+	ASSERT_EQ_INT(STATUS_FS_FAIL_ARGS_WRONG, FS_Load_Text_File(&args));
+
+	args.fpath = L"ep3.def";
+	args.load_mode = (LOAD_MODE_T) 5;
+	ASSERT_EQ_INT(STATUS_FS_FAIL_ARGS_WRONG, FS_Load_Text_File(&args));
+
+	args.fpath = L"ep3.def";
+	args.load_mode = LOAD_MODE_ALLOC;
+	ASSERT_EQ_INT(STATUS_FS_OK, FS_Load_Text_File(&args));
+	D("[T E3 FS D]: load_addr=" PRI_ADDR "\n", (ADDR) args.load_addr);
+	D("[T E3 FS D]: load_size=%d\n", args.load_size);
+	ASSERT_EQ_INT('A', ((BYTE *) args.load_addr)[2]);
+	MEM_Free((void *) args.load_addr);
+
+	args.fpath = L"ep3_no_lf.def";
+	args.load_mode = LOAD_MODE_ALLOC;
+	ASSERT_EQ_INT(STATUS_FS_OK, FS_Load_Text_File(&args));
+	D("[T E3 FS D]: load_addr=" PRI_ADDR "\n", (ADDR) args.load_addr);
+	D("[T E3 FS D]: load_size=%d\n", args.load_size);
+	ASSERT_EQ_INT('A', ((BYTE *) args.load_addr)[2]);
+	MEM_Free((void *) args.load_addr);
+}
+
 EP3_INTERNAL void test_FS_Find_Component(void) {
 	char out_path_a[FS_COMPONENT_PATH_MAX] = { ASCII_NULL };
 	WCHAR out_path_w[FS_COMPONENT_PATH_MAX] = { UNICODE_NULL };
@@ -144,6 +190,7 @@ EP3_INTERNAL void test_FS_Find_Component(void) {
 EP3_INTERNAL void test_P2K_EP3_File_System(void) {
 	RUN_TEST(test_FS_Check_Open_File);
 	RUN_TEST(test_FS_Load_Binary_File);
+	RUN_TEST(test_FS_Load_Text_File);
 
 	RUN_TEST(test_FS_Find_Component);
 }

@@ -27,7 +27,7 @@ EP3_INTERNAL void test_EP3_API_Send_To_Task_Reactor_Core(void) {
 
 	args.port_name = TASK_REACTOR_PORT_NAME_A;
 	args.func_addr = (ADDR) 0x20000000UL;
-	ASSERT_EQ_INT(STATUS_TAR_OK, EP3_API_Send_To_Task_Reactor_Core(&args));
+	ASSERT_EQ_INT(STATUS_TAR_FAIL_PORT_NOT_FOUND, EP3_API_Send_To_Task_Reactor_Core(&args));
 }
 
 EP3_INTERNAL void test_P2K_EP3_Task_Reactor(void) {

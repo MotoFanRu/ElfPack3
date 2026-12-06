@@ -51,7 +51,7 @@ typedef struct tagCFG_EXE_T {
 } CFG_EXE_T;
 
 EP3_EXTERNAL EP3_STATUS_T CFG_General_Load(CFG_GEN_T *cfg, const char *file_name);
-EP3_EXTERNAL EP3_STATUS_T CFG_Executable_Load(CFG_EXE_T *cfg, const WCHAR *file_path);
+EP3_EXTERNAL EP3_STATUS_T CFG_Executable_Load(CFG_EXE_T *cfg, const WCHAR *exe_file_path);
 
 #if defined(FTR_HOST_BUILD)
 

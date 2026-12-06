@@ -7,6 +7,8 @@
 extern "C" {
 #endif /* __cplusplus */
 
+#define EP3_BASE_GLOBAL                "ep3/bs"
+
 // TODO: Check this one.
 //#define EP3_BIN_LDR_NAME               "ep3.bin"
 #define EP3_ELF_LDR_NAME               "ep3.ldr"
@@ -16,113 +18,83 @@ extern "C" {
 #define EP3_ELF_LDR_CFG_NAME           "ep3.cfg"
 #define EP3_ELF_LDR_LOG_NAME           "ep3.log"
 
-// TODO: Move it to other things.
-// #define FILE_SIZE_TOO_SMALL            (32)
-// #define MEMORY_SIZE_TOO_SMALL          (32)
-
-#define EP3_GLOBAL_BASE                "ep3/glb"
-
-typedef struct tagEP3_BASE_T {
-	UINT16 max_def;
-	UINT32 lib_addr;
-} EP3_BASE_T;
-
 // TODO: Перевести HEX в DEC и добавить в комментарии.
 enum tagEP3_STATUS_T {
-	// STATUS_OK                                              = 0x00000000,
-	// STATUS_FAIL                                            = 0x00000001,
+	STATUS_BASE_OK                                         = 0x00001000,
+	STATUS_BASE_FAIL_REGISTER                              = 0x00001001,
 
-	STATUS_BIN_OK                                          = 0x00001000,
-	STATUS_BIN_FAIL                                        = 0x00001001,
-	STATUS_BIN_FAIL_ARGS_NULL                              = 0x00001002,
-	STATUS_BIN_FAIL_ARGS_EMPTY                             = 0x00001003,
-	STATUS_BIN_FAIL_ARGS_WRONG                             = 0x00001004,
-	STATUS_BIN_FAIL_LOAD_FILE                              = 0x00001005,
-	STATUS_BIN_FREE_MEMORY                                 = 0x00001006,
+	STATUS_BIN_OK                                          = 0x00002000,
+	STATUS_BIN_FAIL_ARGS_NULL                              = 0x00002001,
+	STATUS_BIN_FAIL_ARGS_EMPTY                             = 0x00002002,
+	STATUS_BIN_FAIL_ARGS_WRONG                             = 0x00002003,
+	STATUS_BIN_FAIL_LOAD_FILE                              = 0x00002004,
+	STATUS_BIN_FREE_MEMORY                                 = 0x00002005,
 
-	STATUS_TAR_OK                                          = 0x00002000,
-	STATUS_TAR_FAIL                                        = 0x00002001,
-	STATUS_TAR_FAIL_ARGS_NULL                              = 0x00002002,
-	STATUS_TAR_FAIL_ARGS_EMPTY                             = 0x00002003,
-	STATUS_TAR_FAIL_ARGS_WRONG                             = 0x00002004,
-	STATUS_TAR_FAIL_PORT_NOT_FOUND                         = 0x00002005,
-	STATUS_TAR_FAIL_MESSAGE_CANT_CREATE                    = 0x00002006,
-	STATUS_TAR_FAIL_MESSAGE_CANT_SEND                      = 0x00002007,
+	STATUS_CFG_OK                                          = 0x00003000,
+	STATUS_CFG_OK_PARSE                                    = 0x00003001,
+	STATUS_CFG_FAIL_ARGS_NULL                              = 0x00003002,
+	STATUS_CFG_FAIL_ARGS_EMPTY                             = 0x00003003,
+	STATUS_CFG_FAIL_PATH_TOO_LONG                          = 0x00003004,
+	STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY                      = 0x00003005,
+	STATUS_CFG_FAIL_PARSE_LIBPATH                          = 0x00003006,
+	STATUS_CFG_FAIL_PARSE_AUTORUN                          = 0x00003007,
+	STATUS_CFG_FAIL_PARSE_AUTORUN_IS_FULL                  = 0x00003008,
+	STATUS_CFG_FAIL_PARSE_LOAD_ADDR_NULL                   = 0x00003009,
 
-	STATUS_APV_OK                                          = 0x00002000,
-	STATUS_APV_FAIL                                        = 0x00002001,
-	STATUS_APV_FAIL_ARGS_NULL                              = 0x00002002,
-	STATUS_APV_FAIL_ARGS_EMPTY                             = 0x00002003,
-	STATUS_APV_FAIL_SEND_EVENT                             = 0x00002004,
+	STATUS_DEF_OK                                          = 0x00004000,
+	STATUS_DEF_FAIL                                        = 0x00004001,
+	STATUS_DEF_OK_PARSE                                    = 0x00004002,
+	STATUS_DEF_FAIL_ARGS_NULL                              = 0x00004003,
+	STATUS_DEF_FAIL_ARGS_EMPTY                             = 0x00004004,
+	STATUS_DEF_FAIL_ARGS_WRONG                             = 0x00004005,
+	STATUS_DEF_FAIL_LIB_EMPTY                              = 0x00004006,
+	STATUS_DEF_FAIL_LIB_COLLISION                          = 0x00004007,
+	STATUS_DEF_FAIL_LIB_FULL                               = 0x00004008,
+	STATUS_DEF_FAIL_LIB_SYM_NOT_FOUND                      = 0x00004009,
+	STATUS_DEF_FAIL_PARSE_HEADER                           = 0x0000400A,
+	STATUS_DEF_FAIL_PARSE_HEADER_PFW                       = 0x0000400B,
+	STATUS_DEF_FAIL_PARSE_HEADER_VER                       = 0x0000400C,
+	STATUS_DEF_FAIL_PARSE_HEADER_CPU                       = 0x0000400D,
+	STATUS_DEF_FAIL_PARSE_SYM_FORMAT                       = 0x0000400E,
 
-	STATUS_FS_OK                                           = 0x00003000,
-	STATUS_FS_FAIL                                         = 0x00003001,
-	STATUS_FS_FAIL_ARGS_NULL                               = 0x00003002,
-	STATUS_FS_FAIL_ARGS_EMPTY                              = 0x00003003,
-	STATUS_FS_FAIL_ARGS_WRONG                              = 0x00003004,
-	STATUS_FS_FAIL_ADDR_UNALIGNED                          = 0x00003005,
-	STATUS_FS_FAIL_FILE_NOT_FOUND                          = 0x00003006,
-	STATUS_FS_FAIL_FILE_CANT_OPEN                          = 0x00003007,
-	STATUS_FS_FAIL_FILE_CANT_READ                          = 0x00003008,
-	STATUS_FS_FAIL_FILE_CANT_ALLOCATE                      = 0x00003009,
-	STATUS_FS_FAIL_FILE_CANT_CLONE_MEMORY                  = 0x0000300A,
+	STATUS_FS_OK                                           = 0x0000A000,
+	STATUS_FS_FAIL_ARGS_NULL                               = 0x0000A001,
+	STATUS_FS_FAIL_ARGS_EMPTY                              = 0x0000A002,
+	STATUS_FS_FAIL_ARGS_WRONG                              = 0x0000A003,
+	STATUS_FS_FAIL_ADDR_UNALIGNED                          = 0x0000A004,
+	STATUS_FS_FAIL_FILE_NOT_FOUND                          = 0x0000A005,
+	STATUS_FS_FAIL_FILE_TOO_SMALL                          = 0x0000A006,
+	STATUS_FS_FAIL_FILE_TOO_LARGE                          = 0x0000A007,
+	STATUS_FS_FAIL_FILE_CANT_OPEN                          = 0x0000A008,
+	STATUS_FS_FAIL_FILE_CANT_READ                          = 0x0000A009,
+	STATUS_FS_FAIL_FILE_CANT_ALLOCATE                      = 0x0000A00A,
+	STATUS_FS_FAIL_FILE_CANT_CLONE_MEMORY                  = 0x0000A00B,
 
-	RESULT_DEF_OK = 0xA000,
-	RESULT_DEF_FAIL,
-	RESULT_DEF_FAIL_NULL_ARG,
-	RESULT_DEF_FAIL_EMPTY_STRING,
-	RESULT_DEF_FAIL_WRONG_ARG,
-	RESULT_DEF_FAIL_WRONG_LINE,
-	RESULT_DEF_FAIL_WRONG_LENGTH,
-	RESULT_DEF_FAIL_WRONG_PHONE,
-	RESULT_DEF_FAIL_WRONG_FIRMWARE,
-	RESULT_DEF_FAIL_WRONG_VERSION,
-	RESULT_DEF_FAIL_WRONG_CPU,
-	RESULT_DEF_FAIL_WRONG_SYMBOL_FORMAT,
-	RESULT_DEF_FAIL_WRONG_RANGE,
-	RESULT_DEF_FAIL_WRONG_HEADER_PFW,
-	RESULT_DEF_FAIL_WRONG_HEADER_VER,
-	RESULT_DEF_FAIL_WRONG_HEADER_CPU,
-	RESULT_DEF_FAIL_SYMBOL_NOT_FOUND,
-	RESULT_DEF_FAIL_SYMBOL_PARSE_ERROR,
-	RESULT_DEF_FAIL_SYMBOL_CANT_ADD,
-	RESULT_DEF_FAIL_LIBRARY_FULL,
-	RESULT_DEF_FAIL_LIBRARY_NOT_INITIALIZED,
-	RESULT_DEF_FAIL_LIBRARY_ALREADY_INITIALIZED,
-	RESULT_DEF_FAIL_LIBRARY_FILE_NOT_FOUND,
-	RESULT_DEF_FAIL_LIBRARY_TOO_SMALL,
-	RESULT_DEF_FAIL_LIBRARY_CANT_INIT,
-	RESULT_DEF_FAIL_LIBRARY_CANT_OPEN,
-	RESULT_DEF_FAIL_LIBRARY_CANT_PARSE,
-	RESULT_DEF_FAIL_LIBRARY_CANT_ALLOCATE,
-	RESULT_DEF_FAIL_LIBRARY_CANT_ALLOCATE_BUFFER,
-	RESULT_DEF_FAIL_LIBRARY_CANT_READ_TO_BUFFER,
-	RESULT_DEF_FAIL_LIBRARY_CANT_FIND_SU_HANDLE,
-	RESULT_DEF_FAIL_SEPARATOR_NOT_FOUND,
-	RESULT_DEF_FAIL_SEPARATOR_AT_START,
-	RESULT_DEF_FAIL_COLLISION_FOUND,
-	RESULT_DEF_FAIL_SORT_CHECK,
+	STATUS_TAR_OK                                          = 0x0000B000,
+	STATUS_TAR_FAIL_ARGS_NULL                              = 0x0000B001,
+	STATUS_TAR_FAIL_ARGS_EMPTY                             = 0x0000B002,
+	STATUS_TAR_FAIL_ARGS_WRONG                             = 0x0000B003,
+	STATUS_TAR_FAIL_PORT_NOT_FOUND                         = 0x0000B004,
+	STATUS_TAR_FAIL_MESSAGE_CANT_CREATE                    = 0x0000B005,
+	STATUS_TAR_FAIL_MESSAGE_CANT_SEND                      = 0x0000B006,
 
-	RESULT_CFG_OK = 0xB000,
-	STATUS_CFG_OK = 0xB000,
-	RESULT_CFG_FAIL,
-	RESULT_CFG_FAIL_NULL_ARG,
-	RESULT_CFG_FAIL_EMPTY_STRING,
-	RESULT_CFG_FAIL_LIBPATH_CANNOT_PARSE,
-	RESULT_CFG_FAIL_AUTORUN_WITH_NO_PATH,
-	RESULT_CFG_FAIL_AUTORUN_EVENT_IS_NULL,
-	RESULT_CFG_FAIL_AUTORUN_CANNOT_PARSE,
-	RESULT_CFG_FAIL_LOAD_ADDR_IS_NULL,
-	RESULT_CFG_FAIL_FILE_NOT_FOUND,
-	RESULT_CFG_FAIL_FILE_TOO_SMALL,
-	RESULT_CFG_FAIL_FILE_TOO_LONG_NAME,
-	RESULT_CFG_FAIL_FILE_CANT_OPEN,
-	RESULT_CFG_FAIL_FILE_CANT_ALLOCATE_BUFFER,
-	RESULT_CFG_FAIL_FILE_CANT_READ_TO_BUFFER,
-	RESULT_CFG_FAIL_FILE_CANT_PARSE,
+	STATUS_APV_OK                                          = 0x0000C000,
+	STATUS_APV_FAIL_ARGS_NULL                              = 0x0000C001,
+	STATUS_APV_FAIL_ARGS_EMPTY                             = 0x0000C002,
+	STATUS_APV_FAIL_SEND_EVENT                             = 0x0000C003,
 };
-typedef signed int                     EP3_STATUS_T;
+typedef signed int                                         EP3_STATUS_T;
 
+typedef struct tagDEF_LIB_T DEF_LIB_T;
+
+typedef struct tagEP3_BASE_GLOBAL_T {
+	DEF_LIB_T *def;
+} EP3_BASE_GLOBAL_T;
+
+EP3_EXTERNAL EP3_STATUS_T EP3_Base_Global_Register(const EP3_BASE_GLOBAL_T *ep3_base);
+EP3_EXTERNAL const EP3_BASE_GLOBAL_T *EP3_Base_Global(void);
+
+// TODO: Move it to some other file?
 enum tagLOAD_MODE_T {
 	LOAD_MODE_NONE,
 	LOAD_MODE_ALLOC,

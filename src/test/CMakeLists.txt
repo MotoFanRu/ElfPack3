@@ -22,6 +22,7 @@ add_link_options(
 
 # TODO: Resort sources.
 add_library(${PROJECT_NAME} STATIC
+	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Base.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_BIN_Entry.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_BIN_Loader.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_CFG_Config.c
@@ -79,9 +80,10 @@ if(BUILD_TESTING)
 		)
 	endfunction()
 
+	add_p2k_ep3_test(test_bs P2K_EP3_Base)
 	add_p2k_ep3_test(test_be P2K_EP3_BIN_Entry)
 	add_p2k_ep3_test(test_bl P2K_EP3_BIN_Loader)
-	add_p2k_ep3_test(test_cf P2K_EP3_CFG_Config)
+	add_p2k_ep3_test(test_cc P2K_EP3_CFG_Config)
 	add_p2k_ep3_test(test_df P2K_EP3_DEF_Library)
 	add_p2k_ep3_test(test_fs P2K_EP3_File_System)
 	add_p2k_ep3_test(test_hs P2K_EP3_Host_Stubs)

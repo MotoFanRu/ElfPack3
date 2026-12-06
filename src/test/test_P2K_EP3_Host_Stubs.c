@@ -51,8 +51,8 @@ EP3_INTERNAL void test_suRegisterName(void) {
 EP3_INTERNAL void test_suFindName(void) {
 	SU_RET_STATUS ret;
 
-	const UINT32 status = suFindName(EP3_GLOBAL_BASE, SU_NOWAIT, &ret);
-	ASSERT_EQ_INT(0x10000000UL, status);
+	const UINT32 status = suFindName(EP3_BASE_GLOBAL, SU_NOWAIT, &ret);
+	ASSERT_EQ_INT(0x00000000UL, status);
 	ASSERT_EQ_INT(SU_OK, ret);
 }
 

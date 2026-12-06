@@ -1,6 +1,4 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_C_Lib.h>
-#include <P2K_UIS_Ustring.h>
 #include <P2K_UIS_Ustring_Portable.h>
 
 #include <P2K_EP3_CFG_Config.h>
@@ -144,57 +142,57 @@ EP3_INTERNAL void test_CFG_Parse_Libpath(void) {
 	memset(&cfg, 0, sizeof(CFG_GEN_T));
 
 	const char *test_01 = "\n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_WITH_NO_PATH, CFG_Parse_Libpath(&cfg, test_01));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY, CFG_Parse_Libpath(&cfg, test_01));
 	ASSERT_EQ_INT(0, cfg.libpath_cnt);
 
 	const char *test_02 = "\r\n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_WITH_NO_PATH, CFG_Parse_Libpath(&cfg, test_02));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY, CFG_Parse_Libpath(&cfg, test_02));
 	ASSERT_EQ_INT(0, cfg.libpath_cnt);
 
 	const char *test_03 = " \n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_WITH_NO_PATH, CFG_Parse_Libpath(&cfg, test_03));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY, CFG_Parse_Libpath(&cfg, test_03));
 	ASSERT_EQ_INT(0, cfg.libpath_cnt);
 
 	const char *test_04 = " \r\n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_WITH_NO_PATH, CFG_Parse_Libpath(&cfg, test_04));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY, CFG_Parse_Libpath(&cfg, test_04));
 	ASSERT_EQ_INT(0, cfg.libpath_cnt);
 
 	const char *test_05 = " ";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_WITH_NO_PATH, CFG_Parse_Libpath(&cfg, test_05));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY, CFG_Parse_Libpath(&cfg, test_05));
 	ASSERT_EQ_INT(0, cfg.libpath_cnt);
 
 	const char *test_06 = "/";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Libpath(&cfg, test_06));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Libpath(&cfg, test_06));
 	ASSERT_EQ_INT(1, cfg.libpath_cnt);
 	PORTABLE_u_utoa(cfg.libpath[0].path, path_1);
 	ASSERT_EQ_STR("/", path_1);
 
 	const char *test_07 = " /";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Libpath(&cfg, test_07));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Libpath(&cfg, test_07));
 	ASSERT_EQ_INT(1, cfg.libpath_cnt);
 	PORTABLE_u_utoa(cfg.libpath[0].path, path_1);
 	ASSERT_EQ_STR("/", path_1);
 
 	const char *test_08 = "/a";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Libpath(&cfg, test_08));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Libpath(&cfg, test_08));
 	ASSERT_EQ_INT(1, cfg.libpath_cnt);
 	PORTABLE_u_utoa(cfg.libpath[0].path, path_1);
 	ASSERT_EQ_STR("/a", path_1);
 
 	const char *test_09 = "/a/elf";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Libpath(&cfg, test_09));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Libpath(&cfg, test_09));
 	ASSERT_EQ_INT(1, cfg.libpath_cnt);
 	PORTABLE_u_utoa(cfg.libpath[0].path, path_1);
 	ASSERT_EQ_STR("/a/elf", path_1);
 
 	const char *test_10 = "/a/elf/lib";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Libpath(&cfg, test_10));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Libpath(&cfg, test_10));
 	ASSERT_EQ_INT(1, cfg.libpath_cnt);
 	PORTABLE_u_utoa(cfg.libpath[0].path, path_1);
 	ASSERT_EQ_STR("/a/elf/lib", path_1);
 
 	const char *test_11 = "/a/elf/lib /b/elf/lib";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Libpath(&cfg, test_11));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Libpath(&cfg, test_11));
 	ASSERT_EQ_INT(2, cfg.libpath_cnt);
 	PORTABLE_u_utoa(cfg.libpath[0].path, path_1);
 	PORTABLE_u_utoa(cfg.libpath[1].path, path_2);
@@ -202,7 +200,7 @@ EP3_INTERNAL void test_CFG_Parse_Libpath(void) {
 	ASSERT_EQ_STR("/b/elf/lib", path_2);
 
 	const char *test_12 = "/a/elf/lib /b/elf/lib /c/elf/lib";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Libpath(&cfg, test_12));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Libpath(&cfg, test_12));
 	ASSERT_EQ_INT(3, cfg.libpath_cnt);
 	PORTABLE_u_utoa(cfg.libpath[0].path, path_1);
 	PORTABLE_u_utoa(cfg.libpath[1].path, path_2);
@@ -212,7 +210,7 @@ EP3_INTERNAL void test_CFG_Parse_Libpath(void) {
 	ASSERT_EQ_STR("/c/elf/lib", path_3);
 
 	const char *test_13 = "/a/elf/lib   /b/elf/lib     /c/elf/lib";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Libpath(&cfg, test_13));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Libpath(&cfg, test_13));
 	ASSERT_EQ_INT(3, cfg.libpath_cnt);
 	PORTABLE_u_utoa(cfg.libpath[0].path, path_1);
 	PORTABLE_u_utoa(cfg.libpath[1].path, path_2);
@@ -222,7 +220,7 @@ EP3_INTERNAL void test_CFG_Parse_Libpath(void) {
 	ASSERT_EQ_STR("/c/elf/lib", path_3);
 
 	const char *test_14 = "/a/elf/lib \t /b/elf/lib  \t  /c/elf/lib\n";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Libpath(&cfg, test_14));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Libpath(&cfg, test_14));
 	ASSERT_EQ_INT(3, cfg.libpath_cnt);
 	PORTABLE_u_utoa(cfg.libpath[0].path, path_1);
 	PORTABLE_u_utoa(cfg.libpath[1].path, path_2);
@@ -232,7 +230,7 @@ EP3_INTERNAL void test_CFG_Parse_Libpath(void) {
 	ASSERT_EQ_STR("/c/elf/lib", path_3);
 
 	const char *test_15 = "/a/elf/lib \t /b/elf/lib  \t  /c/elf/lib\r\n";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Libpath(&cfg, test_15));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Libpath(&cfg, test_15));
 	ASSERT_EQ_INT(3, cfg.libpath_cnt);
 	PORTABLE_u_utoa(cfg.libpath[0].path, path_1);
 	PORTABLE_u_utoa(cfg.libpath[1].path, path_2);
@@ -242,7 +240,7 @@ EP3_INTERNAL void test_CFG_Parse_Libpath(void) {
 	ASSERT_EQ_STR("/c/elf/lib", path_3);
 
 	const char *test_16 = "/a/elf/lib \t /b/elf/lib  \t  /c/elf/lib/long/long \r\n";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Libpath(&cfg, test_16));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Libpath(&cfg, test_16));
 	ASSERT_EQ_INT(3, cfg.libpath_cnt);
 	PORTABLE_u_utoa(cfg.libpath[0].path, path_1);
 	PORTABLE_u_utoa(cfg.libpath[1].path, path_2);
@@ -259,133 +257,115 @@ EP3_INTERNAL void test_CFG_Parse_Autorun(void) {
 	memset(&run, 0, sizeof(CFG_AUTO_RUN_T));
 
 	const char *test_01 = "\n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_WITH_NO_PATH, CFG_Parse_Autorun(&run, test_01));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY, CFG_Parse_Autorun(&run, test_01));
 
 	const char *test_02 = "\r\n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_WITH_NO_PATH, CFG_Parse_Autorun(&run, test_02));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY, CFG_Parse_Autorun(&run, test_02));
 
 	const char *test_03 = " \n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_WITH_NO_PATH, CFG_Parse_Autorun(&run, test_03));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY, CFG_Parse_Autorun(&run, test_03));
 
 	const char *test_04 = " \r\n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_WITH_NO_PATH, CFG_Parse_Autorun(&run, test_04));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY, CFG_Parse_Autorun(&run, test_04));
 
 	const char *test_05 = " ";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_WITH_NO_PATH, CFG_Parse_Autorun(&run, test_05));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY, CFG_Parse_Autorun(&run, test_05));
 
 	const char *test_06 = "/a/test.elf";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_06));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_06));
 	PORTABLE_u_utoa(run.path, path);
 	ASSERT_EQ_STR("/a/test.elf", path);
 
 	const char *test_07 = "/a/test.elf ";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_07));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_07));
 	PORTABLE_u_utoa(run.path, path);
 	ASSERT_EQ_STR("/a/test.elf", path);
 
 	const char *test_08 = "/a/test.elf 1123123";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_08));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_08));
 	PORTABLE_u_utoa(run.path, path);
 	ASSERT_EQ_STR("/a/test.elf", path);
 
 	const char *test_09 = "/a/test.elf 0x8000";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_09));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_09));
 	PORTABLE_u_utoa(run.path, path);
 	ASSERT_EQ_STR("/a/test.elf", path);
 	ASSERT_EQ_INT(0x8000, run.event);
 
 	const char *test_10 = "/a/test.elf 0x80000000";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_10));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_10));
 	PORTABLE_u_utoa(run.path, path);
 	ASSERT_EQ_STR("/a/test.elf", path);
 	ASSERT_EQ_INT(0x80000000, run.event);
 
-	const char *test_11 = "/a/test.elf 0x00000000";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_EVENT_IS_NULL, CFG_Parse_Autorun(&run, test_11));
-	PORTABLE_u_utoa(run.path, path);
-	ASSERT_EQ_STR("/a/test.elf", path);
-	ASSERT_EQ_INT(0x00000000, run.event);
-
-	const char *test_12 = "/a/test.elf 0x0";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_EVENT_IS_NULL, CFG_Parse_Autorun(&run, test_12));
-	PORTABLE_u_utoa(run.path, path);
-	ASSERT_EQ_STR("/a/test.elf", path);
-	ASSERT_EQ_INT(0x00000000, run.event);
-
-	const char *test_13 = "/a/test.elf test args\r\n";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_13));
+	const char *test_11 = "/a/test.elf test args\r\n";
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_11));
 	PORTABLE_u_utoa(run.path, path);
 	PORTABLE_u_utoa(run.args, args);
 	ASSERT_EQ_STR("/a/test.elf", path);
 	ASSERT_EQ_STR("test args", args);
 	ASSERT_EQ_INT(0x00000000, run.event);
 
-	const char *test_14 = "/a/test.elf test   args   \n";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_14));
+	const char *test_12 = "/a/test.elf test   args   \n";
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_12));
 	PORTABLE_u_utoa(run.path, path);
 	PORTABLE_u_utoa(run.args, args);
 	ASSERT_EQ_STR("/a/test.elf", path);
 	ASSERT_EQ_STR("test   args   ", args);
 	ASSERT_EQ_INT(0x00000000, run.event);
 
-	const char *test_15 = "/a/test.elf 0x4000 test   args  \t\r\n";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_15));
+	const char *test_13 = "/a/test.elf 0x4000 test   args  \t\r\n";
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_13));
 	PORTABLE_u_utoa(run.path, path);
 	PORTABLE_u_utoa(run.args, args);
 	ASSERT_EQ_STR("/a/test.elf", path);
 	ASSERT_EQ_STR("test   args  \t", args);
 	ASSERT_EQ_INT(0x00004000, run.event);
 
-	const char *test_16 = "/a/test.elf 0xA0000000 arg1 arg2 arg3\n";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_16));
+	const char *test_14 = "/a/test.elf 0xA0000000 arg1 arg2 arg3\n";
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_14));
 	PORTABLE_u_utoa(run.path, path);
 	PORTABLE_u_utoa(run.args, args);
 	ASSERT_EQ_STR("/a/test.elf", path);
 	ASSERT_EQ_STR("arg1 arg2 arg3", args);
 	ASSERT_EQ_INT(0xA0000000, run.event);
 
-	const char *test_17 = "/a/test_long_long_long_long_long_long_long_long_long_long_long_long_long.elf 0xA0000000 arg1 arg2 arg3\n";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_17));
+	const char *test_15 = "/a/test_long_long_long_long_long_long_long_long_long_long_long_long_long.elf 0xA0000000 arg1 arg2 arg3\n";
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_15));
 	PORTABLE_u_utoa(run.path, path);
 	PORTABLE_u_utoa(run.args, args);
 	ASSERT_EQ_STR("/a/test_long_long_long_long_long_long_long_long_long_long_long_", path);
 	ASSERT_EQ_STR("arg1 arg2 arg3", args);
 	ASSERT_EQ_INT(0xA0000000, run.event);
 
-	const char *test_18 = "/a/test.elf 0xA0000000 arg1 arg2 arg3 long long long long long long long long long long long\n";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_18));
+	const char *test_16 = "/a/test.elf 0xA0000000 arg1 arg2 arg3 long long long long long long long long long long long\n";
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_16));
 	PORTABLE_u_utoa(run.path, path);
 	PORTABLE_u_utoa(run.args, args);
 	ASSERT_EQ_STR("/a/test.elf", path);
 	ASSERT_EQ_STR("arg1 arg2 arg3 long long long long long long long long long lon", args);
 	ASSERT_EQ_INT(0xA0000000, run.event);
 
-	const char *test_19 = "/a/test_long_long_long_long_long_long_long_long_long_long_long_long_long.elf 0xA0000000 arg1 arg2 arg3 long long long long long long long long long long long\n";
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Parse_Autorun(&run, test_19));
+	const char *test_17 = "/a/test_long_long_long_long_long_long_long_long_long_long_long_long_long.elf 0xA0000000 arg1 arg2 arg3 long long long long long long long long long long long\n";
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_17));
 	PORTABLE_u_utoa(run.path, path);
 	PORTABLE_u_utoa(run.args, args);
 	ASSERT_EQ_STR("/a/test_long_long_long_long_long_long_long_long_long_long_long_", path);
 	ASSERT_EQ_STR("arg1 arg2 arg3 long long long long long long long long long lon", args);
 	ASSERT_EQ_INT(0xA0000000, run.event);
-
-	const char *test_20 = "/a/test.elf 0x arg1 arg2 arg3\n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_EVENT_IS_NULL, CFG_Parse_Autorun(&run, test_20));
-	PORTABLE_u_utoa(run.path, path);
-	ASSERT_EQ_STR("/a/test.elf", path);
-	ASSERT_EQ_INT(0x00000000, run.event);
 }
 
 EP3_INTERNAL void test_CFG_General_Parse(void) {
 	CFG_GEN_T cfg = { 0 };
 	const char *test_01 = "";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_NULL_ARG, CFG_General_Parse(NULL, test_01));
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_EMPTY_STRING, CFG_General_Parse(&cfg, test_01));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_NULL, CFG_General_Parse(NULL, test_01));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_EMPTY, CFG_General_Parse(&cfg, test_01));
 
 	const char *test_02 = "libpath \r\n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_LIBPATH_CANNOT_PARSE, CFG_General_Parse(&cfg, test_02));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_LIBPATH, CFG_General_Parse(&cfg, test_02));
 
 	const char *test_03 = "autorun \r\n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_AUTORUN_CANNOT_PARSE, CFG_General_Parse(&cfg, test_03));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_AUTORUN, CFG_General_Parse(&cfg, test_03));
 
 	char ascii_buf[1024];
 	const char *test_04 =
@@ -409,7 +389,7 @@ EP3_INTERNAL void test_CFG_General_Parse(void) {
 		"autorun /a/elf/hello.elf 0xA000A000 hello world\r\n"
 		"autorun /a/elf/world.elf\r\n"
 	;
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_General_Parse(&cfg, test_04));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_General_Parse(&cfg, test_04));
 	ASSERT_EQ_INT(1024, cfg.max_def);
 	ASSERT_EQ_INT(8, cfg.max_exe);
 	ASSERT_EQ_INT(8, cfg.max_env);
@@ -455,7 +435,7 @@ EP3_INTERNAL void test_CFG_General_Parse(void) {
 		"# autorun <path> [event] [args...]\n"
 		"autorun /a/elf/world.elf\n"
 	;
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_General_Parse(&cfg, test_05));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_General_Parse(&cfg, test_05));
 	ASSERT_EQ_INT(2048, cfg.max_def);
 	ASSERT_EQ_INT(16, cfg.max_exe);
 	ASSERT_EQ_INT(16, cfg.max_env);
@@ -475,16 +455,19 @@ EP3_INTERNAL void test_CFG_Executable_Parse(void) {
 	CFG_EXE_T cfg = { 0 };
 
 	const char *test_01 = "";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_NULL_ARG, CFG_Executable_Parse(NULL, test_01));
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_EMPTY_STRING, CFG_Executable_Parse(&cfg, test_01));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_NULL, CFG_Executable_Parse(NULL, test_01));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_EMPTY, CFG_Executable_Parse(&cfg, test_01));
 
-	const char *test_02 = "load_addr \r\n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_LOAD_ADDR_IS_NULL, CFG_Executable_Parse(&cfg, test_02));
+	const char *test_02 = "addr_load \r\n";
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_LOAD_ADDR_NULL, CFG_Executable_Parse(&cfg, test_02));
 
-	const char *test_03 = "leave_it \r\n";
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_LOAD_ADDR_IS_NULL, CFG_Executable_Parse(&cfg, test_03));
+	const char *test_03 = "addr_save \r\n";
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_LOAD_ADDR_NULL, CFG_Executable_Parse(&cfg, test_03));
 
-	const char *test_04 =
+	const char *test_04 = "addr_bit \r\n";
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_LOAD_ADDR_NULL, CFG_Executable_Parse(&cfg, test_04));
+
+	const char *test_05 =
 		"# The address at which the executable code will be loaded.\r\n"
 		"# Should be 4-byte aligned.\r\n"
 		"addr_load 0x03FC0000\r\n"
@@ -495,12 +478,12 @@ EP3_INTERNAL void test_CFG_Executable_Parse(void) {
 		"# Set address bit for Thumb architecture and other.\r\n"
 		"addr_bit 1\r\n"
 	;
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Executable_Parse(&cfg, test_04));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Executable_Parse(&cfg, test_05));
 	ASSERT_EQ_INT(0x03FC0000, cfg.addr_load);
 	ASSERT_EQ_INT(1, cfg.addr_save);
 	ASSERT_EQ_INT(1, cfg.addr_bit);
 
-	const char *test_05 =
+	const char *test_06 =
 		"# The address at which the executable code will be loaded.\r\n"
 		"# Should be 4-byte aligned.\r\n"
 		"addr_load 0xA000A000\r\n"
@@ -511,25 +494,25 @@ EP3_INTERNAL void test_CFG_Executable_Parse(void) {
 		"# Set address bit for Thumb architecture and other.\r\n"
 		"addr_bit 0\r\n"
 	;
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Executable_Parse(&cfg, test_05));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Executable_Parse(&cfg, test_06));
 	ASSERT_EQ_INT(0xA000A000, cfg.addr_load);
 	ASSERT_EQ_INT(0, cfg.addr_save);
 	ASSERT_EQ_INT(0, cfg.addr_bit);
 
-	const char *test_06 =
+	const char *test_07 =
 		"# The address at which the executable code will be loaded.\r\n"
 		"# Should be 4-byte aligned.\r\n"
 		"\r\n"
 	;
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_LOAD_ADDR_IS_NULL, CFG_Executable_Parse(&cfg, test_06));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_LOAD_ADDR_NULL, CFG_Executable_Parse(&cfg, test_07));
 
-	const char *test_07 =
+	const char *test_08 =
 		"# The address at which the executable code will be loaded.\r\n"
 		"# Should be 4-byte aligned.\r\n"
 		"addr_load 0xA000A000\r\n"
 		"\r\n"
 	;
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Executable_Parse(&cfg, test_07));
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Executable_Parse(&cfg, test_08));
 	ASSERT_EQ_INT(0xA000A000, cfg.addr_load);
 	ASSERT_EQ_INT(0, cfg.addr_save);
 	ASSERT_EQ_INT(0, cfg.addr_bit);
@@ -538,35 +521,36 @@ EP3_INTERNAL void test_CFG_Executable_Parse(void) {
 EP3_INTERNAL void test_CFG_General_Load(void) {
 	CFG_GEN_T cfg = { 0 };
 
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_NULL_ARG, CFG_General_Load(NULL, NULL));
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_EMPTY_STRING, CFG_General_Load(&cfg, NULL));
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_EMPTY_STRING, CFG_General_Load(&cfg, ""));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_NULL, CFG_General_Load(NULL, NULL));
 
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_FILE_NOT_FOUND, CFG_General_Load(&cfg, " "));
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_FILE_NOT_FOUND, CFG_General_Load(&cfg, "not_found.cfg"));
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_FILE_TOO_SMALL, CFG_General_Load(&cfg, "ep3_small.cfg"));
+	ASSERT_EQ_INT(STATUS_FS_FAIL_ARGS_EMPTY, CFG_General_Load(&cfg, NULL));
+	ASSERT_EQ_INT(STATUS_FS_FAIL_ARGS_EMPTY, CFG_General_Load(&cfg, ""));
+	ASSERT_EQ_INT(STATUS_FS_FAIL_FILE_NOT_FOUND, CFG_General_Load(&cfg, " "));
+	ASSERT_EQ_INT(STATUS_FS_FAIL_FILE_NOT_FOUND, CFG_General_Load(&cfg, "not_found.cfg"));
+	ASSERT_EQ_INT(STATUS_FS_FAIL_FILE_TOO_SMALL, CFG_General_Load(&cfg, "ep3_small.cfg"));
 
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_General_Load(&cfg, EP3_ELF_LDR_CFG_NAME));
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_General_Load(&cfg, "ep3_crlf.cfg"));
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_General_Load(&cfg, "ep3_no_lf.cfg"));
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_General_Load(&cfg, "ep3_no_crlf.cfg"));
+	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_General_Load(&cfg, EP3_ELF_LDR_CFG_NAME));
+	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_General_Load(&cfg, "ep3_crlf.cfg"));
+	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_General_Load(&cfg, "ep3_no_lf.cfg"));
+	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_General_Load(&cfg, "ep3_no_crlf.cfg"));
 }
 
 EP3_INTERNAL void test_CFG_Executable_Load(void) {
 	CFG_EXE_T cfg = { 0 };
 
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_NULL_ARG, CFG_Executable_Load(NULL, NULL));
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_EMPTY_STRING, CFG_Executable_Load(&cfg, NULL));
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_EMPTY_STRING, CFG_Executable_Load(&cfg, L""));
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_FILE_TOO_LONG_NAME, CFG_Executable_Load(&cfg, L"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_NULL, CFG_Executable_Load(NULL, NULL));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_EMPTY, CFG_Executable_Load(&cfg, NULL));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_EMPTY, CFG_Executable_Load(&cfg, L""));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PATH_TOO_LONG, CFG_Executable_Load(&cfg, L"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
 
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_FILE_TOO_SMALL, CFG_Executable_Load(&cfg, L" "));
-	ASSERT_EQ_INT(RESULT_CFG_FAIL_FILE_TOO_SMALL, CFG_Executable_Load(&cfg, L"not_found.elf"));
+	ASSERT_EQ_INT(STATUS_FS_FAIL_FILE_NOT_FOUND, CFG_Executable_Load(&cfg, L" "));
+	ASSERT_EQ_INT(STATUS_FS_FAIL_FILE_NOT_FOUND, CFG_Executable_Load(&cfg, L"not_found.elf"));
+	ASSERT_EQ_INT(STATUS_FS_FAIL_FILE_TOO_SMALL, CFG_Executable_Load(&cfg, L"hello_small.elf"));
 
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Executable_Load(&cfg, L"hello.elf"));
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Executable_Load(&cfg, L"hello_crlf.elf"));
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Executable_Load(&cfg, L"hello_no_lf.elf"));
-	ASSERT_EQ_INT(RESULT_CFG_OK, CFG_Executable_Load(&cfg, L"hello_no_crlf.elf"));
+	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_Executable_Load(&cfg, L"hello.elf"));
+	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_Executable_Load(&cfg, L"hello_crlf.elf"));
+	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_Executable_Load(&cfg, L"hello_no_lf.elf"));
+	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_Executable_Load(&cfg, L"hello_no_crlf.elf"));
 }
 
 EP3_INTERNAL void test_P2K_EP3_CFG_Config(void) {

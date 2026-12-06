@@ -12,7 +12,7 @@ EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
 	DL_FS_HANDLE_T *file_handle,
 	DL_FS_SIZE_T *file_size,
 	const DL_FS_OPEN_MODE_T open_mode,
-	const BOOL error_on_small_and_non_exist_files,
+	const BOOL check_exist_and_size,
 	const WCHAR *file_path
 ) {
 	P();
@@ -42,15 +42,26 @@ EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
 	 * требует сначала открыть файл. Это позволит немного упростить код.
 	 */
 	const DL_FS_SIZE_T local_file_size = DL_FsSGetFileSize(file_path, DL_FS_OWNER_RESERVED);
-	*file_size = local_file_size;
-	if (error_on_small_and_non_exist_files) {
-		if (local_file_size < FS_FILE_SIZE_TOO_SMALL) {
-			D("[E3 FS E]: %s\n", "File not exist or too small.");
+	if (check_exist_and_size) {
+		if (IS_ZERO(local_file_size)) {
+			D("[E3 FS E]: %s\n", "Not exist.");
 			DU("[E3 FS E]:  file_path=%s\n", file_path);
-			D("[E3 FS E]:  file_size=%d\n", local_file_size);
 			return STATUS_FS_FAIL_FILE_NOT_FOUND;
 		}
+		if (local_file_size < FS_FILE_SIZE_TOO_SMALL) {
+			D("[E3 FS E]: %s\n", "Too small.");
+			DU("[E3 FS E]:  file_path=%s\n", file_path);
+			D("[E3 FS E]:  file_size=%d\n", local_file_size);
+			return STATUS_FS_FAIL_FILE_TOO_SMALL;
+		}
+		if (local_file_size > FS_FILE_SIZE_TOO_LARGE) {
+			D("[E3 FS E]: %s\n", "Too large.");
+			DU("[E3 FS E]:  file_path=%s\n", file_path);
+			D("[E3 FS E]:  file_size=%d\n", local_file_size);
+			return STATUS_FS_FAIL_FILE_TOO_LARGE;
+		}
 	}
+	*file_size = local_file_size;
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -59,7 +70,8 @@ EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
 	 */
 	const DL_FS_HANDLE_T local_file_handle = DL_FsOpenFile(file_path, open_mode, DL_FS_OWNER_RESERVED);
 	if (local_file_handle == DL_FS_HANDLE_INVALID) {
-		D("[E3 FS E]: %s\n", "Cannot open file.");
+		*file_size = (DL_FS_SIZE_T) 0UL;
+		D("[E3 FS E]: %s\n", "Cannot open.");
 		DU("[E3 FS E]:  file_path=%s\n", file_path);
 		D("[E3 FS E]:  file_handle=0x%04X\n", local_file_handle);
 		return STATUS_FS_FAIL_FILE_CANT_OPEN;
@@ -117,6 +129,11 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 		}
 	}
 
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Откроем файл на чтение и проверим его существование и минимальный адекватный размер.
+	 */
 	DL_FS_HANDLE_T file_handle;
 	const EP3_STATUS_T ret_open =
 		FS_Check_Open_File(&file_handle, &args->load_size, DL_FS_READ_MODE, TRUE, args->fpath);
@@ -127,6 +144,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 	if (args->load_mode == LOAD_MODE_ALLOC) {
 		args->load_addr = (ADDR) MEM_Alloc(args->load_size);
 		if (IS_NULL_ADDR(args->load_addr)) {
+			P();
 			D("[E3 FS E]: Failed to allocate %d bytes!\n", args->load_size);
 			DL_FsCloseFile(file_handle);
 			return STATUS_FS_FAIL_FILE_CANT_ALLOCATE;
@@ -155,7 +173,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 			return STATUS_FS_FAIL_ADDR_UNALIGNED;
 		}
 
-		D("[E3 FS D]: %s\n", "Memory allocated!");
+		D("[E3 FS D]: allocated: %d\n", args->load_size);
 	}
 
 	/*
@@ -172,7 +190,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 		}
 		args->save_addr = cloned;
 
-		D("[E3 FS D]: %s\n", "Memory cloned!");
+		D("[E3 FS D]: cloned: %d\n", args->load_size);
 	}
 
 	/*
@@ -203,11 +221,109 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 		return STATUS_FS_FAIL_FILE_CANT_READ;
 	}
 
-	D("[E3 FS D]: %s\n", "File loaded to memory!");
+	D("[E3 FS D]: %s\n", "Loaded!");
 	DU("[E3 FS D]:  fpath=%s\n", args->fpath);
 	D("[E3 FS D]:  load_size=%d\n", args->load_size);
 	D("[E3 FS D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
 	D("[E3 FS D]:  save_addr=" PRI_ADDR "\n", (ADDR) args->save_addr);
+	DL_FsCloseFile(file_handle);
+
+	return STATUS_FS_OK;
+}
+
+EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
+	P();
+
+	if (IS_NULL(args)) {
+		P();
+		return STATUS_FS_FAIL_ARGS_NULL;
+	}
+
+	args->save_addr = NULL_ADDR;
+	args->load_size = 0UL;
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Для текстовых файлов поддерживается лишь один режим загрузки с аллокацией.
+	 */
+	if (args->load_mode != LOAD_MODE_ALLOC) {
+		P();
+		return STATUS_FS_FAIL_ARGS_WRONG;
+	}
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Откроем файл на чтение и проверим его существование и минимальный адекватный размер.
+	 */
+	DL_FS_HANDLE_T file_handle;
+	const EP3_STATUS_T ret_open =
+		FS_Check_Open_File(&file_handle, &args->load_size, DL_FS_READ_MODE, TRUE, args->fpath);
+	if (ret_open != STATUS_FS_OK) {
+		return ret_open;
+	}
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Добавляем дополнительные 4 байта чтобы в случае
+	 * обрыва добавить корректные завершения строк.
+	 */
+	args->load_addr = (ADDR) MEM_Alloc(args->load_size + 4);
+	if (IS_NULL_ADDR(args->load_addr)) {
+		P();
+		D("[E3 FS E]: Failed to allocate %d bytes!\n", args->load_size + 4);
+		DL_FsCloseFile(file_handle);
+		return STATUS_FS_FAIL_FILE_CANT_ALLOCATE;
+	}
+	D("[E3 FS D]: allocated: %d\n", args->load_size + 4);
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Прочитаем файл и загрузим его внутрь выделенной памяти.
+	 */
+	DL_FS_COUNT_T elements_read;
+	const DL_FS_RESULT_T ret_read =
+		DL_FsReadFile((void *) args->load_addr, args->load_size, 1, file_handle, &elements_read);
+	if (ret_read != DL_FS_RESULT_SUCCESS) {
+		D("[E3 FS E]: %s\n", "Failed to read file into memory!");
+	}
+	if (elements_read != 1) {
+		D("[E3 FS E]: %s\n", "Wrong elements count!");
+	}
+	if (ret_read != DL_FS_RESULT_SUCCESS || elements_read != 1) {
+		P();
+		MEM_Free((void *) args->load_addr);
+		args->load_addr = NULL_ADDR;
+		DL_FsCloseFile(file_handle);
+		return STATUS_FS_FAIL_FILE_CANT_READ;
+	}
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Добавим перевод строки, если он по какой-то причине был утерян.
+	 * Занулим дополнительные 4 байта для безопасной терминации строки.
+	 * Обновим на всякий случай размер load_size на добавленный символ.
+	 * Но следует помнить, что реальный размер текстового файла меньше.
+	 */
+	char *buf = (char *) args->load_addr;
+	buf[args->load_size + 0] = ASCII_NULL;
+	buf[args->load_size + 1] = ASCII_NULL;
+	buf[args->load_size + 2] = ASCII_NULL;
+	buf[args->load_size + 3] = ASCII_NULL;
+	if (buf[args->load_size - 1] != '\n') {
+		D("[E3 FS W]: %s\n", "No CR|LF at end of file.");
+		buf[args->load_size + 0] = '\n';
+		args->load_size = args->load_size + 1;
+	}
+
+	D("[E3 FS D]: %s\n", "Loaded!");
+	DU("[E3 FS D]:  fpath=%s\n", args->fpath);
+	D("[E3 FS D]:  load_size=%d\n", args->load_size);
+	D("[E3 FS D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
 	DL_FsCloseFile(file_handle);
 
 	return STATUS_FS_OK;
@@ -271,7 +387,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(const char *file_name, WCHAR *out_pa
 			 * Шаг 1: Проверка /disk/ + file_name в цикле.
 			 */
 			res = snprintf(out_path_str, FS_COMPONENT_PATH_MAX, "/%s/%s", disks[i], file_name);
-			if (res < FS_COMPONENT_PATH_MAX) {
+			if ((res >= 0) && (res < FS_COMPONENT_PATH_MAX)) {
 				D("[E3 FS D]: [1]: Trying: %s\n", out_path_str);
 				PORTABLE_u_atou(out_path_str, out_path);
 				if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > 0) {
@@ -286,7 +402,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(const char *file_name, WCHAR *out_pa
 			 * Шаг 2: Проверка /disk/elf/ + file_name в цикле.
 			 */
 			res = snprintf(out_path_str, FS_COMPONENT_PATH_MAX, "/%s/elf/%s", disks[i], file_name);
-			if (res < FS_COMPONENT_PATH_MAX) {
+			if ((res >= 0) && (res < FS_COMPONENT_PATH_MAX)) {
 				D("[E3 FS D]: [2]: Trying: %s\n", out_path_str);
 				PORTABLE_u_atou(out_path_str, out_path);
 				if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > 0) {
@@ -303,7 +419,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(const char *file_name, WCHAR *out_pa
 	 * Шаг 3: Проверка file_name напрямую.
 	 */
 	res = snprintf(out_path_str, FS_COMPONENT_PATH_MAX, "%s", file_name);
-	if (res < FS_COMPONENT_PATH_MAX) {
+	if ((res >= 0) && (res < FS_COMPONENT_PATH_MAX)) {
 		D("[E3 FS D]: [3]: Trying: %s\n", out_path_str);
 		PORTABLE_u_atou(out_path_str, out_path);
 		if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > 0) {

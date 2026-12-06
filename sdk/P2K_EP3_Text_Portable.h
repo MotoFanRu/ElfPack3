@@ -35,7 +35,7 @@ EP3_INLINE UINT32 PORTABLE_DEC_To_UINT32(const char *text) {
 EP3_INLINE INT32 PORTABLE_Line_Length(const char *src) {
 	INT32 cnt = 0;
 	if (src != NULL) {
-		while (*src != '\r' && *src != '\n') {
+		while (*src && *src != '\r' && *src != '\n') {
 			cnt++;
 			src++;
 		}

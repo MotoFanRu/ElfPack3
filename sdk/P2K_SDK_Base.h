@@ -98,7 +98,7 @@ extern "C" {
 
 /* NULL_ADDR */
 #if !defined(FTR_DONT_DEFINE_SDK_NULL_ADDR)
-	#define NULL_ADDR                  (0x00000000UL)
+	#define NULL_ADDR                  ((ADDR) 0x00000000UL)
 #endif /* !FTR_DONT_DEFINE_SDK_NULL_ADDR */
 
 /* ASCII_NULL */
@@ -119,6 +119,9 @@ extern "C" {
 	#define FALSE                      ((BOOL) 0)
 #endif /* !FTR_DONT_DEFINE_SDK_BOOL */
 
+// TODO: Revert this?
+// TODO: Comment RESULT_OK, RESULT_FAIL and then try to compile.
+// If error drop it to EP3_STATUS_T except for tests.
 /* RESULT STATUS */
 #if !defined(FTR_DONT_DEFINE_SDK_RESULT_STATUS)
 	enum tagSTATUS {

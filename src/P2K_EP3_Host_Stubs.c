@@ -114,14 +114,13 @@ EP3_EXTERNAL UINT32 suFindName(
 	*err = SU_OK;
 	L("[E3 HS I]:  *err=0x%08X\n", *err);
 
-	// TODO:
 	/*
 	 * EXL, 15-Nov-2026:
 	 *
-	 * Не должен быть 0x00000000UL, так как есть проверки на NULL.
+	 * Должен быть 0x00000000UL для правильности моков.
 	 */
-	L("[E3 HS I]:  ret=0x%08X\n", 0x10000000UL);
-	return 0x10000000UL;
+	L("[E3 HS I]:  ret=0x%08X\n", 0x00000000UL);
+	return 0x00000000UL;
 }
 
 EP3_EXTERNAL void *suCreateMessage(
