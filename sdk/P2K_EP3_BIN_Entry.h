@@ -3,6 +3,8 @@
 
 #include "P2K_SDK_Base.h"
 
+#include "P2K_EP3_Base.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
@@ -53,7 +55,7 @@ EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void);
  *
  * Функция ничего не возвращает и не принимает никаких аргументов.
  */
-extern void APP_CALC_MainRegister(void);
+EP3_FIRMWARE void APP_CALC_MainRegister(void);
 
 #ifdef __cplusplus
 }

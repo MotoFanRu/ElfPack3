@@ -7,22 +7,22 @@
 #include <P2K_Logger.h>
 
 #include <P2K_EP3_Logger.h>
-#include <P2K_EP3_Viewer.h>
 #include <P2K_EP3_Task_Reactor.h>
+#include <P2K_EP3_Viewer.h>
 
 #define DL_FS_MOCK_MAX_FILES                               (64)
 
 static FILE *g_dl_fs_mock_file_slots[DL_FS_MOCK_MAX_FILES] = { 0 };
 
-EP3_EXTERNAL void *suAllocMem(
+EP3_FIRMWARE void *suAllocMem(
 	const SU_SIZE buffer_size,
 	SU_RET_STATUS *err
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "suAllocMem()");
-	L("[E3 HS I]:  buffer_size=%d\n", buffer_size);
-	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+	L("[EP3 HST I]: %s\n", "suAllocMem()");
+	L("[EP3 HST I]:  buffer_size=%d\n", buffer_size);
+	L("[EP3 HST I]:  err=" PRI_ADDR "\n", (ADDR) err);
 
 	void *buffer = malloc(buffer_size);
 	if (IS_NULL(buffer)) {
@@ -30,100 +30,100 @@ EP3_EXTERNAL void *suAllocMem(
 	} else {
 		*err = SU_OK;
 	}
-	L("[E3 HS I]:  *err=0x%08X\n", *err);
+	L("[EP3 HST I]:  *err=0x%08X\n", *err);
 
-	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) buffer);
+	L("[EP3 HST I]:  ret=" PRI_ADDR "\n", (ADDR) buffer);
 	return buffer;
 }
 
-EP3_EXTERNAL void suFreeMem(
+EP3_FIRMWARE void suFreeMem(
 	void *buffer_ptr
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "suFreeMem()");
-	L("[E3 HS I]:  buffer_ptr=" PRI_ADDR "\n", (ADDR) buffer_ptr);
+	L("[EP3 HST I]: %s\n", "suFreeMem()");
+	L("[EP3 HST I]:  buffer_ptr=" PRI_ADDR "\n", (ADDR) buffer_ptr);
 
 	free(buffer_ptr);
 }
 
-EP3_EXTERNAL SU_QUEUE_HANDLE suCreateQueue(
+EP3_FIRMWARE SU_QUEUE_HANDLE suCreateQueue(
 	SU_RET_STATUS *err
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "suCreateQueue()");
-	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+	L("[EP3 HST I]: %s\n", "suCreateQueue()");
+	L("[EP3 HST I]:  err=" PRI_ADDR "\n", (ADDR) err);
 
 	*err = SU_OK;
-	L("[E3 HS I]:  *err=0x%08X\n", *err);
+	L("[EP3 HST I]:  *err=0x%08X\n", *err);
 
 	static SU_QUEUE_HANDLE queue_handle = (SU_QUEUE_HANDLE) ((ADDR) 0x10000000UL);
 
-	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) queue_handle);
+	L("[EP3 HST I]:  ret=" PRI_ADDR "\n", (ADDR) queue_handle);
 	return queue_handle;
 }
 
-EP3_EXTERNAL SU_PORT_HANDLE suCreatePortFromQueue(
+EP3_FIRMWARE SU_PORT_HANDLE suCreatePortFromQueue(
 	SU_QUEUE_HANDLE qhandle,
 	const UINT16 portid,
 	SU_RET_STATUS *err
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "suCreatePortFromQueue()");
-	L("[E3 HS I]:  qhandle=" PRI_ADDR "\n", (ADDR) qhandle);
-	L("[E3 HS I]:  portid=0x%04X\n", portid);
-	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+	L("[EP3 HST I]: %s\n", "suCreatePortFromQueue()");
+	L("[EP3 HST I]:  qhandle=" PRI_ADDR "\n", (ADDR) qhandle);
+	L("[EP3 HST I]:  portid=0x%04X\n", portid);
+	L("[EP3 HST I]:  err=" PRI_ADDR "\n", (ADDR) err);
 
 	*err = SU_OK;
-	L("[E3 HS I]:  *err=0x%08X\n", *err);
+	L("[EP3 HST I]:  *err=0x%08X\n", *err);
 
 	static SU_PORT_HANDLE port_handle = (SU_PORT_HANDLE) ((ADDR) 0x10000000UL);
-	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) port_handle);
+	L("[EP3 HST I]:  ret=" PRI_ADDR "\n", (ADDR) port_handle);
 	return port_handle;
 }
 
-EP3_EXTERNAL void suRegisterName(
+EP3_FIRMWARE void suRegisterName(
 	const char *name,
 	const UINT32 handle,
 	SU_RET_STATUS *err
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "suRegisterName()");
-	L("[E3 HS I]:  name=%s\n", name);
-	L("[E3 HS I]:  handle=0x%08X\n", handle);
-	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+	L("[EP3 HST I]: %s\n", "suRegisterName()");
+	L("[EP3 HST I]:  name=%s\n", name);
+	L("[EP3 HST I]:  handle=0x%08X\n", handle);
+	L("[EP3 HST I]:  err=" PRI_ADDR "\n", (ADDR) err);
 
 	*err = SU_OK;
-	L("[E3 HS I]:  *err=0x%08X\n", *err);
+	L("[EP3 HST I]:  *err=0x%08X\n", *err);
 }
 
-EP3_EXTERNAL UINT32 suFindName(
+EP3_FIRMWARE UINT32 suFindName(
 	const char *name,
 	const SU_TIME timeout,
 	SU_RET_STATUS *err
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "suFindName()");
-	L("[E3 HS I]:  name=%s\n", name);
-	L("[E3 HS I]:  timeout=0x%08X\n", timeout);
+	L("[EP3 HST I]: %s\n", "suFindName()");
+	L("[EP3 HST I]:  name=%s\n", name);
+	L("[EP3 HST I]:  timeout=0x%08X\n", timeout);
 
 	*err = SU_OK;
-	L("[E3 HS I]:  *err=0x%08X\n", *err);
+	L("[EP3 HST I]:  *err=0x%08X\n", *err);
 
 	/*
 	 * EXL, 15-Nov-2026:
 	 *
 	 * Должен быть 0x00000000UL для правильности моков.
 	 */
-	L("[E3 HS I]:  ret=0x%08X\n", 0x00000000UL);
+	L("[EP3 HST I]:  ret=0x%08X\n", 0x00000000UL);
 	return 0x00000000UL;
 }
 
-EP3_EXTERNAL void *suCreateMessage(
+EP3_FIRMWARE void *suCreateMessage(
 	const UINT32 size,
 	const UINT32 type,
 	SU_PORT_HANDLE replyport,
@@ -131,11 +131,11 @@ EP3_EXTERNAL void *suCreateMessage(
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "suCreateMessage()");
-	L("[E3 HS I]:  size=%d\n", size);
-	L("[E3 HS I]:  type=%d\n", type);
-	L("[E3 HS I]:  replyport=" PRI_ADDR "\n", (ADDR) replyport);
-	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+	L("[EP3 HST I]: %s\n", "suCreateMessage()");
+	L("[EP3 HST I]:  size=%d\n", size);
+	L("[EP3 HST I]:  type=%d\n", type);
+	L("[EP3 HST I]:  replyport=" PRI_ADDR "\n", (ADDR) replyport);
+	L("[EP3 HST I]:  err=" PRI_ADDR "\n", (ADDR) err);
 
 	void *buffer = malloc(size);
 	if (IS_NULL(buffer)) {
@@ -143,56 +143,56 @@ EP3_EXTERNAL void *suCreateMessage(
 	} else {
 		*err = SU_OK;
 	}
-	L("[E3 HS I]:  *err=0x%08X\n", *err);
+	L("[EP3 HST I]:  *err=0x%08X\n", *err);
 
-	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) buffer);
+	L("[EP3 HST I]:  ret=" PRI_ADDR "\n", (ADDR) buffer);
 	return buffer;
 }
 
-EP3_EXTERNAL void suDeleteMessage(
+EP3_FIRMWARE void suDeleteMessage(
 	void *message,
 	SU_RET_STATUS *err
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "suDeleteMessage()");
-	L("[E3 HS I]:  message=" PRI_ADDR "\n", (ADDR) message);
-	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+	L("[EP3 HST I]: %s\n", "suDeleteMessage()");
+	L("[EP3 HST I]:  message=" PRI_ADDR "\n", (ADDR) message);
+	L("[EP3 HST I]:  err=" PRI_ADDR "\n", (ADDR) err);
 
 	*err = SU_OK;
-	L("[E3 HS I]:  *err=0x%08X\n", *err);
+	L("[EP3 HST I]:  *err=0x%08X\n", *err);
 
 	free(message);
 }
 
-EP3_EXTERNAL void suSendMessage(
+EP3_FIRMWARE void suSendMessage(
 	void *message,
 	SU_PORT_HANDLE phandle,
 	SU_RET_STATUS *err
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "suSendMessage()");
-	L("[E3 HS I]:  message=" PRI_ADDR "\n", (ADDR) message);
-	L("[E3 HS I]:  phandle=" PRI_ADDR "\n", (ADDR) phandle);
-	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+	L("[EP3 HST I]: %s\n", "suSendMessage()");
+	L("[EP3 HST I]:  message=" PRI_ADDR "\n", (ADDR) message);
+	L("[EP3 HST I]:  phandle=" PRI_ADDR "\n", (ADDR) phandle);
+	L("[EP3 HST I]:  err=" PRI_ADDR "\n", (ADDR) err);
 
 	*err = SU_OK;
-	L("[E3 HS I]:  *err=0x%08X\n", *err);
+	L("[EP3 HST I]:  *err=0x%08X\n", *err);
 }
 
-EP3_EXTERNAL void *suReceiveMessageFromQueue(
+EP3_FIRMWARE void *suReceiveMessageFromQueue(
 	SU_QUEUE_HANDLE qhandle,
 	const SU_TIME timeout,
 	SU_RET_STATUS *err
 ) {
-	L("[E3 HS I]: %s\n", "suReceiveMessageFromQueue()");
-	L("[E3 HS I]:  qhandle=" PRI_ADDR "\n", (ADDR) qhandle);
-	L("[E3 HS I]:  timeout=%d\n", timeout);
-	L("[E3 HS I]:  err=" PRI_ADDR "\n", (ADDR) err);
+	L("[EP3 HST I]: %s\n", "suReceiveMessageFromQueue()");
+	L("[EP3 HST I]:  qhandle=" PRI_ADDR "\n", (ADDR) qhandle);
+	L("[EP3 HST I]:  timeout=%d\n", timeout);
+	L("[EP3 HST I]:  err=" PRI_ADDR "\n", (ADDR) err);
 
 	*err = SU_OK;
-	L("[E3 HS I]:  *err=0x%08X\n", *err);
+	L("[EP3 HST I]:  *err=0x%08X\n", *err);
 
 	TASK_REACTOR_MSG_T *message =
 		(TASK_REACTOR_MSG_T *) suCreateMessage(
@@ -202,20 +202,20 @@ EP3_EXTERNAL void *suReceiveMessageFromQueue(
 	message->func_addr = (ADDR) 0x20000000UL;
 	message->args_addr = (ADDR) 0x30000000UL;
 
-	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) message);
+	L("[EP3 HST I]:  ret=" PRI_ADDR "\n", (ADDR) message);
 	return message;
 }
 
-EP3_EXTERNAL DL_FS_SIZE_T DL_FsSGetFileSize(
+EP3_FIRMWARE DL_FS_SIZE_T DL_FsSGetFileSize(
 	const WCHAR *file_uri,
 	const DL_FS_OWNER_T owner_id
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "DL_FsSGetFileSize()");
-	L("[E3 HS I]:  file_uri=" PRI_ADDR "\n", (ADDR) file_uri);
-	LU("[E3 HS I]:  file_uri (string)=%s\n", file_uri);
-	L("[E3 HS I]:  owner_id=0x%02X\n", owner_id);
+	L("[EP3 HST I]: %s\n", "DL_FsSGetFileSize()");
+	L("[EP3 HST I]:  file_uri=" PRI_ADDR "\n", (ADDR) file_uri);
+	LU("[EP3 HST I]:  file_uri (string)=%s\n", file_uri);
+	L("[EP3 HST I]:  owner_id=0x%02X\n", owner_id);
 
 	char file_path[DL_FS_MAX_URI_NAME_LENGTH] = { ASCII_NULL };
 	PORTABLE_u_utoa(file_uri, file_path);
@@ -235,21 +235,21 @@ EP3_EXTERNAL DL_FS_SIZE_T DL_FsSGetFileSize(
 	const long size = ftell(fp);
 	fclose(fp);
 
-	L("[E3 HS I]:  ret=%d\n", size);
+	L("[EP3 HST I]:  ret=%d\n", size);
 	return (DL_FS_SIZE_T) size;
 }
 
-EP3_EXTERNAL DL_FS_HANDLE_T DL_FsOpenFile(
+EP3_FIRMWARE DL_FS_HANDLE_T DL_FsOpenFile(
 	const WCHAR *file_uri,
 	const DL_FS_OPEN_MODE_T open_mode,
 	const DL_FS_OWNER_T owner_id
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "DL_FsOpenFile()");
-	LU("[E3 HS I]: file_uri=%s\n", file_uri);
-	L("[E3 HS I]:  open_mode=0x%02X\n", open_mode);
-	L("[E3 HS I]:  owner_id=0x%02X\n", owner_id);
+	L("[EP3 HST I]: %s\n", "DL_FsOpenFile()");
+	LU("[EP3 HST I]: file_uri=%s\n", file_uri);
+	L("[EP3 HST I]:  open_mode=0x%02X\n", open_mode);
+	L("[EP3 HST I]:  owner_id=0x%02X\n", owner_id);
 
 	if (IS_EMPTY_STR(file_uri)) {
 		P();
@@ -293,17 +293,17 @@ EP3_EXTERNAL DL_FS_HANDLE_T DL_FsOpenFile(
 		return DL_FS_HANDLE_INVALID;
 	}
 
-	L("[E3 HS I]:  ret=0x%04X\n", handle);
+	L("[EP3 HST I]:  ret=0x%04X\n", handle);
 	return handle;
 }
 
-EP3_EXTERNAL DL_FS_RESULT_T DL_FsCloseFile(
+EP3_FIRMWARE DL_FS_RESULT_T DL_FsCloseFile(
 	const DL_FS_HANDLE_T file_handle
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "DL_FsCloseFile()");
-	L("[E3 HS I]:  file_handle=0x%04X\n", file_handle);
+	L("[EP3 HST I]: %s\n", "DL_FsCloseFile()");
+	L("[EP3 HST I]:  file_handle=0x%04X\n", file_handle);
 
 	if (file_handle == DL_FS_HANDLE_INVALID || file_handle >= DL_FS_MOCK_MAX_FILES) {
 		P();
@@ -321,11 +321,11 @@ EP3_EXTERNAL DL_FS_RESULT_T DL_FsCloseFile(
 
 	const DL_FS_RESULT_T fs_result = IS_ZERO(rc) ? DL_FS_RESULT_SUCCESS : DL_FS_RESULT_FAIL;
 
-	L("[E3 HS I]:  ret=0x%08X\n", fs_result);
+	L("[EP3 HST I]:  ret=0x%08X\n", fs_result);
 	return fs_result;
 }
 
-EP3_EXTERNAL DL_FS_RESULT_T DL_FsReadFile(
+EP3_FIRMWARE DL_FS_RESULT_T DL_FsReadFile(
 	void *buffer,
 	const DL_FS_SIZE_T element_size,
 	const DL_FS_COUNT_T count,
@@ -334,12 +334,12 @@ EP3_EXTERNAL DL_FS_RESULT_T DL_FsReadFile(
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "DL_FsReadFile()");
-	L("[E3 HS I]:  buffer=" PRI_ADDR "\n", (ADDR) buffer);
-	L("[E3 HS I]:  element_size=%d\n", element_size);
-	L("[E3 HS I]:  count=%d\n", count);
-	L("[E3 HS I]:  file_handle=0x%04X\n", file_handle);
-	L("[E3 HS I]:  elements_read=" PRI_ADDR "\n", (ADDR) elements_read);
+	L("[EP3 HST I]: %s\n", "DL_FsReadFile()");
+	L("[EP3 HST I]:  buffer=" PRI_ADDR "\n", (ADDR) buffer);
+	L("[EP3 HST I]:  element_size=%d\n", element_size);
+	L("[EP3 HST I]:  count=%d\n", count);
+	L("[EP3 HST I]:  file_handle=0x%04X\n", file_handle);
+	L("[EP3 HST I]:  elements_read=" PRI_ADDR "\n", (ADDR) elements_read);
 
 	if (IS_NULL(buffer) || IS_NULL(elements_read) || IS_ZERO(element_size) || IS_ZERO(count)) {
 		P();
@@ -365,21 +365,21 @@ EP3_EXTERNAL DL_FS_RESULT_T DL_FsReadFile(
 		return DL_FS_RESULT_FAIL;
 	}
 
-	L("[E3 HS I]:  ret=0x%08X\n", DL_FS_RESULT_SUCCESS);
+	L("[EP3 HST I]:  ret=0x%08X\n", DL_FS_RESULT_SUCCESS);
 	return DL_FS_RESULT_SUCCESS;
 }
 
-EP3_EXTERNAL DL_FS_RESULT_T DL_FsSeekFile(
+EP3_FIRMWARE DL_FS_RESULT_T DL_FsSeekFile(
 	const DL_FS_HANDLE_T file_handle,
 	const DL_FS_SEEK_OFFSET_T offset,
 	const DL_FS_SEEK_FROM_T seek_from
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "DL_FsSeekFile()");
-	L("[E3 HS I]:  file_handle=0x%04X\n", file_handle);
-	L("[E3 HS I]:  offset=0x%08X\n", offset);
-	L("[E3 HS I]:  seek_from=0x%02X\n", seek_from);
+	L("[EP3 HST I]: %s\n", "DL_FsSeekFile()");
+	L("[EP3 HST I]:  file_handle=0x%04X\n", file_handle);
+	L("[EP3 HST I]:  offset=0x%08X\n", offset);
+	L("[EP3 HST I]:  seek_from=0x%02X\n", seek_from);
 
 	if (file_handle == DL_FS_HANDLE_INVALID || file_handle >= DL_FS_MOCK_MAX_FILES) {
 		P();
@@ -416,11 +416,11 @@ EP3_EXTERNAL DL_FS_RESULT_T DL_FsSeekFile(
 
 	const DL_FS_RESULT_T fs_result = IS_ZERO(seek_result) ? DL_FS_RESULT_SUCCESS : DL_FS_RESULT_FAIL;
 
-	L("[E3 HS I]:  ret=0x%08X\n", fs_result);
+	L("[EP3 HST I]:  ret=0x%08X\n", fs_result);
 	return fs_result;
 }
 
-EP3_EXTERNAL DL_FS_RESULT_T DL_FsWriteFile(
+EP3_FIRMWARE DL_FS_RESULT_T DL_FsWriteFile(
 	void *buffer,
 	const DL_FS_SIZE_T element_size,
 	const DL_FS_COUNT_T count,
@@ -429,12 +429,12 @@ EP3_EXTERNAL DL_FS_RESULT_T DL_FsWriteFile(
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "DL_FsWriteFile()");
-	L("[E3 HS I]:  buffer=" PRI_ADDR "\n", (ADDR) buffer);
-	L("[E3 HS I]:  element_size=%d\n", element_size);
-	L("[E3 HS I]:  count=%d\n", count);
-	L("[E3 HS I]:  file_handle=0x%04X\n", file_handle);
-	L("[E3 HS I]:  elements_written=" PRI_ADDR "\n", (ADDR) elements_written);
+	L("[EP3 HST I]: %s\n", "DL_FsWriteFile()");
+	L("[EP3 HST I]:  buffer=" PRI_ADDR "\n", (ADDR) buffer);
+	L("[EP3 HST I]:  element_size=%d\n", element_size);
+	L("[EP3 HST I]:  count=%d\n", count);
+	L("[EP3 HST I]:  file_handle=0x%04X\n", file_handle);
+	L("[EP3 HST I]:  elements_written=" PRI_ADDR "\n", (ADDR) elements_written);
 
 	if (IS_NULL(buffer) || IS_NULL(elements_written) || IS_ZERO(element_size) || IS_ZERO(count)) {
 		P();
@@ -460,19 +460,19 @@ EP3_EXTERNAL DL_FS_RESULT_T DL_FsWriteFile(
 		return DL_FS_RESULT_FAIL;
 	}
 
-	L("[E3 HS I]:  ret=0x%08X\n", DL_FS_RESULT_SUCCESS);
+	L("[EP3 HST I]:  ret=0x%08X\n", DL_FS_RESULT_SUCCESS);
 	return DL_FS_RESULT_SUCCESS;
 }
 
-EP3_EXTERNAL DL_FS_RESULT_T DL_FsDeleteFile(
+EP3_FIRMWARE DL_FS_RESULT_T DL_FsDeleteFile(
 	const WCHAR *file_uri,
 	const DL_FS_OWNER_T owner_id
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "DL_FsDeleteFile()");
-	LU("[E3 HS I]: file_uri=%s\n", file_uri);
-	L("[E3 HS I]:  owner_id=0x%02X\n", owner_id);
+	L("[EP3 HST I]: %s\n", "DL_FsDeleteFile()");
+	LU("[EP3 HST I]: file_uri=%s\n", file_uri);
+	L("[EP3 HST I]:  owner_id=0x%02X\n", owner_id);
 
 	if (IS_EMPTY_STR(file_uri)) {
 		P();
@@ -485,29 +485,29 @@ EP3_EXTERNAL DL_FS_RESULT_T DL_FsDeleteFile(
 	const int remove_result = remove(uri);
 	const DL_FS_RESULT_T fs_result = IS_ZERO(remove_result) ? DL_FS_RESULT_SUCCESS : DL_FS_RESULT_FAIL;
 
-	L("[E3 HS I]:  ret=0x%08X\n", fs_result);
+	L("[EP3 HST I]:  ret=0x%08X\n", fs_result);
 	return fs_result;
 }
 
-EP3_EXTERNAL SYN_RETURN_STATUS_T AFW_InquireRoutingStackByRegId(
+EP3_FIRMWARE SYN_RETURN_STATUS_T AFW_InquireRoutingStackByRegId(
 	const AFW_APP_REGISTRY_ID_T reg_id
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "AFW_InquireRoutingStackByRegId()");
-	L("[E3 HS I]:  reg_id=0x%04X\n", reg_id);
+	L("[EP3 HST I]: %s\n", "AFW_InquireRoutingStackByRegId()");
+	L("[EP3 HST I]:  reg_id=0x%04X\n", reg_id);
 
-	L("[E3 HS I]:  ret=%d\n", SYN_FAIL);
+	L("[EP3 HST I]:  ret=%d\n", SYN_FAIL);
 	return SYN_FAIL;
 }
 
-EP3_EXTERNAL AFW_EVENT_T *AFW_GetEv(
+EP3_FIRMWARE AFW_EVENT_T *AFW_GetEv(
 	AFW_EVENT_GROUP_T *evg
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "AFW_GetEv()");
-	L("[E3 HS I]:  evg=" PRI_ADDR "\n", (ADDR) evg);
+	L("[EP3 HST I]: %s\n", "AFW_GetEv()");
+	L("[EP3 HST I]:  evg=" PRI_ADDR "\n", (ADDR) evg);
 
 	static AFW_EVENT_T ev = { 0 };
 	static char data[VIEWER_TITLE_MAX_LENGTH + VIEWER_MESSAGE_MAX_LENGTH] = { '\0' };
@@ -529,13 +529,13 @@ EP3_EXTERNAL AFW_EVENT_T *AFW_GetEv(
 	ev.ev_code = VIEWER_STARTUP_EVENT;
 	ev.ev_bsize = VIEWER_TITLE_MAX_LENGTH + VIEWER_MESSAGE_MAX_LENGTH;
 	ev.ev_auxd = (AFW_EV_BUF_T *) &data;
-	L("[E3 HS I]:  ev.ev_code=0x%08X\n", ev.ev_code);
-	L("[E3 HS I]:  ev.ev_bsize=%d\n", ev.ev_bsize);
-	L("[E3 HS I]:  ev.ev_auxd=" PRI_ADDR "\n", (ADDR) ev.ev_auxd);
-	L("[E3 HS I]:  ev.ev_auxd (title)=%s\n", (const char *) ev.ev_auxd);
-	L("[E3 HS I]:  ev.ev_auxd (message)=%s\n", ((const char *) ev.ev_auxd) + VIEWER_TITLE_MAX_LENGTH);
+	L("[EP3 HST I]:  ev.ev_code=0x%08X\n", ev.ev_code);
+	L("[EP3 HST I]:  ev.ev_bsize=%d\n", ev.ev_bsize);
+	L("[EP3 HST I]:  ev.ev_auxd=" PRI_ADDR "\n", (ADDR) ev.ev_auxd);
+	L("[EP3 HST I]:  ev.ev_auxd (title)=%s\n", (const char *) ev.ev_auxd);
+	L("[EP3 HST I]:  ev.ev_auxd (message)=%s\n", ((const char *) ev.ev_auxd) + VIEWER_TITLE_MAX_LENGTH);
 
-	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) &ev);
+	L("[EP3 HST I]:  ret=" PRI_ADDR "\n", (ADDR) &ev);
 	return &ev;
 }
 
@@ -552,23 +552,23 @@ extern SYN_RETURN_STATUS_T AFW_CreateInternalQueuedEvPriv(
 	const AFW_SVC_EV_TYPE_T svc_type
 ) {
 	P();
-	L("[E3 HS I]: %s\n", "AFW_CreateInternalQueuedEvPriv()");
-	L("[E3 HS I]:  ev_code=0x%08X\n", ev_code);
-	L("[E3 HS I]:  ev_seqn=0x%08X\n", ev_seqn);
-	L("[E3 HS I]:  ev_rtid=0x%08X\n", ev_rtid);
-	L("[E3 HS I]:  ev_catg=0x%02X\n", ev_catg);
-	L("[E3 HS I]:  log_id=0x%08X\n", log_id);
-	L("[E3 HS I]:  ev_data=" PRI_ADDR "\n", (ADDR) ev_data);
-	L("[E3 HS I]:  ev_bflag=0x%02X\n", ev_bflag);
-	L("[E3 HS I]:  ev_bsize=0x%04X\n", ev_bsize);
-	L("[E3 HS I]:  ev_auxd=" PRI_ADDR "\n", (ADDR) ev_auxd);
-	L("[E3 HS I]:  svc_type=0x%02X\n", svc_type);
+	L("[EP3 HST I]: %s\n", "AFW_CreateInternalQueuedEvPriv()");
+	L("[EP3 HST I]:  ev_code=0x%08X\n", ev_code);
+	L("[EP3 HST I]:  ev_seqn=0x%08X\n", ev_seqn);
+	L("[EP3 HST I]:  ev_rtid=0x%08X\n", ev_rtid);
+	L("[EP3 HST I]:  ev_catg=0x%02X\n", ev_catg);
+	L("[EP3 HST I]:  log_id=0x%08X\n", log_id);
+	L("[EP3 HST I]:  ev_data=" PRI_ADDR "\n", (ADDR) ev_data);
+	L("[EP3 HST I]:  ev_bflag=0x%02X\n", ev_bflag);
+	L("[EP3 HST I]:  ev_bsize=0x%04X\n", ev_bsize);
+	L("[EP3 HST I]:  ev_auxd=" PRI_ADDR "\n", (ADDR) ev_auxd);
+	L("[EP3 HST I]:  svc_type=0x%02X\n", svc_type);
 
-	L("[E3 HS I]:  ret=%d\n", SYN_SUCCESS);
+	L("[EP3 HST I]:  ret=%d\n", SYN_SUCCESS);
 	return SYN_SUCCESS;
 }
 
-EP3_EXTERNAL SYN_RETURN_STATUS_T APP_Register(
+EP3_FIRMWARE SYN_RETURN_STATUS_T APP_Register(
 	const APP_EVENT_REG_T event_reg_table[],
 	const UINT8 number_of_events,
 	const APP_STATE_TRANSIT_T *p_state_trans_table,
@@ -577,18 +577,18 @@ EP3_EXTERNAL SYN_RETURN_STATUS_T APP_Register(
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "APP_Register()");
-	L("[E3 HS I]:  event_reg_table=" PRI_ADDR "\n", (ADDR) event_reg_table);
-	L("[E3 HS I]:  number_of_events=%d\n", number_of_events);
-	L("[E3 HS I]:  p_state_trans_table=" PRI_ADDR "\n", (ADDR) p_state_trans_table);
-	L("[E3 HS I]:  max_states=%d\n", max_states);
-	L("[E3 HS I]:  p_startup_function=" PRI_ADDR "\n", (ADDR) p_startup_function);
+	L("[EP3 HST I]: %s\n", "APP_Register()");
+	L("[EP3 HST I]:  event_reg_table=" PRI_ADDR "\n", (ADDR) event_reg_table);
+	L("[EP3 HST I]:  number_of_events=%d\n", number_of_events);
+	L("[EP3 HST I]:  p_state_trans_table=" PRI_ADDR "\n", (ADDR) p_state_trans_table);
+	L("[EP3 HST I]:  max_states=%d\n", max_states);
+	L("[EP3 HST I]:  p_startup_function=" PRI_ADDR "\n", (ADDR) p_startup_function);
 
-	L("[E3 HS I]:  ret=%d\n", SYN_SUCCESS);
+	L("[EP3 HST I]:  ret=%d\n", SYN_SUCCESS);
 	return SYN_SUCCESS;
 }
 
-EP3_EXTERNAL APP_INSTANCE_DATA_T *APP_InitAppData(
+EP3_FIRMWARE APP_INSTANCE_DATA_T *APP_InitAppData(
 	const AFW_HANDLE_EVENT_FUNCTION_T handle_event_function,
 	const UINT32 app_data_size,
 	const AFW_APP_REGISTRY_ID_T reg_id,
@@ -601,24 +601,24 @@ EP3_EXTERNAL APP_INSTANCE_DATA_T *APP_InitAppData(
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "APP_InitAppData()");
-	L("[E3 HS I]:  handle_event_function=" PRI_ADDR "\n", (ADDR) handle_event_function);
-	L("[E3 HS I]:  app_data_size=0x%08X\n", app_data_size);
-	L("[E3 HS I]:  reg_id=0x%04X\n", reg_id);
-	L("[E3 HS I]:  history_size=0x%08X\n", history_size);
-	L("[E3 HS I]:  max_state_levels=0x%04X\n", max_state_levels);
-	L("[E3 HS I]:  token_priority=0x%08X\n", token_priority);
-	L("[E3 HS I]:  centricity=0x%02X\n", centricity);
-	L("[E3 HS I]:  routing_stack=0x%02X\n", routing_stack);
-	L("[E3 HS I]:  stack_priority=0x%02X\n", stack_priority);
+	L("[EP3 HST I]: %s\n", "APP_InitAppData()");
+	L("[EP3 HST I]:  handle_event_function=" PRI_ADDR "\n", (ADDR) handle_event_function);
+	L("[EP3 HST I]:  app_data_size=0x%08X\n", app_data_size);
+	L("[EP3 HST I]:  reg_id=0x%04X\n", reg_id);
+	L("[EP3 HST I]:  history_size=0x%08X\n", history_size);
+	L("[EP3 HST I]:  max_state_levels=0x%04X\n", max_state_levels);
+	L("[EP3 HST I]:  token_priority=0x%08X\n", token_priority);
+	L("[EP3 HST I]:  centricity=0x%02X\n", centricity);
+	L("[EP3 HST I]:  routing_stack=0x%02X\n", routing_stack);
+	L("[EP3 HST I]:  stack_priority=0x%02X\n", stack_priority);
 
 	static APP_INSTANCE_DATA_T appd = { 0 };
 
-	L("[E3 HS I]:  ret=" PRI_ADDR "\n", (ADDR) &appd);
+	L("[EP3 HST I]:  ret=" PRI_ADDR "\n", (ADDR) &appd);
 	return &appd;
 }
 
-EP3_EXTERNAL SYN_RETURN_STATUS_T APP_Start(
+EP3_FIRMWARE SYN_RETURN_STATUS_T APP_Start(
 	AFW_EVENT_GROUP_T *p_evg,
 	APP_INSTANCE_DATA_T *p_apd,
 	const APP_STATE_T init_state,
@@ -629,64 +629,64 @@ EP3_EXTERNAL SYN_RETURN_STATUS_T APP_Start(
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "APP_Start()");
-	L("[E3 HS I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
-	L("[E3 HS I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
-	L("[E3 HS I]:  init_state=0x%02X\n", init_state);
-	L("[E3 HS I]:  p_state_trans_table=" PRI_ADDR "\n", (ADDR) p_state_trans_table);
-	L("[E3 HS I]:  exit_app_function=" PRI_ADDR "\n", (ADDR) exit_app_function);
-	L("[E3 HS I]:  p_app_name=%s\n", p_app_name);
-	L("[E3 HS I]:  p_state_name_table=" PRI_ADDR "\n", (ADDR) p_state_name_table);
+	L("[EP3 HST I]: %s\n", "APP_Start()");
+	L("[EP3 HST I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
+	L("[EP3 HST I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
+	L("[EP3 HST I]:  init_state=0x%02X\n", init_state);
+	L("[EP3 HST I]:  p_state_trans_table=" PRI_ADDR "\n", (ADDR) p_state_trans_table);
+	L("[EP3 HST I]:  exit_app_function=" PRI_ADDR "\n", (ADDR) exit_app_function);
+	L("[EP3 HST I]:  p_app_name=%s\n", p_app_name);
+	L("[EP3 HST I]:  p_state_name_table=" PRI_ADDR "\n", (ADDR) p_state_name_table);
 
-	L("[E3 HS I]:  ret=%d\n", SYN_SUCCESS);
+	L("[EP3 HST I]:  ret=%d\n", SYN_SUCCESS);
 	return SYN_SUCCESS;
 }
 
-EP3_EXTERNAL SYN_RETURN_STATUS_T APP_HandleFailedAppStart(
+EP3_FIRMWARE SYN_RETURN_STATUS_T APP_HandleFailedAppStart(
 	AFW_EVENT_GROUP_T *p_evg,
 	APP_INSTANCE_DATA_T *p_apd,
 	AFW_APP_DATA_HDL_T *p_data
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "APP_HandleFailedAppStart()");
-	L("[E3 HS I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
-	L("[E3 HS I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
-	L("[E3 HS I]:  p_data=" PRI_ADDR "\n", (ADDR) p_data);
+	L("[EP3 HST I]: %s\n", "APP_HandleFailedAppStart()");
+	L("[EP3 HST I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
+	L("[EP3 HST I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
+	L("[EP3 HST I]:  p_data=" PRI_ADDR "\n", (ADDR) p_data);
 
-	L("[E3 HS I]:  ret=%d\n", SYN_SUCCESS);
+	L("[EP3 HST I]:  ret=%d\n", SYN_SUCCESS);
 	return SYN_SUCCESS;
 }
 
-EP3_EXTERNAL SYN_RETURN_STATUS_T APP_UtilUISDialogDelete(
+EP3_FIRMWARE SYN_RETURN_STATUS_T APP_UtilUISDialogDelete(
 	UIS_DIALOG_HANDLE_T *p_dialog_hdl
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "APP_UtilUISDialogDelete()");
-	L("[E3 HS I]:  p_dialog_hdl=" PRI_ADDR "\n", (ADDR) p_dialog_hdl);
+	L("[EP3 HST I]: %s\n", "APP_UtilUISDialogDelete()");
+	L("[EP3 HST I]:  p_dialog_hdl=" PRI_ADDR "\n", (ADDR) p_dialog_hdl);
 
-	L("[E3 HS I]:  ret=%d\n", SYN_SUCCESS);
+	L("[EP3 HST I]:  ret=%d\n", SYN_SUCCESS);
 	return SYN_SUCCESS;
 }
 
-EP3_EXTERNAL SYN_RETURN_STATUS_T APP_Exit(
+EP3_FIRMWARE SYN_RETURN_STATUS_T APP_Exit(
 	AFW_EVENT_GROUP_T *p_evg,
 	APP_INSTANCE_DATA_T *p_apd,
 	AFW_APP_DATA_HDL_T *p_data
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "APP_Exit()");
-	L("[E3 HS I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
-	L("[E3 HS I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
-	L("[E3 HS I]:  p_data=" PRI_ADDR "\n", (ADDR) p_data);
+	L("[EP3 HST I]: %s\n", "APP_Exit()");
+	L("[EP3 HST I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
+	L("[EP3 HST I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
+	L("[EP3 HST I]:  p_data=" PRI_ADDR "\n", (ADDR) p_data);
 
-	L("[E3 HS I]:  ret=%d\n", SYN_SUCCESS);
+	L("[EP3 HST I]:  ret=%d\n", SYN_SUCCESS);
 	return SYN_SUCCESS;
 }
 
-EP3_EXTERNAL void APP_HandleEvent(
+EP3_FIRMWARE void APP_HandleEvent(
 	AFW_EVENT_GROUP_T *p_evg,
 	APP_INSTANCE_DATA_T *p_apd,
 	const AFW_APP_INSTANCE_ID_T app_id,
@@ -694,75 +694,75 @@ EP3_EXTERNAL void APP_HandleEvent(
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "APP_HandleEvent()");
-	L("[E3 HS I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
-	L("[E3 HS I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
-	L("[E3 HS I]:  app_id=0x%08X\n", app_id);
-	L("[E3 HS I]:  reg_id=0x%08X\n", reg_id);
+	L("[EP3 HST I]: %s\n", "APP_HandleEvent()");
+	L("[EP3 HST I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
+	L("[EP3 HST I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
+	L("[EP3 HST I]:  app_id=0x%08X\n", app_id);
+	L("[EP3 HST I]:  reg_id=0x%08X\n", reg_id);
 }
 
-EP3_EXTERNAL SYN_RETURN_STATUS_T APP_HandleUITokenGranted(
+EP3_FIRMWARE SYN_RETURN_STATUS_T APP_HandleUITokenGranted(
 	AFW_EVENT_GROUP_T *p_evg,
 	APP_INSTANCE_DATA_T *p_apd
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "APP_HandleUITokenGranted()");
-	L("[E3 HS I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
-	L("[E3 HS I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
+	L("[EP3 HST I]: %s\n", "APP_HandleUITokenGranted()");
+	L("[EP3 HST I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
+	L("[EP3 HST I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
 
-	L("[E3 HS I]:  ret=%d\n", SYN_SUCCESS);
+	L("[EP3 HST I]:  ret=%d\n", SYN_SUCCESS);
 	return SYN_SUCCESS;
 }
 
-EP3_EXTERNAL SYN_RETURN_STATUS_T APP_HandleConsumeEvAndExit(
+EP3_FIRMWARE SYN_RETURN_STATUS_T APP_HandleConsumeEvAndExit(
 	AFW_EVENT_GROUP_T *p_evg,
 	APP_INSTANCE_DATA_T *p_apd
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "APP_HandleConsumeEvAndExit()");
-	L("[E3 HS I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
-	L("[E3 HS I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
+	L("[EP3 HST I]: %s\n", "APP_HandleConsumeEvAndExit()");
+	L("[EP3 HST I]:  p_evg=" PRI_ADDR "\n", (ADDR) p_evg);
+	L("[EP3 HST I]:  p_apd=" PRI_ADDR "\n", (ADDR) p_apd);
 
-	L("[E3 HS I]:  ret=%d\n", SYN_SUCCESS);
+	L("[EP3 HST I]:  ret=%d\n", SYN_SUCCESS);
 	return SYN_SUCCESS;
 }
 
-EP3_EXTERNAL SYN_RETURN_STATUS_T UIS_MakeContentFromString(
+EP3_FIRMWARE SYN_RETURN_STATUS_T UIS_MakeContentFromString(
 	UIS_FORMAT_STRING_T *format_string,
 	UIS_CONTENT_T *buffer,
 	...
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "UIS_MakeContentFromString()");
-	L("[E3 HS I]:  format_string=" PRI_ADDR "\n", (ADDR) format_string);
-	L("[E3 HS I]:  format_string (string)=%s\n", format_string);
-	L("[E3 HS I]:  buffer=" PRI_ADDR "\n", (ADDR) buffer);
+	L("[EP3 HST I]: %s\n", "UIS_MakeContentFromString()");
+	L("[EP3 HST I]:  format_string=" PRI_ADDR "\n", (ADDR) format_string);
+	L("[EP3 HST I]:  format_string (string)=%s\n", format_string);
+	L("[EP3 HST I]:  buffer=" PRI_ADDR "\n", (ADDR) buffer);
 
-	L("[E3 HS I]:  ret=%d\n", SYN_SUCCESS);
+	L("[EP3 HST I]:  ret=%d\n", SYN_SUCCESS);
 	return SYN_SUCCESS;
 }
 
-EP3_EXTERNAL UIS_DIALOG_HANDLE_T UIS_CreateViewer(
+EP3_FIRMWARE UIS_DIALOG_HANDLE_T UIS_CreateViewer(
 	UIS_APP_ENV_T *app_env,
 	UIS_CONTENT_T *contents,
 	UIS_ACTION_LIST_T *action_list
 ) {
 	P();
 
-	L("[E3 HS I]: %s\n", "UIS_CreateViewer()");
-	L("[E3 HS I]:  app_env=" PRI_ADDR "\n", (ADDR) app_env);
-	L("[E3 HS I]:  contents=" PRI_ADDR "\n", (ADDR) contents);
-	L("[E3 HS I]:  action_list=" PRI_ADDR "\n", (ADDR) action_list);
+	L("[EP3 HST I]: %s\n", "UIS_CreateViewer()");
+	L("[EP3 HST I]:  app_env=" PRI_ADDR "\n", (ADDR) app_env);
+	L("[EP3 HST I]:  contents=" PRI_ADDR "\n", (ADDR) contents);
+	L("[EP3 HST I]:  action_list=" PRI_ADDR "\n", (ADDR) action_list);
 
-	L("[E3 HS I]:  ret=%d\n", !(UIS_NULL_HANDLE));
+	L("[EP3 HST I]:  ret=%d\n", !(UIS_NULL_HANDLE));
 	return !(UIS_NULL_HANDLE);
 }
 
-EP3_EXTERNAL void APP_CALC_MainRegister(void) {
+EP3_FIRMWARE void APP_CALC_MainRegister(void) {
 	P();
 
-	L("[E3 HS I]: %s\n", "APP_CALC_MainRegister()");
+	L("[EP3 HST I]: %s\n", "APP_CALC_MainRegister()");
 }

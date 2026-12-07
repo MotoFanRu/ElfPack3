@@ -7,8 +7,6 @@
 extern "C" {
 #endif /* __cplusplus */
 
-#define EP3_BASE_GLOBAL                "ep3/bs"
-
 // TODO: Check this one.
 //#define EP3_BIN_LDR_NAME               "ep3.bin"
 #define EP3_ELF_LDR_NAME               "ep3.ldr"
@@ -18,10 +16,12 @@ extern "C" {
 #define EP3_ELF_LDR_CFG_NAME           "ep3.cfg"
 #define EP3_ELF_LDR_LOG_NAME           "ep3.log"
 
+#define BASE_GLOBAL_STRUCT_NAME        "ep3/bsg"
+
 // TODO: Перевести HEX в DEC и добавить в комментарии.
 enum tagEP3_STATUS_T {
-	STATUS_BASE_OK                                         = 0x00001000,
-	STATUS_BASE_FAIL_REGISTER                              = 0x00001001,
+	STATUS_BSG_OK                                          = 0x00001000,
+	STATUS_BSG_FAIL_REGISTER_STRUCT_NAME                   = 0x00001001,
 
 	STATUS_BIN_OK                                          = 0x00002000,
 	STATUS_BIN_FAIL_ARGS_NULL                              = 0x00002001,
@@ -34,12 +34,16 @@ enum tagEP3_STATUS_T {
 	STATUS_CFG_OK_PARSE                                    = 0x00003001,
 	STATUS_CFG_FAIL_ARGS_NULL                              = 0x00003002,
 	STATUS_CFG_FAIL_ARGS_EMPTY                             = 0x00003003,
-	STATUS_CFG_FAIL_PATH_TOO_LONG                          = 0x00003004,
+	STATUS_CFG_FAIL_ARGS_WRONG                             = 0x00003004,
 	STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY                      = 0x00003005,
 	STATUS_CFG_FAIL_PARSE_LIBPATH                          = 0x00003006,
 	STATUS_CFG_FAIL_PARSE_AUTORUN                          = 0x00003007,
 	STATUS_CFG_FAIL_PARSE_AUTORUN_IS_FULL                  = 0x00003008,
 	STATUS_CFG_FAIL_PARSE_LOAD_ADDR_NULL                   = 0x00003009,
+	STATUS_CFG_FAIL_SIZE                                   = 0x0000300A,
+	STATUS_CFG_FAIL_VALUE_UNKNOWN                          = 0x0000300B,
+	STATUS_CFG_FAIL_OPTION_FORMAT                          = 0x0000300C,
+	STATUS_CFG_FAIL_CANT_ALLOCATE                          = 0x0000300D,
 
 	STATUS_DEF_OK                                          = 0x00004000,
 	STATUS_DEF_FAIL                                        = 0x00004001,
@@ -57,18 +61,19 @@ enum tagEP3_STATUS_T {
 	STATUS_DEF_FAIL_PARSE_HEADER_CPU                       = 0x0000400D,
 	STATUS_DEF_FAIL_PARSE_SYM_FORMAT                       = 0x0000400E,
 
-	STATUS_FS_OK                                           = 0x0000A000,
-	STATUS_FS_FAIL_ARGS_NULL                               = 0x0000A001,
-	STATUS_FS_FAIL_ARGS_EMPTY                              = 0x0000A002,
-	STATUS_FS_FAIL_ARGS_WRONG                              = 0x0000A003,
-	STATUS_FS_FAIL_ADDR_UNALIGNED                          = 0x0000A004,
-	STATUS_FS_FAIL_FILE_NOT_FOUND                          = 0x0000A005,
-	STATUS_FS_FAIL_FILE_TOO_SMALL                          = 0x0000A006,
-	STATUS_FS_FAIL_FILE_TOO_LARGE                          = 0x0000A007,
-	STATUS_FS_FAIL_FILE_CANT_OPEN                          = 0x0000A008,
-	STATUS_FS_FAIL_FILE_CANT_READ                          = 0x0000A009,
-	STATUS_FS_FAIL_FILE_CANT_ALLOCATE                      = 0x0000A00A,
-	STATUS_FS_FAIL_FILE_CANT_CLONE_MEMORY                  = 0x0000A00B,
+	STATUS_FST_OK                                          = 0x0000A000,
+	STATUS_FST_FAIL_ARGS_NULL                              = 0x0000A001,
+	STATUS_FST_FAIL_ARGS_EMPTY                             = 0x0000A002,
+	STATUS_FST_FAIL_ARGS_WRONG                             = 0x0000A003,
+	STATUS_FST_FAIL_ADDR_UNALIGNED                         = 0x0000A004,
+	STATUS_FST_FAIL_FILE_TOO_SMALL_OR_NOT_EXIST            = 0x0000A005,
+	STATUS_FST_FAIL_FILE_TOO_LARGE                         = 0x0000A006,
+	STATUS_FST_FAIL_FILE_PATH_LENGTH                       = 0x0000A007,
+	STATUS_FST_FAIL_FILE_CANT_OPEN                         = 0x0000A008,
+	STATUS_FST_FAIL_FILE_CANT_READ                         = 0x0000A009,
+	STATUS_FST_FAIL_FILE_CANT_WRITE                        = 0x0000A00A,
+	STATUS_FST_FAIL_FILE_CANT_ALLOCATE                     = 0x0000A00B,
+	STATUS_FST_FAIL_FILE_CANT_CLONE_MEMORY                 = 0x0000A00C,
 
 	STATUS_TAR_OK                                          = 0x0000B000,
 	STATUS_TAR_FAIL_ARGS_NULL                              = 0x0000B001,
@@ -87,12 +92,13 @@ typedef signed int                                         EP3_STATUS_T;
 
 typedef struct tagDEF_LIB_T DEF_LIB_T;
 
-typedef struct tagEP3_BASE_GLOBAL_T {
+typedef struct tagBASE_GLOBAL_T {
 	DEF_LIB_T *def;
-} EP3_BASE_GLOBAL_T;
+} BASE_GLOBAL_T;
 
-EP3_EXTERNAL EP3_STATUS_T EP3_Base_Global_Register(const EP3_BASE_GLOBAL_T *ep3_base);
-EP3_EXTERNAL const EP3_BASE_GLOBAL_T *EP3_Base_Global(void);
+EP3_EXTERNAL EP3_STATUS_T BSG_Base_Global_Register(const BASE_GLOBAL_T *bsg_base_global);
+
+EP3_EXTERNAL const BASE_GLOBAL_T *BSG_Base_Global(void);
 
 // TODO: Move it to some other file?
 enum tagLOAD_MODE_T {
@@ -140,6 +146,7 @@ typedef struct tagLOAD_ARGS_T {
 	ADDR load_addr;
 	ADDR save_addr;
 	UINT32 load_size;
+	UINT32 max_size;
 	LOAD_MODE_T load_mode;
 	BOOL bit_addr;
 	BOOL register_it;

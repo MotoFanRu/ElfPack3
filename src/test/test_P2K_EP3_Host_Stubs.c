@@ -1,15 +1,14 @@
 #include <P2K_SDK_Base.h>
 #include <P2K_SUAPI.h>
-#include <P2K_Application.h>
 #include <P2K_DL_File_System.h>
+#include <P2K_Application.h>
 
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_BIN_Entry.h>
+#include <P2K_EP3_Task_Reactor.h>
 #include <P2K_EP3_Viewer.h>
 
 #include <P2K_EP3_Test.h>
-
-#include "P2K_EP3_Task_Reactor.h"
 
 EP3_INTERNAL void test_suAllocMem(void) {
 	SU_RET_STATUS ret;
@@ -51,7 +50,7 @@ EP3_INTERNAL void test_suRegisterName(void) {
 EP3_INTERNAL void test_suFindName(void) {
 	SU_RET_STATUS ret;
 
-	const UINT32 status = suFindName(EP3_BASE_GLOBAL, SU_NOWAIT, &ret);
+	const UINT32 status = suFindName(BASE_GLOBAL_STRUCT_NAME, SU_NOWAIT, &ret);
 	ASSERT_EQ_INT(0x00000000UL, status);
 	ASSERT_EQ_INT(SU_OK, ret);
 }

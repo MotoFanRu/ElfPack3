@@ -17,6 +17,7 @@
 * 🟨 Reimplement DEF API.
 * 🟨 Use .a libraries for both BIN and ELF parts.
 * 🟨 Test rewritten Viewer.
+* 🟨 Check Logs in API, I think should be L there instead of D.
 
 ## Nov, 2026
 

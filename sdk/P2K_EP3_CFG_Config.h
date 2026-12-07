@@ -24,6 +24,9 @@ extern "C" {
 #define CFG_MAX_AUTO_RUN_PATH_LENGTH                       (64)
 #define CFG_MAX_AUTO_RUN_ARGS_LENGTH                       (64)
 
+#define CFG_MAX_FILE_SIZE                                  (2048)
+#define CFG_TEXT_OPTIONS_MAX_COUNT                         (32)
+
 typedef struct tagCFG_LIB_PATH_T {
 	WCHAR path[CFG_MAX_LIB_PATH_LENGTH];
 } CFG_LIB_PATH_T;
@@ -50,6 +53,35 @@ typedef struct tagCFG_EXE_T {
 	BOOL addr_bit;
 } CFG_EXE_T;
 
+enum tagCFG_VAL_T {
+	CFG_VAL_DEC                                            = 0x00,
+	CFG_VAL_HEX                                            = 0x01,
+	CFG_VAL_STR                                            = 0x02,
+};
+typedef UINT8                                              CFG_VAL_T;
+
+typedef struct tagCFG_OPT_T {
+	const char *name;
+	void *value;
+	SIZE_T size;
+	CFG_VAL_T type;
+} CFG_OPT_T;
+
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_CFG_BIN_Load(void *cfg, SIZE_T size, const WCHAR *exe_file_path);
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_CFG_BIN_Save(const void *cfg, SIZE_T size, const WCHAR *exe_file_path);
+
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_CFG_TXT_Load(
+	CFG_OPT_T *opts,
+	SIZE_T count,
+	const WCHAR *exe_file_path
+);
+
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_CFG_TXT_Save(
+	const CFG_OPT_T *opts,
+	SIZE_T count,
+	const WCHAR *exe_file_path
+);
+
 EP3_EXTERNAL EP3_STATUS_T CFG_General_Load(CFG_GEN_T *cfg, const char *file_name);
 EP3_EXTERNAL EP3_STATUS_T CFG_Executable_Load(CFG_EXE_T *cfg, const WCHAR *exe_file_path);
 
@@ -58,8 +90,8 @@ EP3_EXTERNAL EP3_STATUS_T CFG_Executable_Load(CFG_EXE_T *cfg, const WCHAR *exe_f
 EP3_INTERNAL BOOL CFG_Directive(const char *line);
 EP3_INTERNAL void CFG_Skip_Line_Spaces(const char **p);
 
-EP3_INTERNAL UINT32 CFG_Read_Token(char *token, const char **p, const UINT32 max_len);
-EP3_INTERNAL UINT32 CFG_Read_Token_With_Spaces(char *token, const char **p, const UINT32 max_len);
+EP3_INTERNAL UINT32 CFG_Read_Token(char *token, const char **p, UINT32 max_len);
+EP3_INTERNAL UINT32 CFG_Read_Token_With_Spaces(char *token, const char **p, UINT32 max_len);
 EP3_INTERNAL UINT32 CFG_Read_Integer(const char **p);
 
 EP3_INTERNAL EP3_STATUS_T CFG_Parse_Libpath(CFG_GEN_T *cfg, const char *p);
@@ -67,6 +99,11 @@ EP3_INTERNAL EP3_STATUS_T CFG_Parse_Autorun(CFG_AUTO_RUN_T *run, const char *p);
 
 EP3_INTERNAL EP3_STATUS_T CFG_General_Parse(CFG_GEN_T *cfg, const char *buf);
 EP3_INTERNAL EP3_STATUS_T CFG_Executable_Parse(CFG_EXE_T *cfg, const char *buf);
+
+EP3_INTERNAL EP3_STATUS_T CFG_Make_Config_Path(WCHAR *cfg_path, const WCHAR *exe_file_path, const WCHAR *ext);
+
+EP3_INTERNAL void CFG_Parse_Option_Line(CFG_OPT_T *opts, SIZE_T count, const char *line);
+EP3_INTERNAL EP3_STATUS_T CFG_Format_Option_Line(char *buf, SIZE_T cap, SIZE_T *pos, const CFG_OPT_T *opt);
 
 #endif /* FTR_HOST_BUILD */
 

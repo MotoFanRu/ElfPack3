@@ -2,8 +2,10 @@
 
 #include <P2K_Logger.h>
 
+#include <P2K_EP3_Keyboard.h>
+
 EP3_EXTERNAL BOOL KBD_IsZeroDisableKeyPressed(void) {
-	L("[E3 KB W]: %s\n", "Not yet implemented");
+	L("[EP3 KBD W]: %s\n", "Not yet implemented!");
 
 	return FALSE;
 }

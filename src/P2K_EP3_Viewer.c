@@ -2,7 +2,6 @@
 #include <P2K_C_Lib_Portable.h>
 #include <P2K_UIS_Ustring_Portable.h>
 #include <P2K_Application.h>
-#include <P2K_UIS.h>
 
 #include <P2K_Logger.h>
 
@@ -87,9 +86,9 @@ EP3_EXTERNAL void Viewer_MainRegister(void) {
 		return;
 	}
 
-	L("[E3 AV I]: Register: %s\n", app_name_string);
-	D("[E3 AV D]:  ev=0x%08X\n", app_event_reg_table[0]);
-	D("[E3 AV D]:  start_fn=" PRI_ADDR "\n", (ADDR) &AppStart);
+	L("[EP3 VWR I]: Register: %s\n", app_name_string);
+	D("[EP3 VWR D]:  ev=0x%08X\n", app_event_reg_table[0]);
+	D("[EP3 VWR D]:  start_fn=" PRI_ADDR "\n", (ADDR) &AppStart);
 }
 
 EP3_INTERNAL SYN_RETURN_STATUS_T AppStart(
@@ -103,8 +102,8 @@ EP3_INTERNAL SYN_RETURN_STATUS_T AppStart(
 
 	if (AFW_InquireRoutingStackByRegId(reg_id) == SYN_SUCCESS) {
 		P();
-		L("[E3 AV E]: Already running: %s\n", app_name_string);
-		D("[E3 AV D]:  reg_id=0x%08X\n", reg_id);
+		L("[EP3 VWR E]: Already running: %s\n", app_name_string);
+		D("[EP3 VWR D]:  reg_id=0x%08X\n", (UINT32) reg_id);
 		return SYN_FAIL;
 	}
 
@@ -182,8 +181,8 @@ EP3_INTERNAL SYN_RETURN_STATUS_T AppStart(
 		appd->viewer_msg[0] = UNICODE_NULL;
 	}
 
-	L("[E3 AV I]: Start: %s\n", app_name_string);
-	D("[E3 AV D]:  reg_id=0x%08X\n", reg_id);
+	L("[EP3 VWR I]: Start: %s\n", app_name_string);
+	D("[EP3 VWR D]:  reg_id=0x%08X\n", reg_id);
 
 	return app_start_status;
 }
@@ -200,7 +199,7 @@ EP3_INTERNAL SYN_RETURN_STATUS_T AppExit(
 	exit_status |= APP_UtilUISDialogDelete(&(appd->apd.dialog_hdl));
 	exit_status |= APP_Exit(p_evg, p_apd, SYN_NULL);
 
-	L("[E3 AV I]: Exit: %s\n", app_name_string);
+	L("[EP3 VWR I]: Exit: %s\n", app_name_string);
 
 	return exit_status;
 }
@@ -233,7 +232,7 @@ EP3_INTERNAL SYN_RETURN_STATUS_T AppView(
 
 		view_status |= (appd->apd.dialog_hdl == UIS_NULL_HANDLE);
 
-		L("[E3 AV I]: View: %s\n", app_name_string);
+		L("[EP3 VWR I]: View: %s\n", app_name_string);
 	}
 
 	return view_status;
@@ -294,7 +293,8 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_Viewer(const char *title, const char *format
 	 *
 	 * Отправим сообщение в лог на всякий случай тоже.
 	 */
-	L("[E3 AV I]: %s - %s\n", buf, buf + VIEWER_TITLE_MAX_LENGTH);
+	L("[EP3 VWR I]: %s\n", buf);
+	L("[EP3 VWR I]: %s\n", buf + VIEWER_TITLE_MAX_LENGTH);
 
 	return STATUS_APV_OK;
 }
@@ -327,8 +327,8 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_Viewer_Unicode(const WCHAR *title, const WCH
 		return STATUS_APV_FAIL_SEND_EVENT;
 	}
 
-	LU("[E3 AV I]: %s\n", w_buf);
-	LU("[E3 AV I]: %s\n", w_buf + VIEWER_TITLE_MAX_LENGTH);
+	LU("[EP3 VWR I]: %s\n", w_buf);
+	LU("[EP3 VWR I]: %s\n", w_buf + VIEWER_TITLE_MAX_LENGTH);
 
 	return STATUS_APV_OK;
 }

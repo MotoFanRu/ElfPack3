@@ -18,8 +18,8 @@ EP3_INTERNAL EP3_STATUS_T BIN_LDR_Jump_To(LOAD_ARGS_T *args) {
 	 */
 	const ADDR jump_addr = (args->bit_addr) ? (args->load_addr | ((ADDR) 1)) : args->load_addr;
 
-	LU("[E3 BL I]: => Run: %s\n", args->fpath);
-	L("[E3 BL I]:  jump_addr=" PRI_ADDR "\n", (ADDR) jump_addr);
+	LU("[EP3 BIN I]: => Run: %s\n", args->fpath);
+	L("[EP3 BIN I]:  jump_addr=" PRI_ADDR "\n", (ADDR) jump_addr);
 
 #if !defined(FTR_HOST_BUILD)
 	// TODO: Check twice cast there.
@@ -41,6 +41,7 @@ EP3_INTERNAL EP3_STATUS_T BIN_LDR_Jump_To(LOAD_ARGS_T *args) {
 	const EP3_STATUS_T jump_ret = STATUS_BIN_OK;
 #endif /* !FTR_HOST_BUILD */
 
+	L("[EP3 BIN I]:  jump_ret=0x%08X\n", (UINT32) jump_ret);
 	return jump_ret;
 }
 
@@ -52,18 +53,17 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Jump(LOAD_ARGS_T *args) {
 		return STATUS_BIN_FAIL_ARGS_NULL;
 	}
 
-	const EP3_STATUS_T ret_load = FS_Load_Binary_File(args);
-	if (ret_load != STATUS_FS_OK) {
-		P();
-		L("[E3 BL I]:  ret_load=0x%08X\n", ret_load);
+	args->max_size = 0x1000000; /* 16 MiB */
+	EP3_STATUS_T ret_status = FS_Load_Binary_File(args);
+	if (ret_status != STATUS_FST_OK) {
+		L("[EP3 BIN E]: (FS_Load_Binary_File) ret=0x%08X\n", (UINT32) ret_status);
 		return STATUS_BIN_FAIL_LOAD_FILE;
 	}
 
 	/*
 	 * EXL, 15-Nov-2026:
 	 *
-	 * Прыгаем на адрес для исполнения загруженного кода и затем проверяем
-	 * код его возврата.
+	 * Прыгаем на адрес для исполнения загруженного кода, проверять код его возврата не нужно.
 	 *
 	 * Внимание, освобождение выделенной памяти при отсутствии
 	 * флага `load_addr_alloc` при котором будет аллоцирование памяти
@@ -78,8 +78,8 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Jump(LOAD_ARGS_T *args) {
 	 * приложения AFW.
 	 */
 
-	const EP3_STATUS_T ret_jump = BIN_LDR_Jump_To(args);
-	L("[E3 BL I]:  ret_jump=0x%08X\n", ret_jump);
+	ret_status = BIN_LDR_Jump_To(args);
+	UNUSED(ret_status);
 
 	return STATUS_BIN_OK;
 }
@@ -106,6 +106,8 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Load(LOAD_ARGS_T *args) {
 		args->load_mode = (cfg.addr_save) ? LOAD_MODE_CLONE : LOAD_MODE_NONE;
 	}
 
+	args->max_size = 0x1000000; /* 16 MiB */
+
 	/*
 	 * EXL, 15-Nov-2026:
 	 *
@@ -116,23 +118,20 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Load(LOAD_ARGS_T *args) {
 	 * в памяти для загрузки программы. К счастью, в новом форке компилятора
 	 * M-CORE GCC появилась возможность генерации позиционно-независимого кода.
 	 */
-	const EP3_STATUS_T ret_load = FS_Load_Binary_File(args);
-	if (ret_load != STATUS_FS_OK) {
-		P();
-		L("[E3 BL I]:  ret_load=0x%08X\n", ret_load);
+	EP3_STATUS_T ret_status = FS_Load_Binary_File(args);
+	if (ret_status != STATUS_FST_OK) {
+		L("[EP3 BIN E]: (FS_Load_Binary_File) ret=0x%08X\n", (UINT32) ret_status);
 		return STATUS_BIN_FAIL_LOAD_FILE;
 	}
 
 	if (args->register_it) {
-		D("[E3 BL D]: %s\n", "Not yet implemented!");
-		// D("[E3 BL D]: %s\n", "Will register binary!");
+		L("[EP3 BIN W]: %s\n", "Not yet implemented!");
+		// D("[EP3 BIN D]: %s\n", "Will register binary!");
 		// TODO: Not yet implemented.
 	}
 
-	const EP3_STATUS_T ret_jump = BIN_LDR_Jump_To(args);
-	L("[E3 BL I]:  ret_jump=0x%08X\n", ret_jump);
-
-	if (ret_jump == STATUS_BIN_FREE_MEMORY) {
+	ret_status = BIN_LDR_Jump_To(args);
+	if (ret_status == STATUS_BIN_FREE_MEMORY) {
 		EP3_API_BIN_Free(args);
 	}
 
@@ -148,19 +147,19 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Free(LOAD_ARGS_T *args) {
 	}
 
 	if (args->register_it) {
-		D("[E3 BL D]: %s\n", "Not yet implemented!");
-		// D("[E3 BL D]: %s\n", "Will unregister binary!");
+		L("[EP3 BIN W]: %s\n", "Not yet implemented!");
+		// D("[EP3 BIN D]: %s\n", "Will unregister binary!");
 		// TODO: Not yet implemented.
 	}
 	if (args->load_mode == LOAD_MODE_ALLOC) {
-		D("[E3 BL D]: %s\n", "Freed memory!");
-		D("[E3 BL D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
+		D("[EP3 BIN D]: %s\n", "Freed memory!");
+		D("[EP3 BIN D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
 		MEM_Free((void *) args->load_addr);
 	}
 	if (args->load_mode == LOAD_MODE_CLONE) {
-		D("[E3 BL D]: %s\n", "Restore memory!");
-		D("[E3 BL D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
-		D("[E3 BL D]:  save_addr=" PRI_ADDR "\n", (ADDR) args->save_addr);
+		D("[EP3 BIN D]: %s\n", "Restore memory!");
+		D("[EP3 BIN D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
+		D("[EP3 BIN D]:  save_addr=" PRI_ADDR "\n", (ADDR) args->save_addr);
 		MEM_Restore((void *) args->load_addr, (void *) args->save_addr, args->load_size);
 	}
 

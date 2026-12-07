@@ -25,11 +25,11 @@ EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void) {
 	 *     V() (VIEW)  - Вывод сообщения на экран телефона.
 	 */
 	P();
-	L("[E3 BE I]: %s\n", "Hello Moto");
-	L("[E3 BE I]: %s %s\n", "Phone:", EP3_API_Get_Phone());
-	L("[E3 BE I]: %s %s\n", "Firmware:", EP3_API_Get_Firmware());
-	L("[E3 BE I]: %s %s\n", "Version:", EP3_API_Get_Version());
-	D("[E3 BE D]: %s\n", "Debug!");
+	L("[EP3 BNE I]: %s\n", "Hello Moto");
+	L("[EP3 BNE I]: %s %s\n", "Phone:", EP3_API_Get_Phone());
+	L("[EP3 BNE I]: %s %s\n", "Firmware:", EP3_API_Get_Firmware());
+	L("[EP3 BNE I]: %s %s\n", "Version:", EP3_API_Get_Version());
+	D("[EP3 BNE D]: %s\n", "Debug!");
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -57,7 +57,7 @@ EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void) {
 	 * Если кнопки нажата, то ничего не запускаем и выводим сообщение.
 	 */
 	if (KBD_IsZeroDisableKeyPressed()) {
-		V("[E3 BE V]:", "The '0' key was pressed during startup, '%s' is disabled.", EP3_ELF_LDR_NAME);
+		V("[EP3 BNE V]:", "The '0' key was pressed during startup, '%s' is disabled.", EP3_ELF_LDR_NAME);
 		return;
 	}
 
@@ -68,58 +68,10 @@ EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void) {
 	 * просто выводим ошибку в лог вместо дисплея телефона и ничего не делаем.
 	 */
 	WCHAR file_path[FS_COMPONENT_PATH_MAX];
-	if (FS_Find_Component(EP3_ELF_LDR_NAME, file_path) != STATUS_FS_OK) {
-		L("[E3 BE E]: Not found: %s", EP3_ELF_LDR_NAME);
+	if (FS_Find_Component(file_path, EP3_ELF_LDR_NAME) != STATUS_FST_OK) {
+		L("[EP3 BNE E]: Not found: %s", EP3_ELF_LDR_NAME);
 		return;
 	}
-
-	// TODO: Can I delete this?
-#if 0
-	/*
-	 * EXL, 15-Nov-2026:
-	 *
-	 * Регистрируем в SUAPI главную функцию бинарного загрузчика как API.
-	 * Это позволит использовать её глобально без внесения в библиотеки.
-	 */
-	SU_RET_STATUS status;
-	const UINTPTR func_addr = (UINTPTR) &EP3_API_BIN_Load;
-	suRegisterName(BINLOADER_FUNC_NAME, (UINT32) func_addr, &status);
-	if (status != SU_OK) {
-		D("[EP3 AGT E]: %s\n", "Cannot register " BINLOADER_FUNC_NAME);
-		D("[EP3 AGT E]: %s\n", "suRegisterName()");
-		D("[EP3 AGT E]:  status=%d\n", status);
-		D("[EP3 AGT E]:  func_addr=0x%08X\n", (UINTPTR) func_addr);
-		return;
-	}
-	D("[EP3 AGT D]: %s\n", "Registered " BINLOADER_FUNC_NAME);
-	D("[EP3 AGT D]: %s\n", "suRegisterName()");
-	D("[EP3 AGT D]:  status=%d\n", status);
-	D("[EP3 AGT D]:  func_addr=0x%08X\n", (UINTPTR) func_addr);
-
-	/*
-	 * EXL, 15-Nov-2026:
-	 *
-	 * Получаем зарегистрированный адрес функции бинарного загрузчика из SUAPI.
-	 * Просто для проверки, что система регистрации функций в SUAPI работает.
-	 */
-	const EP3_API_BIN_LOAD_T bin_load_func = (EP3_API_BIN_LOAD_T) suFindName(
-		BINLOADER_FUNC_NAME, SU_NOWAIT, &status
-	);
-	if (status != SU_OK) {
-		D("[EP3 AGT E]: %s\n", "Cannot find " BINLOADER_FUNC_NAME);
-		D("[EP3 AGT E]: %s\n", "suFindName()");
-		D("[EP3 AGT E]:  status=%d\n", status);
-		return;
-	}
-	if (bin_load_func == NULL) {
-		D("[EP3 AGT E]: func_hdl=%s\n", "NULL");
-		return;
-	}
-	D("[EP3 AGT D]: %s\n", "Found " BINLOADER_FUNC_NAME);
-	D("[EP3 AGT D]: %s\n", "suFindName()");
-	D("[EP3 AGT D]:  status=%d\n", status);
-	D("[EP3 AGT D]:  bin_load_func=0x%08X\n", (UINTPTR) bin_load_func);
-#endif
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -145,6 +97,6 @@ EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void) {
 	args.bit_addr = TRUE;
 #endif /* FTR_THUMB_MODE */
 
-	const EP3_STATUS_T ret_bin_jump = EP3_API_BIN_Jump(&args);
-	D("[E3 BE D]: ret_bin_jump=0x%08X\n", ret_bin_jump);
+	const EP3_STATUS_T ret_status = EP3_API_BIN_Jump(&args);
+	L("[EP3 BNE I]: (EP3_API_BIN_Jump) ret=0x%08X\n", (UINT32) ret_status);
 }

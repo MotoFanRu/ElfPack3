@@ -1,7 +1,9 @@
-#ifndef P2K_EP3_TEXT_PORTABLE_H
-#define P2K_EP3_TEXT_PORTABLE_H
+#ifndef P2K_EP3_PARSER_PORTABLE_H
+#define P2K_EP3_PARSER_PORTABLE_H
 
 #include "P2K_SDK_Base.h"
+
+#include "P2K_EP3_Base.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -56,4 +58,4 @@ EP3_INLINE void PORTABLE_Line_Next(const char **text) {
 }
 #endif /* __cplusplus */
 
-#endif /* P2K_EP3_TEXT_PORTABLE_H */
+#endif /* P2K_EP3_PARSER_PORTABLE_H */

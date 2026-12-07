@@ -18,6 +18,7 @@
 	#define EP3_INLINE                 static inline
 	#define EP3_INTERNAL               extern
 	#define EP3_EXTERNAL               extern
+	#define EP3_FIRMWARE               extern
 	#define EP3_PUBLIC_API             extern
 	#define EP3_ENTRY_POINT            extern
 #endif /* FTR_HOST_BUILD */

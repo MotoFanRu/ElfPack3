@@ -1,0 +1,10 @@
+# This is simple .cft configuration file.
+
+# String value.
+str_opt motorola
+
+# DEC value.
+int_opt 99999999
+
+# HEX value.
+hex_opt 0xDEADBEEF

@@ -9,6 +9,7 @@
 #include "P2K_DL_Clock.h"
 #include "P2K_DL_Call.h"
 #include "P2K_DL_File_System.h"
+#include "P2K_DRM.h"
 #include "P2K_UIS_Ustring.h"
 
 #ifdef __cplusplus

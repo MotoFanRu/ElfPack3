@@ -1,6 +1,6 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_UIS_Ustring_Portable.h>
 #include <P2K_DL_File_System.h>
+#include <P2K_UIS_Ustring_Portable.h>
 
 #include <P2K_Logger.h>
 
@@ -8,30 +8,53 @@
 #include <P2K_EP3_Memory.h>
 #include <P2K_EP3_File_System.h>
 
+EP3_INTERNAL BOOL FS_Check_Path_Length(const WCHAR *path) {
+	P();
+
+	if (IS_EMPTY_STR(path)) {
+		P();
+		return FALSE;
+	}
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Проверим корректность длины пути. Лучше не использовать
+	 * полную длину и чуть её ограничить, поскольку некоторые
+	 * функции могут добавлять к пути как минимум пять
+	 * символов по типу .cfg\0
+	 */
+	const INT32 length = PORTABLE_u_strlen(path);
+	if (length >= (DL_FS_MAX_PATH_NAME_LENGTH - 5)) {
+		P();
+		return FALSE;
+	}
+
+	return TRUE;
+}
+
 EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
 	DL_FS_HANDLE_T *file_handle,
 	DL_FS_SIZE_T *file_size,
+	const DL_FS_SIZE_T max_size,
 	const DL_FS_OPEN_MODE_T open_mode,
-	const BOOL check_exist_and_size,
 	const WCHAR *file_path
 ) {
-	P();
-
 	if (IS_NULL(file_handle)) {
 		P();
-		return STATUS_FS_FAIL_ARGS_NULL;
+		return STATUS_FST_FAIL_ARGS_NULL;
 	}
 	*file_handle = DL_FS_HANDLE_INVALID;
 
 	if (IS_NULL(file_size)) {
 		P();
-		return STATUS_FS_FAIL_ARGS_NULL;
+		return STATUS_FST_FAIL_ARGS_NULL;
 	}
-	*file_size = (DL_FS_SIZE_T) 0UL;
+	*file_size = 0UL;
 
-	if (IS_EMPTY_STR(file_path)) {
+	if (!FS_Check_Path_Length(file_path)) {
 		P();
-		return STATUS_FS_FAIL_ARGS_EMPTY;
+		return STATUS_FST_FAIL_FILE_PATH_LENGTH;
 	}
 
 	/*
@@ -41,45 +64,40 @@ EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
 	 * прошивки `DL_FsSGetFileSize()` вместо `DL_FsGetFileSize()` которая
 	 * требует сначала открыть файл. Это позволит немного упростить код.
 	 */
-	const DL_FS_SIZE_T local_file_size = DL_FsSGetFileSize(file_path, DL_FS_OWNER_RESERVED);
-	if (check_exist_and_size) {
-		if (IS_ZERO(local_file_size)) {
-			D("[E3 FS E]: %s\n", "Not exist.");
-			DU("[E3 FS E]:  file_path=%s\n", file_path);
-			return STATUS_FS_FAIL_FILE_NOT_FOUND;
+	const DL_FS_SIZE_T fs_size = DL_FsSGetFileSize(file_path, DL_FS_OWNER_RESERVED);
+	if (max_size > 0) {
+		if (fs_size < FS_FILE_SIZE_TOO_SMALL) {
+			D("[EP3 FST E]: %s\n", "Too small.");
+			D("[EP3 FST E]:  file_size=%d\n", fs_size);
+			DU("[EP3 FST E]:  file_path=%s\n", file_path);
+			return STATUS_FST_FAIL_FILE_TOO_SMALL_OR_NOT_EXIST;
 		}
-		if (local_file_size < FS_FILE_SIZE_TOO_SMALL) {
-			D("[E3 FS E]: %s\n", "Too small.");
-			DU("[E3 FS E]:  file_path=%s\n", file_path);
-			D("[E3 FS E]:  file_size=%d\n", local_file_size);
-			return STATUS_FS_FAIL_FILE_TOO_SMALL;
-		}
-		if (local_file_size > FS_FILE_SIZE_TOO_LARGE) {
-			D("[E3 FS E]: %s\n", "Too large.");
-			DU("[E3 FS E]:  file_path=%s\n", file_path);
-			D("[E3 FS E]:  file_size=%d\n", local_file_size);
-			return STATUS_FS_FAIL_FILE_TOO_LARGE;
+		if ((fs_size > max_size) || (fs_size > FS_FILE_SIZE_TOO_LARGE)) {
+			D("[EP3 FST E]: %s\n", "Too large.");
+			D("[EP3 FST E]:  file_size=%d\n", fs_size);
+			DU("[EP3 FST E]:  file_path=%s\n", file_path);
+			return STATUS_FST_FAIL_FILE_TOO_LARGE;
 		}
 	}
-	*file_size = local_file_size;
+	*file_size = fs_size;
 
 	/*
 	 * EXL, 15-Nov-2026:
 	 *
 	 * Пробуем открыть файлик для последующего чтения.
 	 */
-	const DL_FS_HANDLE_T local_file_handle = DL_FsOpenFile(file_path, open_mode, DL_FS_OWNER_RESERVED);
-	if (local_file_handle == DL_FS_HANDLE_INVALID) {
+	const DL_FS_HANDLE_T fs_handle = DL_FsOpenFile(file_path, open_mode, DL_FS_OWNER_RESERVED);
+	if (fs_handle == DL_FS_HANDLE_INVALID) {
 		*file_size = (DL_FS_SIZE_T) 0UL;
-		D("[E3 FS E]: %s\n", "Cannot open.");
-		DU("[E3 FS E]:  file_path=%s\n", file_path);
-		D("[E3 FS E]:  file_handle=0x%04X\n", local_file_handle);
-		return STATUS_FS_FAIL_FILE_CANT_OPEN;
+		D("[EP3 FST E]: %s\n", "Cannot open.");
+		D("[EP3 FST E]:  file_handle=0x%04X\n", fs_handle);
+		DU("[EP3 FST E]:  file_path=%s\n", file_path);
+		return STATUS_FST_FAIL_FILE_CANT_OPEN;
 	}
 
-	*file_handle = local_file_handle;
+	*file_handle = fs_handle;
 
-	return STATUS_FS_OK;
+	return STATUS_FST_OK;
 }
 
 EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
@@ -87,7 +105,11 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 
 	if (IS_NULL(args)) {
 		P();
-		return STATUS_FS_FAIL_ARGS_NULL;
+		return STATUS_FST_FAIL_ARGS_NULL;
+	}
+	if (IS_EMPTY_STR(args->fpath)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_EMPTY;
 	}
 
 	args->save_addr = NULL_ADDR;
@@ -99,7 +121,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 		(args->load_mode != LOAD_MODE_CLONE)
 	) {
 		P();
-		return STATUS_FS_FAIL_ARGS_WRONG;
+		return STATUS_FST_FAIL_ARGS_WRONG;
 	}
 
 	/*
@@ -108,6 +130,8 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 	 * Если аллокация не нужна, проверим корректность фиксированного адреса для загрузки.
 	 */
 	if (args->load_mode != LOAD_MODE_ALLOC) {
+		P();
+
 		/*
 		 * EXL, 15-Nov-2026:
 		 *
@@ -115,7 +139,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 		 */
 		if (IS_NULL_ADDR(args->load_addr)) {
 			P();
-			return STATUS_FS_FAIL_ARGS_WRONG;
+			return STATUS_FST_FAIL_ARGS_WRONG;
 		}
 
 		/*
@@ -125,7 +149,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 		 */
 		if (IS_NOT_ZERO(args->load_addr & (ADDR) 3)) {
 			P();
-			return STATUS_FS_FAIL_ADDR_UNALIGNED;
+			return STATUS_FST_FAIL_ADDR_UNALIGNED;
 		}
 	}
 
@@ -135,19 +159,32 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 	 * Откроем файл на чтение и проверим его существование и минимальный адекватный размер.
 	 */
 	DL_FS_HANDLE_T file_handle;
-	const EP3_STATUS_T ret_open =
-		FS_Check_Open_File(&file_handle, &args->load_size, DL_FS_READ_MODE, TRUE, args->fpath);
-	if (ret_open != STATUS_FS_OK) {
-		return ret_open;
+	const EP3_STATUS_T ret_status =
+		FS_Check_Open_File(&file_handle, &args->load_size, args->max_size, DL_FS_READ_MODE, args->fpath);
+	if (ret_status != STATUS_FST_OK) {
+		P();
+		return ret_status;
+	}
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Если файл существует и нулевого размера, это ошибка.
+	 */
+	if (IS_ZERO(args->load_size)) {
+		P();
+		DL_FsCloseFile(file_handle);
+		return STATUS_FST_FAIL_FILE_TOO_SMALL_OR_NOT_EXIST;
 	}
 
 	if (args->load_mode == LOAD_MODE_ALLOC) {
+		P();
+
 		args->load_addr = (ADDR) MEM_Alloc(args->load_size);
 		if (IS_NULL_ADDR(args->load_addr)) {
-			P();
-			D("[E3 FS E]: Failed to allocate %d bytes!\n", args->load_size);
+			D("[EP3 FST E]: Cant allocate: %d\n", args->load_size);
 			DL_FsCloseFile(file_handle);
-			return STATUS_FS_FAIL_FILE_CANT_ALLOCATE;
+			return STATUS_FST_FAIL_FILE_CANT_ALLOCATE;
 		}
 
 		/*
@@ -164,16 +201,14 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 		 *  всё-таки следует выполнить. Ошибка лучше исключения процессора.
 		 */
 		if (IS_NOT_ZERO(args->load_addr & (ADDR) 3)) {
-			P();
-			D("[E3 FS E]: %s\n", "Address unaligned!");
-			D("[E3 FS E]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
+			D("[EP3 FST E]: Address misaligned: " PRI_ADDR "\n", (ADDR) args->load_addr);
 			MEM_Free((void *) args->load_addr);
 			args->load_addr = NULL_ADDR;
 			DL_FsCloseFile(file_handle);
-			return STATUS_FS_FAIL_ADDR_UNALIGNED;
+			return STATUS_FST_FAIL_ADDR_UNALIGNED;
 		}
 
-		D("[E3 FS D]: allocated: %d\n", args->load_size);
+		D("[EP3 FST D]: Allocated: %d\n", args->load_size);
 	}
 
 	/*
@@ -182,15 +217,17 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 	 * Скопируем и сохраним оригинальный блок памяти по адресу, если это нужно.
 	 */
 	if (args->load_mode == LOAD_MODE_CLONE) {
+		P();
+
 		const ADDR cloned = (ADDR) MEM_Clone((void *) args->load_addr, args->load_size);
 		if (IS_NULL_ADDR(cloned)) {
 			P();
 			DL_FsCloseFile(file_handle);
-			return STATUS_FS_FAIL_FILE_CANT_CLONE_MEMORY;
+			return STATUS_FST_FAIL_FILE_CANT_CLONE_MEMORY;
 		}
 		args->save_addr = cloned;
 
-		D("[E3 FS D]: cloned: %d\n", args->load_size);
+		D("[EP3 FST D]: Cloned: %d\n", args->load_size);
 	}
 
 	/*
@@ -199,15 +236,15 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 	 * Прочитаем файл и загрузим его внутрь выделенной памяти.
 	 */
 	DL_FS_COUNT_T elements_read;
-	const DL_FS_RESULT_T ret_read =
+	const DL_FS_RESULT_T fs_result =
 		DL_FsReadFile((void *) args->load_addr, args->load_size, 1, file_handle, &elements_read);
-	if (ret_read != DL_FS_RESULT_SUCCESS) {
-		D("[E3 FS E]: %s\n", "Failed to read file into memory!");
+	if (fs_result != DL_FS_RESULT_SUCCESS) {
+		D("[EP3 FST E]: %s\n", "Failed to read file!");
 	}
 	if (elements_read != 1) {
-		D("[E3 FS E]: %s\n", "Wrong elements count!");
+		D("[EP3 FST E]: %s\n", "Wrong elements count!");
 	}
-	if (ret_read != DL_FS_RESULT_SUCCESS || elements_read != 1) {
+	if ((fs_result != DL_FS_RESULT_SUCCESS) || (elements_read != 1)) {
 		P();
 		if (args->load_mode == LOAD_MODE_CLONE) {
 			MEM_Restore((void *) args->load_addr, (void *) args->save_addr, args->load_size);
@@ -218,17 +255,17 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 			args->load_addr = NULL_ADDR;
 		}
 		DL_FsCloseFile(file_handle);
-		return STATUS_FS_FAIL_FILE_CANT_READ;
+		return STATUS_FST_FAIL_FILE_CANT_READ;
 	}
 
-	D("[E3 FS D]: %s\n", "Loaded!");
-	DU("[E3 FS D]:  fpath=%s\n", args->fpath);
-	D("[E3 FS D]:  load_size=%d\n", args->load_size);
-	D("[E3 FS D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
-	D("[E3 FS D]:  save_addr=" PRI_ADDR "\n", (ADDR) args->save_addr);
+	D("[EP3 FST D]: %s\n", "Loaded!");
+	DU("[EP3 FST D]:  fpath=%s\n", args->fpath);
+	D("[EP3 FST D]:  load_size=%d\n", args->load_size);
+	D("[EP3 FST D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
+	D("[EP3 FST D]:  save_addr=" PRI_ADDR "\n", (ADDR) args->save_addr);
 	DL_FsCloseFile(file_handle);
 
-	return STATUS_FS_OK;
+	return STATUS_FST_OK;
 }
 
 EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
@@ -236,11 +273,14 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
 
 	if (IS_NULL(args)) {
 		P();
-		return STATUS_FS_FAIL_ARGS_NULL;
+		return STATUS_FST_FAIL_ARGS_NULL;
+	}
+	if (IS_EMPTY_STR(args->fpath)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_EMPTY;
 	}
 
 	args->save_addr = NULL_ADDR;
-	args->load_size = 0UL;
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -249,7 +289,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
 	 */
 	if (args->load_mode != LOAD_MODE_ALLOC) {
 		P();
-		return STATUS_FS_FAIL_ARGS_WRONG;
+		return STATUS_FST_FAIL_ARGS_WRONG;
 	}
 
 	/*
@@ -258,10 +298,22 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
 	 * Откроем файл на чтение и проверим его существование и минимальный адекватный размер.
 	 */
 	DL_FS_HANDLE_T file_handle;
-	const EP3_STATUS_T ret_open =
-		FS_Check_Open_File(&file_handle, &args->load_size, DL_FS_READ_MODE, TRUE, args->fpath);
-	if (ret_open != STATUS_FS_OK) {
-		return ret_open;
+	const EP3_STATUS_T ret_status =
+		FS_Check_Open_File(&file_handle, &args->load_size, args->max_size, DL_FS_READ_MODE, args->fpath);
+	if (ret_status != STATUS_FST_OK) {
+		P();
+		return ret_status;
+	}
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Если файл существует и нулевого размера, это ошибка.
+	 */
+	if (IS_ZERO(args->load_size)) {
+		P();
+		DL_FsCloseFile(file_handle);
+		return STATUS_FST_FAIL_FILE_TOO_SMALL_OR_NOT_EXIST;
 	}
 
 	/*
@@ -272,12 +324,11 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
 	 */
 	args->load_addr = (ADDR) MEM_Alloc(args->load_size + 4);
 	if (IS_NULL_ADDR(args->load_addr)) {
-		P();
-		D("[E3 FS E]: Failed to allocate %d bytes!\n", args->load_size + 4);
+		D("[EP3 FST E]: Cant allocate: %d\n", args->load_size + 4);
 		DL_FsCloseFile(file_handle);
-		return STATUS_FS_FAIL_FILE_CANT_ALLOCATE;
+		return STATUS_FST_FAIL_FILE_CANT_ALLOCATE;
 	}
-	D("[E3 FS D]: allocated: %d\n", args->load_size + 4);
+	D("[EP3 FST D]: Allocated: %d\n", args->load_size + 4);
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -288,17 +339,17 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
 	const DL_FS_RESULT_T ret_read =
 		DL_FsReadFile((void *) args->load_addr, args->load_size, 1, file_handle, &elements_read);
 	if (ret_read != DL_FS_RESULT_SUCCESS) {
-		D("[E3 FS E]: %s\n", "Failed to read file into memory!");
+		D("[EP3 FST E]: %s\n", "Failed to read file!");
 	}
 	if (elements_read != 1) {
-		D("[E3 FS E]: %s\n", "Wrong elements count!");
+		D("[EP3 FST E]: %s\n", "Wrong elements count!");
 	}
-	if (ret_read != DL_FS_RESULT_SUCCESS || elements_read != 1) {
+	if ((ret_read != DL_FS_RESULT_SUCCESS) || (elements_read != 1)) {
 		P();
 		MEM_Free((void *) args->load_addr);
 		args->load_addr = NULL_ADDR;
 		DL_FsCloseFile(file_handle);
-		return STATUS_FS_FAIL_FILE_CANT_READ;
+		return STATUS_FST_FAIL_FILE_CANT_READ;
 	}
 
 	/*
@@ -315,36 +366,102 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
 	buf[args->load_size + 2] = ASCII_NULL;
 	buf[args->load_size + 3] = ASCII_NULL;
 	if (buf[args->load_size - 1] != '\n') {
-		D("[E3 FS W]: %s\n", "No CR|LF at end of file.");
+		D("[EP3 FST W]: %s\n", "No CR|LF at end of file.");
 		buf[args->load_size + 0] = '\n';
 		args->load_size = args->load_size + 1;
 	}
 
-	D("[E3 FS D]: %s\n", "Loaded!");
-	DU("[E3 FS D]:  fpath=%s\n", args->fpath);
-	D("[E3 FS D]:  load_size=%d\n", args->load_size);
-	D("[E3 FS D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
+	D("[EP3 FST D]: %s\n", "Loaded!");
+	DU("[EP3 FST D]:  fpath=%s\n", args->fpath);
+	D("[EP3 FST D]:  load_size=%d\n", args->load_size);
+	D("[EP3 FST D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
 	DL_FsCloseFile(file_handle);
 
-	return STATUS_FS_OK;
+	return STATUS_FST_OK;
 }
 
-EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(const char *file_name, WCHAR *out_path) {
+EP3_EXTERNAL EP3_STATUS_T FS_Save_File(const WCHAR *file_path, const void *data, const SIZE_T size) {
 	P();
 
-	if (IS_NULL(out_path)) {
+	if (IS_EMPTY_STR(file_path)) {
 		P();
-		return STATUS_FS_FAIL_ARGS_NULL;
+		return STATUS_FST_FAIL_ARGS_EMPTY;
 	}
+	if (IS_NULL(data)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_NULL;
+	}
+	if (IS_ZERO(size)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_WRONG;
+	}
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Откроем файл на запись.
+	 */
+	DL_FS_HANDLE_T file_handle;
+	DL_FS_SIZE_T file_size;
+	const EP3_STATUS_T ret_status =
+		FS_Check_Open_File(&file_handle, &file_size, 0UL, DL_FS_WRITE_MODE, file_path);
+	if (ret_status != STATUS_FST_OK) {
+		P();
+		return ret_status;
+	}
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Неважно какого размера будет файл, он всё равно перезапишется.
+	 */
+	UNUSED(file_size);
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Запишем в файл данные.
+	 */
+	DL_FS_COUNT_T elements_written;
+	const DL_FS_RESULT_T fs_result =
+		DL_FsWriteFile((void *) data, (DL_FS_SIZE_T) size, 1, file_handle, &elements_written);
+	if (fs_result != DL_FS_RESULT_SUCCESS) {
+		D("[EP3 FST E]: %s\n", "Failed to write file!");
+	}
+	if (elements_written != 1) {
+		D("[EP3 FST E]: %s\n", "Wrong elements count!");
+	}
+	if ((fs_result != DL_FS_RESULT_SUCCESS) || (elements_written != 1)) {
+		P();
+		DL_FsCloseFile(file_handle);
+		return STATUS_FST_FAIL_FILE_CANT_WRITE;
+	}
+
+	D("[EP3 FST D]: %s\n", "Saved!");
+	DU("[EP3 FST D]:  file_path=%s\n", file_path);
+	D("[EP3 FST D]:  size=%d\n", size);
+	D("[EP3 FST D]:  data=" PRI_ADDR "\n", (ADDR) data);
+	DL_FsCloseFile(file_handle);
+
+	return STATUS_FST_OK;
+}
+
+EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(WCHAR *out_path, const char *file_name) {
+	P();
+
 	if (IS_EMPTY_STR(file_name)) {
 		P();
-		return STATUS_FS_FAIL_ARGS_EMPTY;
+		return STATUS_FST_FAIL_ARGS_EMPTY;
 	}
+	if (IS_NULL(out_path)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_NULL;
+	}
+	out_path[0] = UNICODE_NULL;
 
 	int res;
 
 	char out_path_str[FS_COMPONENT_PATH_MAX];
-	out_path[0] = UNICODE_NULL;
 	out_path_str[0] = ASCII_NULL;
 
 #if defined(FTR_DISKS_A)   || \
@@ -388,11 +505,11 @@ EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(const char *file_name, WCHAR *out_pa
 			 */
 			res = snprintf(out_path_str, FS_COMPONENT_PATH_MAX, "/%s/%s", disks[i], file_name);
 			if ((res >= 0) && (res < FS_COMPONENT_PATH_MAX)) {
-				D("[E3 FS D]: [1]: Trying: %s\n", out_path_str);
+				D("[EP3 FST D]: [1]: Trying: %s\n", out_path_str);
 				PORTABLE_u_atou(out_path_str, out_path);
-				if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > 0) {
-					D("[E3 FS D]: [1]:  Found: %s\n", out_path_str);
-					return STATUS_FS_OK;
+				if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > FS_FILE_SIZE_TOO_SMALL) {
+					D("[EP3 FST D]: [1]:  Found: %s\n", out_path_str);
+					return STATUS_FST_OK;
 				}
 			}
 
@@ -403,11 +520,11 @@ EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(const char *file_name, WCHAR *out_pa
 			 */
 			res = snprintf(out_path_str, FS_COMPONENT_PATH_MAX, "/%s/elf/%s", disks[i], file_name);
 			if ((res >= 0) && (res < FS_COMPONENT_PATH_MAX)) {
-				D("[E3 FS D]: [2]: Trying: %s\n", out_path_str);
+				D("[EP3 FST D]: [2]: Trying: %s\n", out_path_str);
 				PORTABLE_u_atou(out_path_str, out_path);
-				if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > 0) {
-					D("[E3 FS D]: [2]:  Found: %s\n", out_path_str);
-					return STATUS_FS_OK;
+				if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > FS_FILE_SIZE_TOO_SMALL) {
+					D("[EP3 FST D]: [2]:  Found: %s\n", out_path_str);
+					return STATUS_FST_OK;
 				}
 			}
 		}
@@ -420,11 +537,11 @@ EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(const char *file_name, WCHAR *out_pa
 	 */
 	res = snprintf(out_path_str, FS_COMPONENT_PATH_MAX, "%s", file_name);
 	if ((res >= 0) && (res < FS_COMPONENT_PATH_MAX)) {
-		D("[E3 FS D]: [3]: Trying: %s\n", out_path_str);
+		D("[EP3 FST D]: [3]: Trying: %s\n", out_path_str);
 		PORTABLE_u_atou(out_path_str, out_path);
-		if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > 0) {
-			D("[E3 FS D]: [3]:  Found: %s\n", out_path_str);
-			return STATUS_FS_OK;
+		if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > FS_FILE_SIZE_TOO_SMALL) {
+			D("[EP3 FST D]: [3]:  Found: %s\n", out_path_str);
+			return STATUS_FST_OK;
 		}
 	}
 
@@ -434,6 +551,6 @@ EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(const char *file_name, WCHAR *out_pa
 	 * Шаг 4: Файл не найден. Очистка аргументов на выходе.
 	 */
 	out_path[0] = UNICODE_NULL;
-	D("[E3 FS D]: [4]: Not found: %s\n", file_name);
-	return STATUS_FS_FAIL_FILE_NOT_FOUND;
+	D("[EP3 FST D]: [4]: Not found: %s\n", file_name);
+	return STATUS_FST_FAIL_FILE_TOO_SMALL_OR_NOT_EXIST;
 }
