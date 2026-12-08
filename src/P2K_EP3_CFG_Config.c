@@ -546,12 +546,12 @@ EP3_INTERNAL EP3_STATUS_T CFG_Format_Option_Line(char *buf, const SIZE_T cap, SI
 		if (opt->size != sizeof(UINT32)) {
 			return STATUS_CFG_FAIL_SIZE;
 		}
-		written = snprintf(buf + *pos, rem, "%s %lu\n", opt->name, *((const UINT32 *) opt->value));
+		written = snprintf(buf + *pos, rem, "%s %u\n", opt->name, *((const UINT32 *) opt->value));
 	} else if (opt->type == CFG_VAL_HEX) {
 		if (opt->size != sizeof(UINT32)) {
 			return STATUS_CFG_FAIL_SIZE;
 		}
-		written = snprintf(buf + *pos, rem, "%s 0x%08lX\n", opt->name, *((const UINT32 *) opt->value));
+		written = snprintf(buf + *pos, rem, "%s 0x%08X\n", opt->name, *((const UINT32 *) opt->value));
 	} else if (opt->type == CFG_VAL_STR) {
 		char str_copy[CFG_TOKEN_STR_MAX_LENGTH] = { ASCII_NULL };
 		UINT32 copy_len = (UINT32) opt->size;

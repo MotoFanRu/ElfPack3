@@ -12,7 +12,7 @@ extern "C" {
  */
 #if (0)
 	#define FTR_DONT_DEFINE_SDK_P2K_TYPES                  (0)
-	#define FTR_DONT_DEFINE_SDK_CLIKE_TYPES                (0)
+	#define FTR_DONT_DEFINE_SDK_C_STD_TYPES                (0)
 	#define FTR_DONT_DEFINE_SDK_RUST_TYPES                 (0)
 	#define FTR_DONT_DEFINE_ADDR                           (0)
 	#define FTR_DONT_DEFINE_SDK_NULL                       (0)

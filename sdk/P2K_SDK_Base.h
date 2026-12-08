@@ -10,20 +10,20 @@ extern "C" {
 
 /* P2K Types: Motorola-style uppercase, fixed-width style. */
 #if !defined(FTR_DONT_DEFINE_SDK_P2K_TYPES)
-	typedef signed char                INT8;
-	typedef unsigned char              UINT8;
-	typedef signed short               INT16;
-	typedef unsigned short             UINT16;
-	typedef signed long                INT32;
-	typedef unsigned long              UINT32;
-	typedef signed long long           INT64;
-	typedef unsigned long long         UINT64;
+	typedef __INT8_TYPE__              INT8;
+	typedef __UINT8_TYPE__             UINT8;
+	typedef __INT16_TYPE__             INT16;
+	typedef __UINT16_TYPE__            UINT16;
+	typedef __INT32_TYPE__             INT32;
+	typedef __UINT32_TYPE__            UINT32;
+	typedef __INT64_TYPE__             INT64;
+	typedef __UINT64_TYPE__            UINT64;
 
-	typedef unsigned long              SIZE_T;
-	typedef signed long                SSIZE_T;
-	typedef unsigned long              UINTPTR;
-	typedef signed long                INTPTR;
-	typedef signed long                PTRDIFF;
+	typedef __SIZE_TYPE__              SIZE_T;
+	typedef __PTRDIFF_TYPE__           SSIZE_T;
+	typedef __UINTPTR_TYPE__           UINTPTR;
+	typedef __INTPTR_TYPE__            INTPTR;
+	typedef __PTRDIFF_TYPE__           PTRDIFF;
 
 	typedef float                      FLOAT32;  /* IEEE 754 single. */
 	typedef double                     FLOAT64;  /* IEEE 754 double. */
@@ -31,40 +31,40 @@ extern "C" {
 	typedef void                       VOID;
 #endif /* !FTR_DONT_DEFINE_SDK_P2K_TYPES */
 
-/* C-like Types: `stdint.h` and `stddef.h` style. */
-#if !defined(FTR_DONT_DEFINE_SDK_CLIKE_TYPES)
-	typedef signed char                int8_t;
-	typedef unsigned char              uint8_t;
-	typedef signed short               int16_t;
-	typedef unsigned short             uint16_t;
-	typedef signed long                int32_t;
-	typedef unsigned long              uint32_t;
-	typedef signed long long           int64_t;
-	typedef unsigned long long         uint64_t;
+/* C STD Types: `stdint.h` and `stddef.h` style. */
+#if !defined(FTR_DONT_DEFINE_SDK_C_STD_TYPES)
+	typedef __INT8_TYPE__              int8_t;
+	typedef __UINT8_TYPE__             uint8_t;
+	typedef __INT16_TYPE__             int16_t;
+	typedef __UINT16_TYPE__            uint16_t;
+	typedef __INT32_TYPE__             int32_t;
+	typedef __UINT32_TYPE__            uint32_t;
+	typedef __INT64_TYPE__             int64_t;
+	typedef __UINT64_TYPE__            uint64_t;
 
-	typedef unsigned long              size_t;
-	typedef signed long                ssize_t;
-	typedef unsigned long              uintptr_t;
-	typedef signed long                intptr_t;
-	typedef signed long                ptrdiff_t;
+	typedef __SIZE_TYPE__              size_t;
+	typedef __PTRDIFF_TYPE__           ssize_t;
+	typedef __UINTPTR_TYPE__           uintptr_t;
+	typedef __INTPTR_TYPE__            intptr_t;
+	typedef __PTRDIFF_TYPE__           ptrdiff_t;
 
 	typedef float                      float32_t;  /* IEEE 754 single. */
 	typedef double                     float64_t;  /* IEEE 754 double. */
-#endif /* !FTR_DONT_DEFINE_SDK_CLIKE_TYPES */
+#endif /* !FTR_DONT_DEFINE_SDK_C_STD_TYPES */
 
 /* Rust-like Types: modern embedded style. */
 #if !defined(FTR_DONT_DEFINE_SDK_RUST_TYPES)
-	typedef signed char                i8;
-	typedef unsigned char              u8;
-	typedef signed short               i16;
-	typedef unsigned short             u16;
-	typedef signed long                i32;
-	typedef unsigned long              u32;
-	typedef signed long long           i64;
-	typedef unsigned long long         u64;
+	typedef __INT8_TYPE__              i8;
+	typedef __UINT8_TYPE__             u8;
+	typedef __INT16_TYPE__             i16;
+	typedef __UINT16_TYPE__            u16;
+	typedef __INT32_TYPE__             i32;
+	typedef __UINT32_TYPE__            u32;
+	typedef __INT64_TYPE__             i64;
+	typedef __UINT64_TYPE__            u64;
 
-	typedef unsigned long              usize;
-	typedef signed long                isize;
+	typedef __SIZE_TYPE__              usize;
+	typedef __PTRDIFF_TYPE__           isize;
 
 	typedef float                      f32;  /* IEEE 754 single. */
 	typedef double                     f64;  /* IEEE 754 double. */
@@ -72,18 +72,19 @@ extern "C" {
 
 #if !defined(FTR_DONT_DEFINE_ADDR)
 	#if defined(__SIZEOF_POINTER__)
-		#if   (__SIZEOF_POINTER__ == 8)
-			#define PRI_ADDR           "0x%016llX"
-			typedef unsigned long long ADDR;
-		#elif (__SIZEOF_POINTER__ == 4)
-			#define PRI_ADDR           "0x%08lX"
-			typedef unsigned long      ADDR;
-		#elif (__SIZEOF_POINTER__ == 2)
-			#define PRI_ADDR           "0x%04X"
-			typedef unsigned short     ADDR;
-		#else
-			#error "Unsupported pointer size!"
-		#endif
+		#if (__SIZEOF_POINTER__ == 4)
+			typedef __UINT32_TYPE__    ADDR;
+			#define PRI_ADDR           "0x%08X"
+		#else /* HOST BUILDS */
+			typedef __UINT64_TYPE__    ADDR;
+			#if defined(__SIZEOF_LONG__) && (__SIZEOF_LONG__ == 8)
+				#define PRI_ADDR       "0x%016lX"
+			#else
+				#define PRI_ADDR       "0x%016llX"
+			#endif /* __SIZEOF_LONG__ && (__SIZEOF_LONG__ == 8) */
+		#endif /* (__SIZEOF_POINTER__ == 8) */
+	#else
+		#error "Unsupported pointer size, please define ADDR manually!"
 	#endif /* __SIZEOF_POINTER__ */
 #endif /* !FTR_DONT_DEFINE_ADDR */
 
@@ -98,7 +99,7 @@ extern "C" {
 
 /* NULL_ADDR */
 #if !defined(FTR_DONT_DEFINE_SDK_NULL_ADDR)
-	#define NULL_ADDR                  ((ADDR) 0x00000000UL)
+	#define NULL_ADDR                  ((ADDR) 0)
 #endif /* !FTR_DONT_DEFINE_SDK_NULL_ADDR */
 
 /* ASCII_NULL */
@@ -113,7 +114,7 @@ extern "C" {
 
 /* BOOL */
 #if !defined(FTR_DONT_DEFINE_SDK_BOOL)
-	typedef unsigned char              BOOL;
+	typedef __UINT8_TYPE__             BOOL;
 
 	#define TRUE                       ((BOOL) 1)
 	#define FALSE                      ((BOOL) 0)
@@ -144,20 +145,20 @@ extern "C" {
 		RESULT_OK_CLEAN_MEMORY = 0x1000,
 		*/
 	};
-	typedef signed int                 STATUS;
+	typedef __INT32_TYPE__             STATUS;
 #endif /* !FTR_DONT_DEFINE_SDK_RESULT_STATUS */
 
 /* BYTE / WORD / DWORD / QWORD */
 #if !defined(FTR_DONT_DEFINE_SDK_BYTEWORDS)
-	typedef unsigned char              BYTE;   /* 8-bit.  */
-	typedef unsigned short             WORD;   /* 16-bit. */
-	typedef unsigned long              DWORD;  /* 32-bit. */
-	typedef unsigned long long         QWORD;  /* 64-bit. */
+	typedef __UINT8_TYPE__             BYTE;   /* 8-bit.  */
+	typedef __UINT16_TYPE__            WORD;   /* 16-bit. */
+	typedef __UINT32_TYPE__            DWORD;  /* 32-bit. */
+	typedef __UINT64_TYPE__            QWORD;  /* 64-bit. */
 #endif /* !FTR_DONT_DEFINE_SDK_BYTEWORDS */
 
 /* WCHAR */
 #if !defined(FTR_DONT_DEFINE_SDK_WIDECHAR)
-	typedef unsigned short             WCHAR;
+	typedef __UINT16_TYPE__            WCHAR;
 #endif /* !FTR_DONT_DEFINE_SDK_WIDECHAR */
 
 /* ARRAY_SIZE */
@@ -172,16 +173,16 @@ extern "C" {
 	#define BOOL_WIDTH                 (8)
 	#define SCHAR_WIDTH                (8)
 	#define UCHAR_WIDTH                (8)
-	#define SHRT_WIDTH                 (16)
-	#define USHRT_WIDTH                (16)
-	#define INT_WIDTH                  (32)
-	#define UINT_WIDTH                 (32)
-	#define LONG_WIDTH                 (32)
-	#define ULONG_WIDTH                (32)
-	#define LLONG_WIDTH                (64)
-	#define ULLONG_WIDTH               (64)
-	#define FLOAT_WIDTH                (32)
-	#define DOUBLE_WIDTH               (64)
+	#define SHRT_WIDTH                 (__SIZEOF_SHORT__          * 8)
+	#define USHRT_WIDTH                (__SIZEOF_SHORT__          * 8)
+	#define INT_WIDTH                  (__SIZEOF_INT__            * 8)
+	#define UINT_WIDTH                 (__SIZEOF_INT__            * 8)
+	#define LONG_WIDTH                 (__SIZEOF_LONG__           * 8)
+	#define ULONG_WIDTH                (__SIZEOF_LONG__           * 8)
+	#define LLONG_WIDTH                (__SIZEOF_LONG_LONG__      * 8)
+	#define ULLONG_WIDTH               (__SIZEOF_LONG_LONG__      * 8)
+	#define FLOAT_WIDTH                (__SIZEOF_FLOAT__          * 8)
+	#define DOUBLE_WIDTH               (__SIZEOF_DOUBLE__         * 8)
 
 	/* Since we use -funsigned-char on both ARM and M-CORE. */
 	#define CHAR_MIN                   (0)
@@ -198,14 +199,15 @@ extern "C" {
 	#define INT_MAX                    (2147483647)
 	#define UINT_MIN                   (0U)
 	#define UINT_MAX                   (4294967295U)
-	#define LONG_MIN                   (-2147483647L - 1L)
-	#define LONG_MAX                   (2147483647L)
-	#define ULONG_MIN                  (0LU)
-	#define ULONG_MAX                  (4294967295LU)
 	#define LLONG_MIN                  (-9223372036854775807LL - 1LL)
 	#define LLONG_MAX                  (9223372036854775807LL)
 	#define ULLONG_MIN                 (0LLU)
 	#define ULLONG_MAX                 (18446744073709551615LLU)
+
+	#define LONG_MIN                   ((__SIZEOF_LONG__ == 4) ? INT_MIN : LLONG_MIN)
+	#define LONG_MAX                   ((__SIZEOF_LONG__ == 4) ? INT_MAX : LLONG_MAX)
+	#define ULONG_MIN                  ((__SIZEOF_LONG__ == 4) ? UINT_MIN : ULLONG_MIN)
+	#define ULONG_MAX                  ((__SIZEOF_LONG__ == 4) ? UINT_MAX : ULLONG_MAX)
 
 	#define FLT_MIN                    (1.17549435E-38F)
 	#define FLT_MAX                    (3.40282347E+38F)
@@ -236,21 +238,22 @@ extern "C" {
 	#define FLOAT64_MIN                (DBL_MIN)
 	#define FLOAT64_MAX                (DBL_MAX)
 
-	#define SIZE_WIDTH                 (UINT_WIDTH)
-	#define SIZE_MIN                   (UINT_MIN)
-	#define SIZE_MAX                   (UINT_MAX)
-	#define SSIZE_WIDTH                (INT_WIDTH)
-	#define SSIZE_MIN                  (INT_MIN)
-	#define SSIZE_MAX                  (INT_MAX)
-	#define UINTPTR_WIDTH              (UINT_WIDTH)
-	#define UINTPTR_MIN                (UINT_MIN)
-	#define UINTPTR_MAX                (UINT_MAX)
-	#define INTPTR_WIDTH               (INT_WIDTH)
-	#define INTPTR_MIN                 (INT_MIN)
-	#define INTPTR_MAX                 (INT_MAX)
-	#define PTRDIFF_WIDTH              (INT_WIDTH)
-	#define PTRDIFF_MIN                (INT_MIN)
-	#define PTRDIFF_MAX                (INT_MAX)
+	#define SIZE_WIDTH                 (__SIZEOF_POINTER__ * 8)
+	#define SIZE_MIN                   ((__SIZEOF_POINTER__ == 4) ? UINT_MIN : ULLONG_MIN)
+	#define SIZE_MAX                   ((__SIZEOF_POINTER__ == 4) ? UINT_MAX : ULLONG_MAX)
+	#define SSIZE_WIDTH                (__SIZEOF_POINTER__ * 8)
+	#define SSIZE_MIN                  ((__SIZEOF_POINTER__ == 4) ? INT_MIN : LLONG_MIN)
+	#define SSIZE_MAX                  ((__SIZEOF_POINTER__ == 4) ? INT_MAX : LLONG_MAX)
+
+	#define UINTPTR_WIDTH              (__SIZEOF_POINTER__ * 8)
+	#define UINTPTR_MIN                ((__SIZEOF_POINTER__ == 4) ? UINT_MIN : ULLONG_MIN)
+	#define UINTPTR_MAX                ((__SIZEOF_POINTER__ == 4) ? UINT_MAX : ULLONG_MAX)
+	#define INTPTR_WIDTH               ((__SIZEOF_POINTER__ == 4) ? INT_WIDTH : LLONG_WIDTH)
+	#define INTPTR_MIN                 ((__SIZEOF_POINTER__ == 4) ? INT_MIN : LLONG_MIN)
+	#define INTPTR_MAX                 ((__SIZEOF_POINTER__ == 4) ? INT_MAX : LLONG_MAX)
+	#define PTRDIFF_WIDTH              ((__SIZEOF_POINTER__ == 4) ? INT_WIDTH : LLONG_WIDTH)
+	#define PTRDIFF_MIN                ((__SIZEOF_POINTER__ == 4) ? INT_MIN : LLONG_MIN)
+	#define PTRDIFF_MAX                ((__SIZEOF_POINTER__ == 4) ? INT_MAX : LLONG_MAX)
 
 	#define BYTE_WIDTH                 (BYTE_BIT)
 	#define BYTE_MIN                   (UCHAR_MIN)
@@ -297,14 +300,14 @@ extern "C" {
 
 /* IS Macros. */
 #if !defined(FTR_DONT_DEFINE_IS_MACROS)
-	#define IS_NULL(x)                    ((x) == NULL)
-	#define IS_NOT_NULL(x)                ((x) != NULL)
-	#define IS_NULL_ADDR(x)               ((x) == 0x00000000UL)
-	#define IS_NOT_NULL_ADDR(x)           ((x) != 0x00000000UL)
-	#define IS_ZERO(x)                    ((x) == 0)
-	#define IS_NOT_ZERO(x)                ((x) != 0)
-	#define IS_EMPTY_STR(str)             (((str) == NULL) || ((str)[0] == '\0'))
-	#define IS_NON_EMPTY_STR(str)         (((str) != NULL) && ((str)[0] != '\0'))
+	#define IS_NULL(x)                 ((x) == NULL)
+	#define IS_NOT_NULL(x)             ((x) != NULL)
+	#define IS_NULL_ADDR(x)            ((x) == NULL_ADDR)
+	#define IS_NOT_NULL_ADDR(x)        ((x) != NULL_ADDR)
+	#define IS_ZERO(x)                 ((x) == 0)
+	#define IS_NOT_ZERO(x)             ((x) != 0)
+	#define IS_EMPTY_STR(str)          (((str) == NULL) || ((str)[0] == '\0'))
+	#define IS_NON_EMPTY_STR(str)      (((str) != NULL) && ((str)[0] != '\0'))
 #endif /* !FTR_DONT_DEFINE_IS_MACROS */
 
 /* Visibility linkage. */
