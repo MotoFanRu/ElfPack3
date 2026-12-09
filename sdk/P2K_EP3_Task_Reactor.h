@@ -48,8 +48,8 @@ EP3_ENTRY_POINT void EP3_Task_Reactor_B(void);
  * на исполнение любую функцию внутрь одного из двух доступных в постоянном
  * ожидании тасок.
  */
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_Send_To_Task_Reactor_Core(const TASK_REACTOR_ARGS_T *args);
-typedef EP3_STATUS_T (* EP3_API_SEND_TO_TASK_REACTOR_CORE_T)(const TASK_REACTOR_ARGS_T *args);
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_TAR_Send_To_Reactor_Core(const TASK_REACTOR_ARGS_T *args);
+typedef EP3_STATUS_T (* EP3_API_TAR_SEND_TO_REACTOR_CORE_T)(const TASK_REACTOR_ARGS_T *args);
 
 /*
  * EXL, 15-Nov-2026:
@@ -62,7 +62,7 @@ typedef EP3_STATUS_T (* EP3_REACTOR_FUNC_T)(const ADDR *args);
 #if defined(FTR_HOST_BUILD)
 
 EP3_INTERNAL SU_QUEUE_HANDLE TAR_Create_Task_Port_Queue(
-	const UINT16 port_id,
+	UINT16 port_id,
 	const char *port_name
 );
 

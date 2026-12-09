@@ -1,13 +1,12 @@
 #include <P2K_SDK_Base.h>
+#include <P2K_Logger.h>
 #include <P2K_C_Lib_Portable.h>
 #include <P2K_Hash_Portable.h>
 
-#include <P2K_Logger.h>
-
 #include <P2K_EP3_Base.h>
+#include <P2K_EP3_PFW_Version.h>
 #include <P2K_EP3_Memory.h>
 #include <P2K_EP3_File_System.h>
-#include <P2K_EP3_PFW_Version.h>
 #include <P2K_EP3_Parser_Portable.h>
 #include <P2K_EP3_DEF_Library.h>
 
@@ -242,6 +241,16 @@ EP3_INTERNAL ADDR DEF_LIB_Get(BOOL *found, const DEF_LIB_T *def, const UINT32 ha
 	return NULL_ADDR;
 }
 
+EP3_EXTERNAL ADDR DEF_LIB_Get_Value(BOOL *found, const UINT32 hash) {
+	const BASE_GLOBAL_T *bsg = BSG_Base_Global();
+	if (IS_NULL(bsg) || IS_NULL(bsg->def)) {
+		P();
+		*found = FALSE;
+		return STATUS_DEF_FAIL;
+	}
+	return DEF_LIB_Get(found, bsg->def, hash);
+}
+
 EP3_INTERNAL EP3_STATUS_T DEF_LIB_Insert(DEF_LIB_T *def, const UINT32 hash, const ADDR addr) {
 	const int idx = DEF_LIB_Get_Idx(def, hash);
 	if (idx >= 0) {
@@ -424,8 +433,11 @@ EP3_INTERNAL EP3_STATUS_T DEF_LIB_Load(DEF_LIB_T *def, const char *file_name) {
 }
 
 EP3_PUBLIC_API EP3_STATUS_T EP3_DEF_LIB_Reload(void) {
+	P();
+
 	const BASE_GLOBAL_T *bsg = BSG_Base_Global();
 	if (IS_NULL(bsg)) {
+		P();
 		return STATUS_DEF_FAIL;
 	}
 	return DEF_LIB_Load(bsg->def, EP3_ELF_DEF_NAME);

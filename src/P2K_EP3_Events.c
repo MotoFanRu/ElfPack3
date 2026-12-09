@@ -1,123 +1,201 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_AFW_Event.h>
 #include <P2K_Logger.h>
-
 #include <P2K_Application.h>
+
+#include <P2K_EP3_Base.h>
 #include <P2K_EP3_DEF_Library.h>
 #include <P2K_EP3_Events.h>
 
-// EXL, 02-Nov-2026: Event system (em2 ldrSendEvent* port). The base allocator hands
-//   every image a private EP3_EVENT_RESERVE-wide block of AFW codes; the send shims
-//   wrap the Synergy queued-event calls. NOR-safe: everything is cursor math plus
-//   firmware calls, no writable statics beyond the cursor (updated only through the
-//   Request/Release API, which NOR contexts do not call).
+EP3_INTERNAL AFW_EVENT_CODE_T EVT_Request_Base_Update(AFW_EVENT_CODE_T *ev_base) {
+	const AFW_EVENT_CODE_T base = *ev_base;
+	*ev_base += EP3_EV_BASE_STEP;
+	return base;
+}
 
-static UINT32 EP3_Event_Base_Cursor = EP3_EVENT_BASE;
+EP3_EXTERNAL AFW_EVENT_CODE_T EVT_Request_Base(void) {
+	P();
 
-UINT32 EP3_API_Request_Event_Base(void) {
-	UINT32 base = EP3_Event_Base_Cursor;
-	EP3_Event_Base_Cursor += EP3_EVENT_RESERVE;
+	const BASE_GLOBAL_T *bsg = BSG_Base_Global();
+	if (IS_NULL(bsg) || IS_NULL(bsg->evb)) {
+		P();
+		return AFW_EV_NULL;
+	}
 
-	L("[EP3 EVT]: Requested event base 0x%08X (next 0x%08X).\n", base, EP3_Event_Base_Cursor);
+	return EVT_Request_Base_Update(&bsg->evb->ebs);
+}
+
+EP3_PUBLIC_API AFW_EVENT_CODE_T EP3_API_EVT_HDL_TBL_Init(
+	APP_EV_HANDLER_ENTRY_T *ev_handler_table,
+	const AFW_EVENT_CODE_T ev_base
+) {
+	P();
+
+	if (IS_NULL(ev_handler_table)) {
+		P();
+		return AFW_EV_NULL;
+	}
+	if (ev_base <= EP3_EV_BASE || ((ev_base % EP3_EV_BASE_STEP) == 0)) {
+		P();
+		return AFW_EV_NULL;
+	}
+
+	AFW_EVENT_CODE_T base = ev_base;
+
+	for (SIZE_T i = 0; ev_handler_table[i].ev_code != (AFW_EVENT_CODE_T) APP_END_EV_TABLE; ++i) {
+		if (ev_handler_table[i].ev_code == EP3_EV_RESERVED) {
+			ev_handler_table[i].ev_code = base++;
+			D("[EP3 EVT D]: Reserve, ev_code=0x%08X\n", ev_handler_table[i].ev_code);
+		} else if (DEF_LIB_HASH_PROBABLY_CONSTANT(ev_handler_table[i].ev_code)) {
+			BOOL found = FALSE;
+			const ADDR value = DEF_LIB_Get_Value(&found, ev_handler_table[i].ev_code);
+			if (found) {
+				D("[EP3 EVT D]: Constant, ev_code=0x%08X\n", ev_handler_table[i].ev_code);
+				ev_handler_table[i].ev_code = (AFW_EVENT_CODE_T) ((ADDR) value);
+			} else {
+				D("[EP3 EVT D]: Not constant, ev_code=0x%08X\n", ev_handler_table[i].ev_code);
+			}
+		} else {
+			D("[EP3 EVT D]: Skipped, ev_code=0x%08X\n", ev_handler_table[i].ev_code);
+		}
+	}
 
 	return base;
 }
 
-void EP3_API_Release_Event_Base(UINT32 base) {
-	// EXL, 02-Nov-2026: Roll the cursor back only when this is the last reservation —
-	//   intermediate gaps are kept (0x40-wide blocks are plentiful).
-	if (EP3_Event_Base_Cursor == (base + EP3_EVENT_RESERVE)) {
-		EP3_Event_Base_Cursor = base;
-		D("[EP3 EVT]: Released event base 0x%08X.\n", base);
-	}
-}
-
-STATUS EP3_API_Send_Event(UINT32 evcode) {
-	D("[EP3 EVT]: Send event 0x%08X.\n", evcode);
-
-	return (STATUS) AFW_CreateInternalQueuedEvAux(evcode, AFW_BUF_FLAG_READ_ONLY, 0, NULL);
-}
-
-STATUS EP3_API_Send_Event_To_App(
-	AFW_APP_REGISTRY_ID_T reg_id, UINT32 evcode, void *attachment, UINT32 att_size, AFW_EV_BUF_FLAG_T flag
+EP3_PUBLIC_API AFW_EVENT_CODE_T EP3_API_EVT_HDL_TBL_Find(
+	const APP_EV_HANDLER_ENTRY_T *ev_handler_table,
+	APP_HANDLER_FUNC_T *p_ev_func
 ) {
-	D("[EP3 EVT]: Send event 0x%08X to app 0x%04X (%d bytes).\n", evcode, reg_id, att_size);
+	P();
 
-	return (STATUS) AFW_CreateInternalQueuedEvPriv(
-		(AFW_EVENT_CODE_T) evcode,
-		(AFW_AUF_SEQ_NUM_T) AFW_SEQN_GENERIC,
-		(AFW_EV_ROUTE_ID_T) reg_id,
-		AFW_FRAMEWORK_EV_CATG,
-		0,
-		NULL,
-		flag,
-		(AFW_EV_BUF_SIZE_T) att_size,
-		(AFW_EV_BUF_T *) attachment,
-		0
-	);
+	if (IS_NULL(ev_handler_table)) {
+		P();
+		return AFW_EV_NULL;
+	}
+	if (IS_NULL(p_ev_func)) {
+		P();
+		return AFW_EV_NULL;
+	}
+
+	for (SIZE_T i = 0; ev_handler_table[i].ev_code != (AFW_EVENT_CODE_T) APP_END_EV_TABLE; ++i) {
+		if (ev_handler_table[i].p_ev_func == p_ev_func) {
+			D(
+				"[EP3 EVT D]: Found, ev_code=0x%08X, p_ev_func=" PRI_ADDR "\n",
+				ev_handler_table[i].ev_code, (ADDR) p_ev_func
+			);
+			return ev_handler_table[i].ev_code;
+		}
+	}
+
+	D("[EP3 EVT D]: Not found, p_ev_func=" PRI_ADDR "\n", (ADDR) p_ev_func);
+
+	return AFW_EV_NULL;
 }
 
-STATUS EP3_API_Send_Event_To_App_Empty(AFW_APP_REGISTRY_ID_T reg_id, UINT32 evcode) {
-	D("[EP3 EVT]: Send event 0x%08X to app 0x%04X (empty).\n", evcode, reg_id);
+EP3_PUBLIC_API SYN_RETURN_STATUS_T EP3_API_EVT_GLB_Send(
+	const AFW_EVENT_CODE_T ev_code
+) {
+	P();
 
-	return (STATUS) AFW_CreateInternalQueuedEvPriv(
-		(AFW_EVENT_CODE_T) evcode,
-		(AFW_AUF_SEQ_NUM_T) AFW_SEQN_GENERIC,
-		(AFW_EV_ROUTE_ID_T) reg_id,
-		AFW_FRAMEWORK_EV_CATG,
-		0,
-		NULL,
+	const SYN_RETURN_STATUS_T ret_status = AFW_CreateInternalQueuedEvAux(
+		ev_code,
 		AFW_BUF_FLAG_READ_ONLY,
 		0,
-		NULL,
-		0
+		NULL
 	);
+
+	L("[EP3 EVT I]: %s\n", "Global event with no data!");
+	D("[EP3 EVT D]:  ev_code=0x%08X\n", ev_code);
+	D("[EP3 EVT D]:  ret=0x%08X\n", (UINT32) ret_status);
+
+	return ret_status;
 }
 
-// EXL, 02-Nov-2026: The ldrInitEventHandlersTbl port (em2 walk + ep2 const
-//   resolution through the hash-tagged def constants namespace).
-UINT32 EP3_API_Init_Event_Handlers_Tbl(APP_EV_HANDLER_ENTRY_T *tbl, UINT32 base) {
-	if (tbl == NULL) {
-		return base;
-	}
+EP3_PUBLIC_API SYN_RETURN_STATUS_T EP3_API_EVT_GLB_Send_Data(
+	const AFW_EVENT_CODE_T ev_code,
+	const AFW_EV_BUF_FLAG_T ev_bflag,
+	const AFW_EV_BUF_SIZE_T ev_bsize,
+	AFW_EV_BUF_T *ev_auxd
+) {
+	P();
 
-	for (UINT32 i = 0; tbl[i].ev_code != (AFW_EVENT_CODE_T) APP_END_EV_TABLE; ++i) {
-		if ((UINT32) tbl[i].ev_code == EP3_EV_RESERVED) {
-			tbl[i].ev_code = (AFW_EVENT_CODE_T) base++;
-			D("New reserved event 0x%08X.\n", tbl[i].ev_code);
-		} else if ((UINT32) tbl[i].ev_code == EP3_EV_PM_API_EXIT) {
-			tbl[i].ev_code = (AFW_EVENT_CODE_T) EP3_EVENT_PM_API_EXIT;
-		} else if ((tbl[i].ev_code & ~((AFW_EVENT_CODE_T) DEF_LIB_CONTENT_CONST_MASK)) == (AFW_EVENT_CODE_T) DEF_LIB_CONTENT_CONST_BASE) {
-			UINT32 value = 0;
-			if (EP3_DEF_Library_Get((UINT32) tbl[i].ev_code, &value) == RESULT_OK) {
-				tbl[i].ev_code = (AFW_EVENT_CODE_T) value;
-				D("Constant event added 0x%08X.\n", tbl[i].ev_code);
-			} else {
-				D("I think it 0xC0000000 but not int the constant lib? 0x%08X 0x%08X.\n", tbl[i].ev_code, value);
-			}
-			// EXL, 02-Nov-2026: Unresolvable tags are left for EP3_API_Const_Fix_Table /
-			//   a later def reload; the firmware treats unknown codes as no-op slots.
-		} else {
-			// EXL, 02-Nov-2026: Plain codes pass through untouched.
-			D("Skip 0x%08X.\n", tbl[i].ev_code);
-		}
-	}
+	const SYN_RETURN_STATUS_T ret_status = AFW_CreateInternalQueuedEvAux(
+		ev_code,
+		ev_bflag,
+		ev_bsize,
+		ev_auxd
+	);
 
-	return base;
+	L("[EP3 EVT I]: %s\n", "Global event with data!");
+	D("[EP3 EVT D]:   ev_code=0x%08X\n", ev_code);
+	D("[EP3 EVT D]:   ev_bflag=%u\n", ev_bflag);
+	D("[EP3 EVT D]:   ev_bsize=%u\n", ev_bsize);
+	D("[EP3 EVT D]:   ev_data=" PRI_ADDR "\n", (ADDR) ev_auxd);
+	D("[EP3 EVT D]:  ret=0x%08X\n", (UINT32) ret_status);
+
+	return ret_status;
 }
 
-// EXL, 02-Nov-2026: The ldrFindEventHandlerTbl port.
-UINT32 EP3_API_Find_Event_Handler_Tbl(const APP_EV_HANDLER_ENTRY_T *tbl, APP_HANDLER_FUNC_T *hfn) {
-	if (tbl == NULL) {
-		return 0;
-	}
+EP3_PUBLIC_API SYN_RETURN_STATUS_T EP3_API_EVT_APP_Send(
+	const AFW_EVENT_CODE_T ev_code,
+	const AFW_EV_ROUTE_ID_T ev_rtid
+) {
+	P();
 
-	for (UINT32 i = 0; tbl[i].ev_code != (AFW_EVENT_CODE_T) APP_END_EV_TABLE; ++i) {
-		if (tbl[i].p_ev_func == hfn) {
-			return (UINT32) tbl[i].ev_code;
-		}
-	}
+	// TODO: Check `(AFW_AUF_SEQ_NUM_T) AFW_SEQN_GENERIC` instead of 0!
 
-	return 0;
+	const SYN_RETURN_STATUS_T ret_status = AFW_CreateInternalQueuedEvPriv(
+		ev_code,
+		(AFW_AUF_SEQ_NUM_T) AFW_SEQN_GENERIC,
+		ev_rtid,
+		(AFW_EVENT_CATG_T) AFW_FRAMEWORK_EV_CATG,
+		(AFW_DATA_LOG_APP_ID_T) AFW_LOG_ID_GENERIC,
+		(AFW_EVENT_DATA_T *) NULL,
+		(AFW_EV_BUF_FLAG_T) AFW_BUF_FLAG_READ_ONLY,
+		(AFW_EV_BUF_SIZE_T) 0,
+		(AFW_EV_BUF_T *) NULL,
+		(AFW_SVC_EV_TYPE_T) AFW_NON_SVC_REQ
+	);
+
+	L("[EP3 EVT I]: %s\n", "Application event with no data!");
+	D("[EP3 EVT D]:  ev_code=0x%08X\n", ev_code);
+	D("[EP3 EVT D]:  ev_rtid=0x%08X\n", ev_rtid);
+	D("[EP3 EVT D]:  ret=0x%08X\n", (UINT32) ret_status);
+
+	return ret_status;
 }
 
+EP3_PUBLIC_API SYN_RETURN_STATUS_T EP3_API_EVT_APP_Send_Data(
+	const AFW_EVENT_CODE_T ev_code,
+	const AFW_EV_ROUTE_ID_T ev_rtid,
+	const AFW_EV_BUF_FLAG_T ev_bflag,
+	const AFW_EV_BUF_SIZE_T ev_bsize,
+	AFW_EV_BUF_T *ev_auxd
+) {
+	P();
+
+	// TODO: Check `(AFW_AUF_SEQ_NUM_T) AFW_SEQN_GENERIC` instead of 0!
+
+	const SYN_RETURN_STATUS_T ret_status = AFW_CreateInternalQueuedEvPriv(
+		ev_code,
+		(AFW_AUF_SEQ_NUM_T) AFW_SEQN_GENERIC,
+		ev_rtid,
+		(AFW_EVENT_CATG_T) AFW_FRAMEWORK_EV_CATG,
+		(AFW_DATA_LOG_APP_ID_T) AFW_LOG_ID_GENERIC,
+		(AFW_EVENT_DATA_T *) NULL,
+		ev_bflag,
+		ev_bsize,
+		ev_auxd,
+		(AFW_SVC_EV_TYPE_T) AFW_NON_SVC_REQ
+	);
+
+	L("[EP3 EVT I]: %s\n", "Application event with data!");
+	D("[EP3 EVT D]:  ev_code=0x%08X\n", ev_code);
+	D("[EP3 EVT D]:  ev_rtid=0x%08X\n", ev_rtid);
+	D("[EP3 EVT D]:  ev_bflag=%u\n", ev_bflag);
+	D("[EP3 EVT D]:  ev_bsize=%u\n", ev_bsize);
+	D("[EP3 EVT D]:  ev_auxd=" PRI_ADDR "\n", (ADDR) ev_auxd);
+	D("[EP3 EVT D]:  ret=0x%08X\n", (UINT32) ret_status);
+
+	return ret_status;
+}

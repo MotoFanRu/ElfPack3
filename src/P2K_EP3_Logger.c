@@ -10,7 +10,7 @@
 #include <P2K_EP3_File_System.h>
 #include <P2K_EP3_Logger.h>
 
-EP3_PUBLIC_API void EP3_API_Logger(const char *format, ...) {
+EP3_PUBLIC_API void EP3_API_LGR_Log(const char *format, ...) {
 	if (IS_EMPTY_STR(format)) {
 		return;
 	}
@@ -77,7 +77,7 @@ EP3_PUBLIC_API void EP3_API_Logger(const char *format, ...) {
 #endif /* FTR_LOGGER_FILE */
 }
 
-EP3_PUBLIC_API void EP3_API_Logger_Unicode(const char *format, const WCHAR *message) {
+EP3_PUBLIC_API void EP3_API_LGR_Unicode(const char *format, const WCHAR *message) {
 	if (IS_EMPTY_STR(message)) {
 		return;
 	}
@@ -93,5 +93,5 @@ EP3_PUBLIC_API void EP3_API_Logger_Unicode(const char *format, const WCHAR *mess
 	PORTABLE_u_strncat(w_buffer, message, len);
 	PORTABLE_u_utoa(w_buffer, a_buffer);
 
-	EP3_API_Logger(format, a_buffer);
+	EP3_API_LGR_Log(format, a_buffer);
 }

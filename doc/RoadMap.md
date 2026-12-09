@@ -18,6 +18,7 @@
 * 🟨 Use .a libraries for both BIN and ELF parts.
 * 🟨 Test rewritten Viewer.
 * 🟨 Check Logs in API, I think should be L there instead of D.
+* 🟨 API structure with API functions P2K_EP3_API_Functions.c?
 
 ## Nov, 2026
 

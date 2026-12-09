@@ -8,6 +8,7 @@
 	#include <stddef.h>
 	#include <stdarg.h>
 	#include <string.h>
+	#include <limits.h>
 
 	/*
 	 * EXL, 15-Nov-2026:

@@ -14,7 +14,7 @@ set(SOURCES
 		../../P2K_EP3_DEF_Library.c
 		../../P2K_EP3_ELF_Loader.c
 		../../P2K_EP3_Environment.c
-		../../P2K_EP3_Events.c
+		../P2K_EP3_Events.c
 		../../P2K_EP3_Component.c
 		../../P2K_EP3_Image_Args.c
 		../../P2K_EP3_Image_Manager.c

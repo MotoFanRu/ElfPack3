@@ -1,9 +1,8 @@
 #include <P2K_SDK_Base.h>
+#include <P2K_Logger.h>
 #include <P2K_C_Lib_Portable.h>
 #include <P2K_UIS_Ustring_Portable.h>
 #include <P2K_Application.h>
-
-#include <P2K_Logger.h>
 
 #include <P2K_EP3_Viewer.h>
 
@@ -238,7 +237,7 @@ EP3_INTERNAL SYN_RETURN_STATUS_T AppView(
 	return view_status;
 }
 
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_Viewer(const char *title, const char *format, ...) {
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_VWR_View(const char *title, const char *format, ...) {
 	P();
 
 	if (IS_EMPTY_STR(title) || IS_EMPTY_STR(format)) {
@@ -299,7 +298,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_Viewer(const char *title, const char *format
 	return STATUS_APV_OK;
 }
 
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_Viewer_Unicode(const WCHAR *title, const WCHAR *message) {
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_VWR_Unicode(const WCHAR *title, const WCHAR *message) {
 	P();
 
 	if (IS_EMPTY_STR(title) || IS_EMPTY_STR(message)) {

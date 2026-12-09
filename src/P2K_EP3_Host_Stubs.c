@@ -1,10 +1,9 @@
 #include <P2K_SDK_Base.h>
+#include <P2K_Logger.h>
 #include <P2K_SUAPI.h>
 #include <P2K_DL_File_System.h>
 #include <P2K_UIS_Ustring_Portable.h>
 #include <P2K_Application.h>
-
-#include <P2K_Logger.h>
 
 #include <P2K_EP3_Logger.h>
 #include <P2K_EP3_Task_Reactor.h>
@@ -539,7 +538,7 @@ EP3_FIRMWARE AFW_EVENT_T *AFW_GetEv(
 	return &ev;
 }
 
-extern SYN_RETURN_STATUS_T AFW_CreateInternalQueuedEvPriv(
+EP3_FIRMWARE SYN_RETURN_STATUS_T AFW_CreateInternalQueuedEvPriv(
 	const AFW_EVENT_CODE_T ev_code,
 	const AFW_AUF_SEQ_NUM_T ev_seqn,
 	const AFW_EV_ROUTE_ID_T ev_rtid,
@@ -563,6 +562,11 @@ extern SYN_RETURN_STATUS_T AFW_CreateInternalQueuedEvPriv(
 	L("[EP3 HST I]:  ev_bsize=0x%04X\n", ev_bsize);
 	L("[EP3 HST I]:  ev_auxd=" PRI_ADDR "\n", (ADDR) ev_auxd);
 	L("[EP3 HST I]:  svc_type=0x%02X\n", svc_type);
+
+	if (ev_bflag == AFW_BUF_FLAG_CONSUME) {
+		/* Some free memory logic there. */
+		memset(ev_auxd, 0, ev_bsize);
+	}
 
 	L("[EP3 HST I]:  ret=%d\n", SYN_SUCCESS);
 	return SYN_SUCCESS;

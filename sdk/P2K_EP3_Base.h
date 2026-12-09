@@ -90,9 +90,11 @@ enum tagEP3_STATUS_T {
 };
 typedef signed int                                         EP3_STATUS_T;
 
+typedef struct tagEVT_BSG_T EVT_BSG_T;
 typedef struct tagDEF_LIB_T DEF_LIB_T;
 
 typedef struct tagBASE_GLOBAL_T {
+	EVT_BSG_T *evb;
 	DEF_LIB_T *def;
 } BASE_GLOBAL_T;
 

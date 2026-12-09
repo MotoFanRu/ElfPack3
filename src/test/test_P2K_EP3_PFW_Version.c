@@ -1,7 +1,6 @@
 #include <P2K_SDK_Base.h>
 
 #include <P2K_EP3_PFW_Version.h>
-
 #include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_EP3_API_Get_Phone(void) {

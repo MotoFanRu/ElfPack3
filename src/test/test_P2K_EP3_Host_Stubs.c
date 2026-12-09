@@ -7,7 +7,6 @@
 #include <P2K_EP3_BIN_Entry.h>
 #include <P2K_EP3_Task_Reactor.h>
 #include <P2K_EP3_Viewer.h>
-
 #include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_suAllocMem(void) {
@@ -120,12 +119,14 @@ EP3_INTERNAL void test_DL_FsOpenFile(void) {
 	ASSERT_EQ_INT(DL_FS_HANDLE_INVALID, DL_FsOpenFile(L"some.def", DL_FS_READ_MODE, DL_FS_OWNER_RESERVED));
 	ASSERT_EQ_INT(0x00, DL_FsOpenFile(L"ep3.def", DL_FS_READ_MODE, DL_FS_OWNER_RESERVED));
 	ASSERT_EQ_INT(0x01, DL_FsOpenFile(L"ep3.def", DL_FS_READ_MODE, DL_FS_OWNER_RESERVED));
-	ASSERT_EQ_INT(DL_FS_HANDLE_INVALID, DL_FsOpenFile(L"some.def", DL_FS_WRITE_EXIST_MODE, DL_FS_OWNER_RESERVED));
+	ASSERT_EQ_INT(0x02, DL_FsOpenFile(L"some.def", DL_FS_WRITE_MODE, DL_FS_OWNER_RESERVED));
 }
 
 EP3_INTERNAL void test_DL_FsCloseFile(void) {
 	ASSERT_EQ_INT(DL_FS_RESULT_FAIL, DL_FsCloseFile(DL_FS_HANDLE_INVALID));
 	ASSERT_EQ_INT(DL_FS_RESULT_FAIL, DL_FsCloseFile(0x64));
+	ASSERT_EQ_INT(DL_FS_RESULT_SUCCESS, DL_FsCloseFile(0x02));
+	remove("some.def");
 	ASSERT_EQ_INT(DL_FS_RESULT_SUCCESS, DL_FsCloseFile(0x01));
 	ASSERT_EQ_INT(DL_FS_RESULT_SUCCESS, DL_FsCloseFile(0x00));
 	ASSERT_EQ_INT(DL_FS_RESULT_FAIL, DL_FsCloseFile(0x00));
@@ -325,6 +326,21 @@ EP3_INTERNAL void test_AFW_CreateInternalQueuedEvPriv(void) {
 		0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00,
 		0x00000000UL, NULL, 0x00, 0x0000, NULL, 0x00
 	));
+
+	BYTE *data = (BYTE *) malloc(1024);
+	memset(data, 'Z', 1024);
+	ASSERT_EQ_INT(SYN_SUCCESS, AFW_CreateInternalQueuedEvPriv(
+		0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00,
+		0x00000000UL, NULL, AFW_BUF_FLAG_READ_ONLY, 1024, data, 0x00
+	));
+	ASSERT_NULL(data);
+	ASSERT_EQ_INT('Z', data[0]);
+
+	ASSERT_EQ_INT(SYN_SUCCESS, AFW_CreateInternalQueuedEvPriv(
+		0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00,
+		0x00000000UL, NULL, AFW_BUF_FLAG_CONSUME, 1024, data, 0x00
+	));
+	ASSERT_EQ_INT(0, data[0]);
 }
 
 EP3_INTERNAL void test_APP_Register(void) {

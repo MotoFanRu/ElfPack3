@@ -1,7 +1,6 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_SUAPI.h>
-
 #include <P2K_Logger.h>
+#include <P2K_SUAPI.h>
 
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_Task_Reactor.h>
@@ -64,7 +63,7 @@ EP3_ENTRY_POINT void EP3_Task_Reactor_A(void) {
 	 * исполнение как API. Это позволит использовать её глобально
 	 * без внесения в библиотеки.
 	 */
-	const ADDR func_addr = (ADDR) &EP3_API_Send_To_Task_Reactor_Core;
+	const ADDR func_addr = (ADDR) &EP3_API_TAR_Send_To_Reactor_Core;
 	suRegisterName(TASK_REACTOR_FUNC_NAME, (UINT32) ((ADDR) func_addr), &ret_status);
 	if (ret_status != SU_OK) {
 		D("[EP3 TAR E]: [A]: %s\n", "suRegisterName()");
@@ -165,7 +164,7 @@ EP3_ENTRY_POINT void EP3_Task_Reactor_B(void) {
 	}
 }
 
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_Send_To_Task_Reactor_Core(
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_TAR_Send_To_Reactor_Core(
 	const TASK_REACTOR_ARGS_T *args
 ) {
 	P();

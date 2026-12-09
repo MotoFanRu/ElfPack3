@@ -3,7 +3,6 @@
 
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_DEF_Library.h>
-
 #include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_Check_PFW(void) {
@@ -354,6 +353,11 @@ EP3_INTERNAL void test_DEF_LIB_Get(void) {
 	ASSERT_TRUE(found);
 	ASSERT_EQ_INT(0x00000000, DEF_LIB_Get(&found, &def, 0xC93C0B40));
 	ASSERT_FALSE(found);
+}
+
+EP3_INTERNAL void test_DEF_LIB_Get_Value(void) {
+	BOOL found;
+	ASSERT_EQ_INT(STATUS_DEF_FAIL, DEF_LIB_Get_Value(&found, 0xC93C0B40));
 }
 
 EP3_INTERNAL void test_DEF_LIB_Insert(void) {
@@ -878,6 +882,7 @@ EP3_INTERNAL void test_P2K_EP3_DEF_Library(void) {
 	RUN_TEST(test_DEF_LIB_Sort_Check);
 	RUN_TEST(test_DEF_LIB_Get_Idx);
 	RUN_TEST(test_DEF_LIB_Get);
+	RUN_TEST(test_DEF_LIB_Get_Value);
 	RUN_TEST(test_DEF_LIB_Insert);
 	RUN_TEST(test_DEF_LIB_Delete);
 	RUN_TEST(test_DEF_LIB_Parse);

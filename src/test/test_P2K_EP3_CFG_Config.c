@@ -3,7 +3,6 @@
 #include <P2K_UIS_Ustring_Portable.h>
 
 #include <P2K_EP3_CFG_Config.h>
-
 #include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_CFG_Directive(void) {

@@ -21,7 +21,8 @@ typedef VOID *                         SU_PORT_HANDLE;
 
 #define SU_NOWAIT                      (0)
 #define SU_WAIT_1MS                    (1)
-#define SU_WAIT_FOREVER                (LONG_MAX)
+/* Should me INT_MAX for now, updated SDK. */
+#define SU_WAIT_FOREVER                (INT_MAX)
 #define SU_SELF                        ((SU_TASK_HANDLE) (-2))
 
 #define SU_SEM_LOCKED                  (0)

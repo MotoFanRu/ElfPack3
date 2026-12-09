@@ -1,7 +1,7 @@
 #include <P2K_SDK_Base.h>
-
 #include <P2K_Logger.h>
 
+#include <P2K_EP3_Base.h>
 #include <P2K_EP3_Keyboard.h>
 
 EP3_EXTERNAL BOOL KBD_IsZeroDisableKeyPressed(void) {

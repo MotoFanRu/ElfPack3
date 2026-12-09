@@ -1,0 +1,2 @@
+# Ignore CRLF/LF conversions for a test resource directory.
+src/test/res/** -text

@@ -10,7 +10,7 @@
 extern "C" {
 #endif /* __cplusplus */
 
-#define VIEWER_STARTUP_EVENT           ((AFW_EVENT_CODE_T) 0xA000ACED)
+#define VIEWER_STARTUP_EVENT           ((AFW_EVENT_CODE_T) 0xAA000000UL)
 #define VIEWER_TITLE_MAX_LENGTH        (32)
 #define VIEWER_MESSAGE_MAX_LENGTH      (128)
 
@@ -37,8 +37,8 @@ EP3_EXTERNAL void Viewer_MainRegister(void);
  *     STATUS_APV_FAIL_SEND_EVENT      (не удалось отправить ивент)
  *     STATUS_APV_FAIL_ARGS_EMPTY      (пустые аргументы)
  */
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_Viewer(const char *title, const char *format, ...);
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_Viewer_Unicode(const WCHAR *title, const WCHAR *message);
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_VWR_View(const char *title, const char *format, ...);
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_VWR_Unicode(const WCHAR *title, const WCHAR *message);
 
 #if defined(FTR_HOST_BUILD)
 

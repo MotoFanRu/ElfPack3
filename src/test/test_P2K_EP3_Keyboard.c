@@ -1,7 +1,6 @@
 #include <P2K_SDK_Base.h>
 
 #include <P2K_EP3_Keyboard.h>
-
 #include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_KBD_IsZeroDisableKeyPressed(void) {

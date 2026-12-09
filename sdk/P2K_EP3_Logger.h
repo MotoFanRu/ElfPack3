@@ -21,7 +21,7 @@ extern "C" {
  *     FTR_LOGGER_FILE
  * Может принимать переменное количество аргументов.
  */
-EP3_PUBLIC_API void EP3_API_Logger(const char *format, ...);
+EP3_PUBLIC_API void EP3_API_LGR_Log(const char *format, ...);
 
 /*
  * EXL, 15-Nov-2026:
@@ -30,7 +30,7 @@ EP3_PUBLIC_API void EP3_API_Logger(const char *format, ...);
  *
  * Строка формата должна обязательно содержать '%s'.
  */
-EP3_PUBLIC_API void EP3_API_Logger_Unicode(const char *format, const WCHAR *message);
+EP3_PUBLIC_API void EP3_API_LGR_Unicode(const char *format, const WCHAR *message);
 
 #ifdef __cplusplus
 }

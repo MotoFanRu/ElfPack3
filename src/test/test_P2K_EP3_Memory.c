@@ -1,7 +1,6 @@
 #include <P2K_SDK_Base.h>
 
 #include <P2K_EP3_Memory.h>
-
 #include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_MEM_Alloc(void) {

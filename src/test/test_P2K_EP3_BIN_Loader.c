@@ -3,7 +3,6 @@
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_Memory.h>
 #include <P2K_EP3_BIN_Loader.h>
-
 #include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_BIN_LDR_Jump_To(void) {
