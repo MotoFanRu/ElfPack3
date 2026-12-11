@@ -68,7 +68,7 @@ EP3_INTERNAL void test_CFG_Read_Token(void) {
 
 	const char *test_5 = "long_long_long_long_long_long_long_long_long_long_long_long_long_line 16\n";
 	ASSERT_EQ_INT(63, CFG_Read_Token(token, &test_5, CFG_TOKEN_STR_MAX_LENGTH));
-	ASSERT_EQ_STR("long_long_long_long_long_long_long_long_long_long_long_long_long_line", token);
+	ASSERT_EQ_STR("long_long_long_long_long_long_long_long_long_long_long_long_lon", token);
 }
 
 EP3_INTERNAL void test_CFG_Read_Token_With_Spaces(void) {
@@ -91,7 +91,7 @@ EP3_INTERNAL void test_CFG_Read_Token_With_Spaces(void) {
 
 	const char *test_5 = "long_long_long_long_long_long_long_long_long_long_long_long_long_line 16\n";
 	ASSERT_EQ_INT(63, CFG_Read_Token_With_Spaces(token, &test_5, CFG_TOKEN_STR_MAX_LENGTH));
-	ASSERT_EQ_STR("long_long_long_long_long_long_long_long_long_long_long_long_long_line", token);
+	ASSERT_EQ_STR("long_long_long_long_long_long_long_long_long_long_long_long_lon", token);
 
 	const char *test_6 = "\t max_thing  16 \n";
 	ASSERT_EQ_INT(14, CFG_Read_Token_With_Spaces(token, &test_6, CFG_TOKEN_STR_MAX_LENGTH));
@@ -613,8 +613,8 @@ EP3_INTERNAL void test_EP3_API_CFG_BIN_Load(void) {
 	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_WRONG, EP3_API_CFG_BIN_Load((void *) &args, 0UL, NULL));
 
 	ASSERT_EQ_INT(STATUS_CFG_OK, EP3_API_CFG_BIN_Load(&args, sizeof(LOAD_ARGS_T), L"test_1.elf"));
-	ASSERT_NOT_NULL(args.fpath);
-	ASSERT_NOT_NULL(args.wargs);
+	ASSERT_NULL(args.fpath);
+	ASSERT_NULL(args.wargs);
 	ASSERT_EQ_INT((ADDR) 0xAABBCCDDUL, args.load_addr);
 	ASSERT_EQ_INT((ADDR) 0xEEFF0011UL, args.save_addr);
 	ASSERT_EQ_INT(1024, args.load_size);
@@ -624,8 +624,8 @@ EP3_INTERNAL void test_EP3_API_CFG_BIN_Load(void) {
 	ASSERT_EQ_INT(CFG_MAX_FILE_SIZE, args.max_size);
 
 	ASSERT_EQ_INT(STATUS_CFG_OK, EP3_API_CFG_BIN_Load(&args, sizeof(LOAD_ARGS_T), L"test_2.ldr"));
-	ASSERT_NOT_NULL(args.fpath);
-	ASSERT_NOT_NULL(args.wargs);
+	ASSERT_NULL(args.fpath);
+	ASSERT_NULL(args.wargs);
 	ASSERT_EQ_INT((ADDR) 0xAABBCCDDUL, args.load_addr);
 	ASSERT_EQ_INT((ADDR) 0xEEFF0011UL, args.save_addr);
 	ASSERT_EQ_INT(1024, args.load_size);

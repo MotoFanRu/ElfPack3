@@ -61,6 +61,14 @@ enum tagEP3_STATUS_T {
 	STATUS_DEF_FAIL_PARSE_HEADER_CPU                       = 0x0000400D,
 	STATUS_DEF_FAIL_PARSE_SYM_FORMAT                       = 0x0000400E,
 
+	STATUS_ENV_OK                                          = 0x00009000,
+	STATUS_ENV_FAIL                                        = 0x00009001,
+	STATUS_ENV_FAIL_ARGS_NULL                              = 0x00009002,
+	STATUS_ENV_FAIL_ARGS_EMPTY                             = 0x00009003,
+	STATUS_ENV_FAIL_NOT_FOUND                              = 0x00009004,
+	STATUS_ENV_FAIL_FULL                                   = 0x00009005,
+	STATUS_ENV_FAIL_CANNOT_ALLOC                           = 0x00009006,
+
 	STATUS_FST_OK                                          = 0x0000A000,
 	STATUS_FST_FAIL_ARGS_NULL                              = 0x0000A001,
 	STATUS_FST_FAIL_ARGS_EMPTY                             = 0x0000A002,
@@ -90,10 +98,12 @@ enum tagEP3_STATUS_T {
 };
 typedef signed int                                         EP3_STATUS_T;
 
+typedef struct tagENV_VAR_T ENV_VAR_T;
 typedef struct tagEVT_BSG_T EVT_BSG_T;
 typedef struct tagDEF_LIB_T DEF_LIB_T;
 
 typedef struct tagBASE_GLOBAL_T {
+	ENV_VAR_T *env;
 	EVT_BSG_T *evb;
 	DEF_LIB_T *def;
 } BASE_GLOBAL_T;

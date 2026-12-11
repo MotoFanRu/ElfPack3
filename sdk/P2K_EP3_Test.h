@@ -12,7 +12,7 @@ extern "C" {
 
 #define ASSERT_NULL(condition)                                                 \
 	do {                                                                       \
-		if ((condition) == NULL) {                                             \
+		if ((condition) != NULL) {                                             \
 			P2K_LOG("ASSERT_NULL: %s\n", #condition);                          \
 			exit(RESULT_FAIL);                                                 \
 		}                                                                      \
@@ -20,7 +20,7 @@ extern "C" {
 
 #define ASSERT_NOT_NULL(condition)                                             \
 	do {                                                                       \
-		if ((condition) != NULL) {                                             \
+		if ((condition) == NULL) {                                             \
 			P2K_LOG("ASSERT_NOT_NULL: %s\n", #condition);                      \
 			exit(RESULT_FAIL);                                                 \
 		}                                                                      \
@@ -59,10 +59,14 @@ extern "C" {
 	do {                                                                       \
 		const char *ex = (expected);                                           \
 		const char *ac = (actual);                                             \
-		if (strncmp(ex, ac, strlen(ac)) != 0) {                                \
+		if (                                                                   \
+			(ex == NULL) ||                                                    \
+			(ac == NULL) ||                                                    \
+			(strncmp(ex, ac, strlen(ex) + 1) != 0)                             \
+		) {                                                                    \
 			P2K_LOG(                                                           \
 				"ASSERT_EQ_STR: expected '%s' got '%s' on %s\n",               \
-				ex, ac, #actual                                                \
+				ex ? ex : "<NULL>", ac ? ac : "<NULL>", #actual                \
 			);                                                                 \
 			exit(RESULT_FAIL);                                                 \
 		}                                                                      \

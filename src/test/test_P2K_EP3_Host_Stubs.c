@@ -11,14 +11,14 @@
 
 EP3_INTERNAL void test_suAllocMem(void) {
 	SU_RET_STATUS ret;
-	ASSERT_NULL(suAllocMem(1024 * 1024, &ret));
+	ASSERT_NOT_NULL(suAllocMem(1024 * 1024, &ret));
 	ASSERT_EQ_INT(SU_OK, ret);
 }
 
 EP3_INTERNAL void test_suFreeMem(void) {
 	SU_RET_STATUS ret;
 	void *mem = suAllocMem(1024 * 1024, &ret);
-	ASSERT_NULL(mem);
+	ASSERT_NOT_NULL(mem);
 	ASSERT_EQ_INT(SU_OK, ret);
 
 	suFreeMem(mem);
@@ -27,7 +27,7 @@ EP3_INTERNAL void test_suFreeMem(void) {
 EP3_INTERNAL void test_suCreateQueue(void) {
 	SU_RET_STATUS ret;
 
-	ASSERT_NULL(suCreateQueue(&ret));
+	ASSERT_NOT_NULL(suCreateQueue(&ret));
 	ASSERT_EQ_INT(SU_OK, ret);
 }
 
@@ -35,7 +35,7 @@ EP3_INTERNAL void test_suCreatePortFromQueue(void) {
 	SU_RET_STATUS ret;
 
 	SU_QUEUE_HANDLE queue_handle = suCreateQueue(&ret);
-	ASSERT_NULL(suCreatePortFromQueue(queue_handle, 0xFEED, &ret));
+	ASSERT_NOT_NULL(suCreatePortFromQueue(queue_handle, 0xFEED, &ret));
 	ASSERT_EQ_INT(SU_OK, ret);
 }
 
@@ -60,7 +60,7 @@ EP3_INTERNAL void test_suCreateMessage(void) {
 	SU_QUEUE_HANDLE queue_handle = suCreateQueue(&ret);
 	SU_PORT_HANDLE port_handle = suCreatePortFromQueue(queue_handle, 0xFEED, &ret);
 
-	ASSERT_NULL(suCreateMessage(1024 * 1024, 0, port_handle, &ret));
+	ASSERT_NOT_NULL(suCreateMessage(1024 * 1024, 0, port_handle, &ret));
 	ASSERT_EQ_INT(SU_OK, ret);
 }
 
@@ -71,7 +71,7 @@ EP3_INTERNAL void test_suDeleteMessage(void) {
 	SU_PORT_HANDLE port_handle = suCreatePortFromQueue(queue_handle, 0xFEED, &ret);
 
 	void *msg = suCreateMessage(1024 * 1024, 0, port_handle, &ret);
-	ASSERT_NULL(msg);
+	ASSERT_NOT_NULL(msg);
 	ASSERT_EQ_INT(SU_OK, ret);
 
 	suDeleteMessage(msg, &ret);
@@ -85,7 +85,7 @@ EP3_INTERNAL void test_suSendMessage(void) {
 	SU_PORT_HANDLE port_handle = suCreatePortFromQueue(queue_handle, 0xFEED, &ret);
 
 	void *msg = suCreateMessage(1024 * 1024, 0, port_handle, &ret);
-	ASSERT_NULL(msg);
+	ASSERT_NOT_NULL(msg);
 	ASSERT_EQ_INT(SU_OK, ret);
 
 	suSendMessage(msg, port_handle, &ret);
@@ -97,7 +97,7 @@ EP3_INTERNAL void test_suReceiveMessageFromQueue(void) {
 
 	SU_QUEUE_HANDLE queue_handle = suCreateQueue(&ret);
 	void *msg = suReceiveMessageFromQueue(queue_handle, SU_WAIT_FOREVER, &ret);
-	ASSERT_NULL(msg);
+	ASSERT_NOT_NULL(msg);
 	ASSERT_EQ_INT(SU_OK, ret);
 
 	TASK_REACTOR_MSG_T *task_msg = (TASK_REACTOR_MSG_T *) msg;
@@ -313,8 +313,8 @@ EP3_INTERNAL void test_AFW_InquireRoutingStackByRegId(void) {
 
 EP3_INTERNAL void test_AFW_GetEv(void) {
 	const AFW_EVENT_T *ev = AFW_GetEv(NULL);
-	ASSERT_NULL(ev);
-	ASSERT_NULL(ev->ev_auxd);
+	ASSERT_NOT_NULL(ev);
+	ASSERT_NOT_NULL(ev->ev_auxd);
 	ASSERT_EQ_INT(VIEWER_STARTUP_EVENT, ev->ev_code);
 	ASSERT_EQ_INT(VIEWER_TITLE_MAX_LENGTH + VIEWER_MESSAGE_MAX_LENGTH, ev->ev_bsize);
 	ASSERT_EQ_STR("Title", (const char *) ev->ev_auxd);
@@ -333,7 +333,7 @@ EP3_INTERNAL void test_AFW_CreateInternalQueuedEvPriv(void) {
 		0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00,
 		0x00000000UL, NULL, AFW_BUF_FLAG_READ_ONLY, 1024, data, 0x00
 	));
-	ASSERT_NULL(data);
+	ASSERT_NOT_NULL(data);
 	ASSERT_EQ_INT('Z', data[0]);
 
 	ASSERT_EQ_INT(SYN_SUCCESS, AFW_CreateInternalQueuedEvPriv(
@@ -351,7 +351,7 @@ EP3_INTERNAL void test_APP_InitAppData(void) {
 	const APP_INSTANCE_DATA_T *appd = APP_InitAppData(
 		NULL, 0x00000000UL, 0x0000, 0x00000000UL, 0x0000, 0x00000000UL, 0x00, 0x00, 0x00
 	);
-	ASSERT_NULL(appd);
+	ASSERT_NOT_NULL(appd);
 }
 
 EP3_INTERNAL void test_APP_Start(void) {

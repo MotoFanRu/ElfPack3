@@ -28,6 +28,7 @@ add_library(${PROJECT_NAME} STATIC
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_CFG_Config.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_DEF_Library.c
 
+	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Env_Vars.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Events.c
 
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_File_System.c
@@ -87,6 +88,7 @@ if(BUILD_TESTING)
 	add_p2k_ep3_test(test_bin P2K_EP3_BIN_Loader)
 	add_p2k_ep3_test(test_cfg P2K_EP3_CFG_Config)
 	add_p2k_ep3_test(test_def P2K_EP3_DEF_Library)
+	add_p2k_ep3_test(test_env P2K_EP3_Env_Vars)
 	add_p2k_ep3_test(test_evt P2K_EP3_Events)
 	add_p2k_ep3_test(test_fst P2K_EP3_File_System)
 	add_p2k_ep3_test(test_hst P2K_EP3_Host_Stubs)

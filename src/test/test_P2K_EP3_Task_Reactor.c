@@ -4,7 +4,7 @@
 #include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_TAR_Create_Task_Port_Queue(void) {
-	ASSERT_NULL(TAR_Create_Task_Port_Queue(TASK_REACTOR_PORT_A, TASK_REACTOR_PORT_NAME_A));
+	ASSERT_NOT_NULL(TAR_Create_Task_Port_Queue(TASK_REACTOR_PORT_A, TASK_REACTOR_PORT_NAME_A));
 }
 
 EP3_INTERNAL void test_EP3_Task_Reactor_A(void) {

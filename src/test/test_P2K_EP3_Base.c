@@ -9,7 +9,7 @@ EP3_INTERNAL void test_BSG_Base_Global_Register(void) {
 }
 
 EP3_INTERNAL void test_BSG_Base_Global(void) {
-	ASSERT_NOT_NULL(BSG_Base_Global());
+	ASSERT_NULL(BSG_Base_Global());
 }
 
 EP3_INTERNAL void test_P2K_EP3_Base(void) {
