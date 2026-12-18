@@ -5,9 +5,10 @@
 #include <P2K_EP3_Memory.h>
 #include <P2K_EP3_File_System.h>
 #include <P2K_EP3_CFG_Config.h>
+#include <P2K_EP3_Exec_Manager.h>
 #include <P2K_EP3_BIN_Loader.h>
 
-EP3_INTERNAL EP3_STATUS_T BIN_LDR_Jump_To(LOAD_ARGS_T *args) {
+EP3_INTERNAL EP3_STATUS_T BIN_LDR_Jump_To(EXEC_ARGS_T *args) {
 	/*
 	 * EXL, 15-Nov-2026:
 	 *
@@ -15,9 +16,12 @@ EP3_INTERNAL EP3_STATUS_T BIN_LDR_Jump_To(LOAD_ARGS_T *args) {
 	 * переключить режим процессора из ARM в Thumb. В случае использования
 	 * ARM вместо Thumb или M-CORE этот бит выставлять не имеет смысла.
 	 */
-	const ADDR jump_addr = (args->bit_addr) ? (args->load_addr | ((ADDR) 1)) : args->load_addr;
+	const ADDR jump_addr =
+		(args->largs.bit_addr) ?
+			(args->largs.load_addr | ((ADDR) 1)) :
+			(args->largs.load_addr);
 
-	LU("[EP3 BIN I]: => Run: %s\n", args->fpath);
+	LU("[EP3 BIN I]: => Run: %s\n", args->largs.fpath);
 	L("[EP3 BIN I]:  jump_addr=" PRI_ADDR "\n", (ADDR) jump_addr);
 
 #if !defined(FTR_HOST_BUILD)
@@ -52,7 +56,8 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Jump(LOAD_ARGS_T *args) {
 		return STATUS_BIN_FAIL_ARGS_NULL;
 	}
 
-	args->max_size = 0x1000000; /* 16 MiB */
+	args->min_size = FS_FILE_SIZE_TOO_SMALL;
+	args->max_size = FS_FILE_SIZE_TOO_LARGE;
 	EP3_STATUS_T ret_status = FS_Load_Binary_File(args);
 	if (ret_status != STATUS_FST_OK) {
 		L("[EP3 BIN E]: (FS_Load_Binary_File) ret=0x%08X\n", (UINT32) ret_status);
@@ -77,7 +82,9 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Jump(LOAD_ARGS_T *args) {
 	 * приложения AFW.
 	 */
 
-	ret_status = BIN_LDR_Jump_To(args);
+	EXEC_ARGS_T exec_args = { 0 };
+	exec_args.largs = *args;
+	ret_status = BIN_LDR_Jump_To(&exec_args);
 	UNUSED(ret_status);
 
 	return STATUS_BIN_OK;
@@ -105,7 +112,8 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Load(LOAD_ARGS_T *args) {
 		args->load_mode = (cfg.addr_save) ? LOAD_MODE_CLONE : LOAD_MODE_NONE;
 	}
 
-	args->max_size = 0x1000000; /* 16 MiB */
+	args->min_size = FS_FILE_SIZE_TOO_SMALL;
+	args->max_size = FS_FILE_SIZE_TOO_LARGE;
 
 	/*
 	 * EXL, 15-Nov-2026:
@@ -123,14 +131,34 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Load(LOAD_ARGS_T *args) {
 		return STATUS_BIN_FAIL_LOAD_FILE;
 	}
 
+	EXEC_ARGS_T exec_args = { 0 };
+	exec_args.largs = *args;
+	EXEC_ARGS_T *p_exec_args = &exec_args;
 	if (args->register_it) {
-		L("[EP3 BIN W]: %s\n", "Not yet implemented!");
-		// D("[EP3 BIN D]: %s\n", "Will register binary!");
-		// TODO: Not yet implemented.
+		const EP3_STATUS_T ret_status_register = ECM_Exec_Register(&exec_args);
+		if (ret_status_register != STATUS_ECM_OK) {
+			L("[EP3 BIN E]: (ECM_Exec_Register) ret=0x%08X\n", (UINT32) ret_status_register);
+		}
+		const EP3_STATUS_T ret_status_find = ECM_Exec_Find(&p_exec_args, args->fpath);
+		if (ret_status_find != STATUS_ECM_OK) {
+			L("[EP3 BIN E]: (ECM_Exec_Find) ret=0x%08X\n", (UINT32) ret_status_find);
+		}
+		if ((ret_status_register != STATUS_ECM_OK) || (ret_status_find != STATUS_ECM_OK)) {
+			if (ret_status_register == STATUS_ECM_OK) {
+				ECM_Exec_Unregister(args->fpath);
+			}
+			if (args->load_mode == LOAD_MODE_ALLOC) {
+				MEM_Free((void *) args->load_addr);
+			}
+			if (args->load_mode == LOAD_MODE_CLONE) {
+				MEM_Restore((void *) args->load_addr, (void *) args->save_addr, args->load_size);
+			}
+			return STATUS_BIN_FAIL_REGISTER;
+		}
 	}
 
-	ret_status = BIN_LDR_Jump_To(args);
-	if (ret_status == STATUS_BIN_FREE_MEMORY) {
+	ret_status = BIN_LDR_Jump_To(p_exec_args);
+	if (ret_status == STATUS_EXE_FREE_MEMORY) {
 		EP3_API_BIN_Free(args);
 	}
 
@@ -145,11 +173,6 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Free(LOAD_ARGS_T *args) {
 		return STATUS_BIN_FAIL_ARGS_NULL;
 	}
 
-	if (args->register_it) {
-		L("[EP3 BIN W]: %s\n", "Not yet implemented!");
-		// D("[EP3 BIN D]: %s\n", "Will unregister binary!");
-		// TODO: Not yet implemented.
-	}
 	if (args->load_mode == LOAD_MODE_ALLOC) {
 		D("[EP3 BIN D]: %s\n", "Freed memory!");
 		D("[EP3 BIN D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
@@ -160,6 +183,13 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Free(LOAD_ARGS_T *args) {
 		D("[EP3 BIN D]:  load_addr=" PRI_ADDR "\n", (ADDR) args->load_addr);
 		D("[EP3 BIN D]:  save_addr=" PRI_ADDR "\n", (ADDR) args->save_addr);
 		MEM_Restore((void *) args->load_addr, (void *) args->save_addr, args->load_size);
+	}
+	if (args->register_it) {
+		const EP3_STATUS_T ret_status = ECM_Exec_Unregister(args->fpath);
+		if (ret_status != STATUS_ECM_OK) {
+			L("[EP3 BIN E]: (ECM_Exec_Deregister) ret=0x%08X\n", (UINT32) ret_status);
+			return STATUS_BIN_FAIL_DEREGISTER;
+		}
 	}
 
 	return STATUS_BIN_OK;

@@ -403,15 +403,14 @@ EP3_INTERNAL EP3_STATUS_T DEF_LIB_Load(DEF_LIB_T *def, const char *file_name) {
 		return STATUS_DEF_FAIL_ARGS_EMPTY;
 	}
 
-	WCHAR file_path[FS_COMPONENT_PATH_MAX] = { UNICODE_NULL };
-	EP3_STATUS_T ret_status = FS_Find_Component(file_path, file_name);
+	LOAD_ARGS_T args;
+	EP3_STATUS_T ret_status = FS_Find_Component(&args, file_name);
 	if (ret_status != STATUS_FST_OK) {
 		V("[EP3 DEF E]:", "Not found: %s\n\nerror=0x%08X", file_name, (UINT32) ret_status);
 		return ret_status;
 	}
 
-	LOAD_ARGS_T args;
-	args.fpath = file_path;
+	args.min_size = FS_FILE_SIZE_TOO_SMALL;
 	args.max_size = 0x10000; /* 64 KiB. */
 	args.load_mode = LOAD_MODE_ALLOC;
 	ret_status = FS_Load_Text_File(&args);

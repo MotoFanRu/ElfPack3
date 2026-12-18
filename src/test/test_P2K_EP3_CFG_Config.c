@@ -2,6 +2,7 @@
 #include <P2K_DL_File_System.h>
 #include <P2K_UIS_Ustring_Portable.h>
 
+#include <P2K_EP3_File_System.h>
 #include <P2K_EP3_CFG_Config.h>
 #include <P2K_EP3_Test.h>
 
@@ -136,10 +137,12 @@ EP3_INTERNAL void test_CFG_Read_Integer(void) {
 
 EP3_INTERNAL void test_CFG_Parse_Libpath(void) {
 	CFG_GEN_T cfg;
-	char path_1[CFG_MAX_LIB_PATH_LENGTH] = { ASCII_NULL };
-	char path_2[CFG_MAX_LIB_PATH_LENGTH] = { ASCII_NULL };
-	char path_3[CFG_MAX_LIB_PATH_LENGTH] = { ASCII_NULL };
+	char path_1[BSG_MAX_DIR_PATH_LENGTH] = { ASCII_NULL };
+	char path_2[BSG_MAX_DIR_PATH_LENGTH] = { ASCII_NULL };
+	char path_3[BSG_MAX_DIR_PATH_LENGTH] = { ASCII_NULL };
 	memset(&cfg, 0, sizeof(CFG_GEN_T));
+	cfg.libpath_max = 3;
+	cfg.libpath = malloc(sizeof(CFG_LIB_PATH_T) * cfg.libpath_max);
 
 	const char *test_01 = "\n";
 	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY, CFG_Parse_Libpath(&cfg, test_01));
@@ -248,12 +251,14 @@ EP3_INTERNAL void test_CFG_Parse_Libpath(void) {
 	ASSERT_EQ_STR("/a/elf/lib", path_1);
 	ASSERT_EQ_STR("/b/elf/lib", path_2);
 	ASSERT_EQ_STR("/c/elf/lib/long", path_3);
+
+	free(cfg.libpath);
 }
 
 EP3_INTERNAL void test_CFG_Parse_Autorun(void) {
 	CFG_AUTO_RUN_T run;
-	char path[CFG_MAX_AUTO_RUN_PATH_LENGTH] = { ASCII_NULL };
-	char args[CFG_MAX_AUTO_RUN_PATH_LENGTH] = { ASCII_NULL };
+	char path[BSG_MAX_FILE_PATH_LENGTH] = { ASCII_NULL };
+	char args[BSG_MAX_FILE_PATH_LENGTH] = { ASCII_NULL };
 	memset(&run, 0, sizeof(CFG_AUTO_RUN_T));
 
 	const char *test_01 = "\n";
@@ -337,7 +342,7 @@ EP3_INTERNAL void test_CFG_Parse_Autorun(void) {
 	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_15));
 	PORTABLE_u_utoa(run.path, path);
 	PORTABLE_u_utoa(run.args, args);
-	ASSERT_EQ_STR("/a/test_long_long_long_long_long_long_long_long_long_long_long_", path);
+	ASSERT_EQ_STR("/a/test_long_long_long_long_long_long_long_long", path);
 	ASSERT_EQ_STR("arg1 arg2 arg3", args);
 	ASSERT_EQ_INT(0xA0000000, run.event);
 
@@ -348,7 +353,7 @@ EP3_INTERNAL void test_CFG_Parse_Autorun(void) {
 	PORTABLE_u_utoa(run.path, path);
 	PORTABLE_u_utoa(run.args, args);
 	ASSERT_EQ_STR("/a/test.elf", path);
-	ASSERT_EQ_STR("arg1 arg2 arg3 long long long long long long long long long lon", args);
+	ASSERT_EQ_STR("arg1 arg2 arg3 long long long long long long lo", args);
 	ASSERT_EQ_INT(0xA0000000, run.event);
 
 	const char *test_17 =
@@ -358,8 +363,8 @@ EP3_INTERNAL void test_CFG_Parse_Autorun(void) {
 	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Parse_Autorun(&run, test_17));
 	PORTABLE_u_utoa(run.path, path);
 	PORTABLE_u_utoa(run.args, args);
-	ASSERT_EQ_STR("/a/test_long_long_long_long_long_long_long_long_long_long_long_", path);
-	ASSERT_EQ_STR("arg1 arg2 arg3 long long long long long long long long long lon", args);
+	ASSERT_EQ_STR("/a/test_long_long_long_long_long_long_long_long", path);
+	ASSERT_EQ_STR("arg1 arg2 arg3 long long long long long long lo", args);
 	ASSERT_EQ_INT(0xA0000000, run.event);
 }
 
@@ -373,8 +378,9 @@ EP3_INTERNAL void test_CFG_General_Parse(void) {
 	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_LIBPATH, CFG_General_Parse(&cfg, test_02));
 
 	const char *test_03 = "autorun \r\n";
-	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_AUTORUN, CFG_General_Parse(&cfg, test_03));
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_PARSE_AUTORUN_IS_FULL, CFG_General_Parse(&cfg, test_03));
 
+	memset(&cfg, 0, sizeof(CFG_GEN_T));
 	char ascii_buf[1024];
 	const char *test_04 =
 		"# Dynamic and maximum number of entities within the global symbol library.\r\n"
@@ -421,6 +427,8 @@ EP3_INTERNAL void test_CFG_General_Parse(void) {
 	ASSERT_EQ_INT(0x00000000, cfg.autorun[1].event);
 	ASSERT_EQ_INT(UNICODE_NULL, cfg.autorun[1].args[0]);
 	ASSERT_EQ_INT(UNICODE_NULL, cfg.autorun[1].args[1]);
+	free(cfg.libpath);
+	free(cfg.autorun);
 
 	memset(&cfg, 0, sizeof(CFG_GEN_T));
 	const char *test_05 =
@@ -457,6 +465,8 @@ EP3_INTERNAL void test_CFG_General_Parse(void) {
 	ASSERT_EQ_INT(0x00000000, cfg.autorun[0].event);
 	ASSERT_EQ_INT(UNICODE_NULL, cfg.autorun[0].args[0]);
 	ASSERT_EQ_INT(UNICODE_NULL, cfg.autorun[0].args[1]);
+	free(cfg.libpath);
+	free(cfg.autorun);
 }
 
 EP3_INTERNAL void test_CFG_Executable_Parse(void) {
@@ -538,9 +548,17 @@ EP3_INTERNAL void test_CFG_General_Load(void) {
 	ASSERT_EQ_INT(STATUS_FST_FAIL_FILE_TOO_SMALL_OR_NOT_EXIST, CFG_General_Load(&cfg, "ep3_small.cfg"));
 
 	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_General_Load(&cfg, EP3_ELF_LDR_CFG_NAME));
+	free(cfg.libpath);
+	free(cfg.autorun);
 	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_General_Load(&cfg, "ep3_crlf.cfg"));
+	free(cfg.libpath);
+	free(cfg.autorun);
 	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_General_Load(&cfg, "ep3_no_lf.cfg"));
+	free(cfg.libpath);
+	free(cfg.autorun);
 	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_General_Load(&cfg, "ep3_no_crlf.cfg"));
+	free(cfg.libpath);
+	free(cfg.autorun);
 }
 
 EP3_INTERNAL void test_CFG_Executable_Load(void) {
@@ -550,7 +568,7 @@ EP3_INTERNAL void test_CFG_Executable_Load(void) {
 	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_EMPTY, CFG_Executable_Load(&cfg, NULL));
 	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_EMPTY, CFG_Executable_Load(&cfg, L""));
 
-	ASSERT_EQ_INT(STATUS_FST_FAIL_FILE_PATH_LENGTH, CFG_Executable_Load(
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_WRONG, CFG_Executable_Load(
 		&cfg,
 		L"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 		L"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -568,7 +586,7 @@ EP3_INTERNAL void test_CFG_Executable_Load(void) {
 }
 
 EP3_INTERNAL void test_CFG_Make_Config_Path(void) {
-	WCHAR cfg[DL_FS_MAX_PATH_NAME_LENGTH] = { UNICODE_NULL };
+	WCHAR cfg[BSG_MAX_FILE_PATH_LENGTH] = { UNICODE_NULL };
 	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_NULL, CFG_Make_Config_Path(NULL, NULL, NULL));
 	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_EMPTY, CFG_Make_Config_Path(cfg, NULL, NULL));
 	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_EMPTY, CFG_Make_Config_Path(cfg, L"", NULL));
@@ -589,14 +607,15 @@ EP3_INTERNAL void test_CFG_Make_Config_Path(void) {
 
 EP3_INTERNAL void test_EP3_API_CFG_BIN_Save(void) {
 	LOAD_ARGS_T args;
-	args.fpath = NULL;
-	args.wargs = NULL;
+	args.fpath[0] = UNICODE_NULL;
+	args.wargs[0] = UNICODE_NULL;
 	args.load_addr = (ADDR) 0xAABBCCDDUL;
 	args.save_addr = (ADDR) 0xEEFF0011UL;
 	args.load_size = 1024;
 	args.load_mode = LOAD_MODE_NONE;
 	args.bit_addr = TRUE;
 	args.register_it = FALSE;
+	args.min_size = FS_FILE_SIZE_TOO_SMALL;
 	args.max_size = CFG_MAX_FILE_SIZE;
 
 	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_NULL, EP3_API_CFG_BIN_Save(NULL, 0UL, NULL));
@@ -613,8 +632,8 @@ EP3_INTERNAL void test_EP3_API_CFG_BIN_Load(void) {
 	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_WRONG, EP3_API_CFG_BIN_Load((void *) &args, 0UL, NULL));
 
 	ASSERT_EQ_INT(STATUS_CFG_OK, EP3_API_CFG_BIN_Load(&args, sizeof(LOAD_ARGS_T), L"test_1.elf"));
-	ASSERT_NULL(args.fpath);
-	ASSERT_NULL(args.wargs);
+	ASSERT_EQ_INT(UNICODE_NULL, args.fpath[0]);
+	ASSERT_EQ_INT(UNICODE_NULL, args.wargs[0]);
 	ASSERT_EQ_INT((ADDR) 0xAABBCCDDUL, args.load_addr);
 	ASSERT_EQ_INT((ADDR) 0xEEFF0011UL, args.save_addr);
 	ASSERT_EQ_INT(1024, args.load_size);
@@ -624,8 +643,8 @@ EP3_INTERNAL void test_EP3_API_CFG_BIN_Load(void) {
 	ASSERT_EQ_INT(CFG_MAX_FILE_SIZE, args.max_size);
 
 	ASSERT_EQ_INT(STATUS_CFG_OK, EP3_API_CFG_BIN_Load(&args, sizeof(LOAD_ARGS_T), L"test_2.ldr"));
-	ASSERT_NULL(args.fpath);
-	ASSERT_NULL(args.wargs);
+	ASSERT_EQ_INT(UNICODE_NULL, args.fpath[0]);
+	ASSERT_EQ_INT(UNICODE_NULL, args.wargs[0]);
 	ASSERT_EQ_INT((ADDR) 0xAABBCCDDUL, args.load_addr);
 	ASSERT_EQ_INT((ADDR) 0xEEFF0011UL, args.save_addr);
 	ASSERT_EQ_INT(1024, args.load_size);

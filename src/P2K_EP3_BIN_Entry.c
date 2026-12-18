@@ -66,8 +66,8 @@ EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void) {
 	 * Ищем нужный компонент в файловой системе телефона. Если ничего не нашли,
 	 * просто выводим ошибку в лог вместо дисплея телефона и ничего не делаем.
 	 */
-	WCHAR file_path[FS_COMPONENT_PATH_MAX];
-	if (FS_Find_Component(file_path, EP3_ELF_LDR_NAME) != STATUS_FST_OK) {
+	LOAD_ARGS_T args = { 0 };
+	if (FS_Find_Component(&args, EP3_ELF_LDR_NAME) != STATUS_FST_OK) {
 		L("[EP3 BNE E]: Not found: %s", EP3_ELF_LDR_NAME);
 		return;
 	}
@@ -81,8 +81,6 @@ EP3_ENTRY_POINT void EP3_BIN_Entry_MainRegister(void) {
 	 * в режиме `-mthumb` вместо `-marm` мы должны установить бит, который
 	 * сделает загружаемый адрес нечётным для Thumb.
 	 */
-	LOAD_ARGS_T args = { 0 };
-	args.fpath = file_path;
 
 #if defined(FTR_LOAD_TO_ADDR)
 	args.load_addr = (ADDR) FTR_LOAD_TO_ADDR;

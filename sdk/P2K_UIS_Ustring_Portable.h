@@ -76,32 +76,29 @@ static inline char *PORTABLE_u_utoa(const WCHAR *src, char *dst) {
 	return dst;
 }
 
-static inline WCHAR *PORTABLE_u_dirname(const WCHAR *src, WCHAR *dst) {
-	if (src == NULL || dst == NULL) {
-		return dst;
+static inline INT32 PORTABLE_u_strcmp(const WCHAR *s1, const WCHAR *s2) {
+	if ((s1 == NULL) || (s2 == NULL)) {
+		return 0;
 	}
-
-	INT32 len = PORTABLE_u_strlen(src);
-	INT32 slash_idx = -1;
-
-	for (INT32 i = len - 1; i >= 0; i--) {
-		if (src[i] == (WCHAR) '/') {
-			slash_idx = i;
-			break;
-		}
+	while((*s1 == *s2) && (*s1)) {
+		s1++;
+		s2++;
 	}
+	return ((*s1) - (*s2));
+}
 
-	if (slash_idx <= 0) {
-		dst[0] = UNICODE_NULL;
-		return dst;
+static inline INT32 PORTABLE_u_strncmp(const WCHAR *s1, const WCHAR *s2, INT32 len) {
+	if (!len) {
+		return 0;
 	}
-
-	for (INT32 i = 0; i < slash_idx; i++) {
-		dst[i] = src[i];
+	if ((s1 == NULL) || (s2 == NULL)) {
+		return 0;
 	}
-	dst[slash_idx] = UNICODE_NULL;
-
-	return dst;
+	while((*s1 == *s2) && (*s1) && (--len)) {
+		s1++;
+		s2++;
+	}
+	return ((*s1) - (*s2));
 }
 
 #ifdef __cplusplus

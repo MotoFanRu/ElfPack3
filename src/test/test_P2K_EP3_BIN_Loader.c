@@ -2,15 +2,16 @@
 
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_Memory.h>
+#include <P2K_EP3_Exec_Manager.h>
 #include <P2K_EP3_BIN_Loader.h>
 #include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_BIN_LDR_Jump_To(void) {
-	LOAD_ARGS_T args = { 0 };
+	EXEC_ARGS_T args = { 0 };
 
 	ASSERT_EQ_INT(STATUS_BIN_OK, BIN_LDR_Jump_To(&args));
 
-	args.fpath = L"hello.bin";
+	memcpy(args.largs.fpath, L"hello.bin", sizeof(WCHAR) * 10);
 	ASSERT_EQ_INT(STATUS_BIN_OK, BIN_LDR_Jump_To(&args));
 }
 
@@ -24,12 +25,12 @@ EP3_INTERNAL void test_EP3_API_BIN_Jump(void) {
 	__attribute__((aligned(4)))
 	BYTE buffer[4096];
 
-	args.fpath = L"hello.bin";
+	memcpy(args.fpath, L"hello.bin", sizeof(WCHAR) * 10);
 	args.load_addr = (ADDR) buffer;
 	args.load_mode = LOAD_MODE_NONE;
 	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Jump(&args));
 
-	args.fpath = L"hello.bin";
+	memcpy(args.fpath, L"hello.bin", sizeof(WCHAR) * 10);
 	args.load_addr = NULL_ADDR;
 	args.load_mode = LOAD_MODE_ALLOC;
 	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Jump(&args));
@@ -37,7 +38,7 @@ EP3_INTERNAL void test_EP3_API_BIN_Jump(void) {
 	MEM_Free((void *) args.load_addr);
 
 	memset(buffer, 'Z', 4096);
-	args.fpath = L"hello.bin";
+	memcpy(args.fpath, L"hello.bin", sizeof(WCHAR) * 10);
 	args.load_addr = (ADDR) buffer;
 	args.load_mode = LOAD_MODE_CLONE;
 	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Jump(&args));
@@ -57,12 +58,13 @@ EP3_INTERNAL void test_EP3_API_BIN_Load(void) {
 	__attribute__((aligned(4)))
 	BYTE buffer[4096];
 
-	args.fpath = L"hello.bin";
+	memcpy(args.fpath, L"hello.bin", sizeof(WCHAR) * 10);
 	args.load_addr = (ADDR) buffer;
 	args.load_mode = LOAD_MODE_NONE;
 	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Load(&args));
 
-	// TODO: Check somehow the binary registration?
+	args.register_it = TRUE;
+	ASSERT_EQ_INT(STATUS_BIN_FAIL_REGISTER, EP3_API_BIN_Load(&args));
 }
 
 EP3_INTERNAL void test_EP3_API_BIN_Free(void) {
@@ -70,7 +72,7 @@ EP3_INTERNAL void test_EP3_API_BIN_Free(void) {
 
 	ASSERT_EQ_INT(STATUS_BIN_FAIL_ARGS_NULL, EP3_API_BIN_Free(NULL));
 
-	args.fpath = L"hello.bin";
+	memcpy(args.fpath, L"hello.bin", sizeof(WCHAR) * 10);
 	args.load_addr = NULL_ADDR;
 	args.load_mode = LOAD_MODE_ALLOC;
 	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Load(&args));
@@ -81,7 +83,7 @@ EP3_INTERNAL void test_EP3_API_BIN_Free(void) {
 	__attribute__((aligned(4)))
 	BYTE buffer[4096];
 	memset(buffer, 'Z', 4096);
-	args.fpath = L"hello.bin";
+	memcpy(args.fpath, L"hello.bin", sizeof(WCHAR) * 10);
 	args.load_addr = (ADDR) buffer;
 	args.load_mode = LOAD_MODE_CLONE;
 	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Load(&args));
@@ -90,7 +92,16 @@ EP3_INTERNAL void test_EP3_API_BIN_Free(void) {
 	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Free(&args));
 	ASSERT_EQ_INT('Z', ((BYTE *) args.load_addr)[2]);
 
-	// TODO: Check somehow the binary unregistration?
+	memset(buffer, 'Z', 4096);
+	memcpy(args.fpath, L"hello.bin", sizeof(WCHAR) * 10);
+	args.load_addr = (ADDR) buffer;
+	args.load_mode = LOAD_MODE_CLONE;
+	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Load(&args));
+	ASSERT_EQ_INT('l', ((BYTE *) args.load_addr)[2]);
+	ASSERT_EQ_INT('Z', ((BYTE *) args.save_addr)[2]);
+	args.register_it = TRUE;
+	ASSERT_EQ_INT(STATUS_BIN_FAIL_DEREGISTER, EP3_API_BIN_Free(&args));
+	ASSERT_EQ_INT('Z', ((BYTE *) args.load_addr)[2]);
 }
 
 EP3_INTERNAL void test_P2K_EP3_BIN_Loader(void) {

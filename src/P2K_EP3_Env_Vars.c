@@ -27,7 +27,7 @@ EP3_EXTERNAL EP3_STATUS_T ENV_Vars_Init(ENV_VAR_T *env, const UINT16 max) {
 	env->vars = MEM_Alloc(max * sizeof(ENV_VAR_ENTITY_T));
 	if (IS_NULL(env->vars)) {
 		L("[EP3 ENV E]: Cannot alloc: %d\n", max * sizeof(ENV_VAR_ENTITY_T));
-		return STATUS_ENV_FAIL_CANNOT_ALLOC;
+		return STATUS_ENV_FAIL_CANT_ALLOC;
 	}
 
 	memset(env->vars, 0, max * sizeof(ENV_VAR_ENTITY_T));

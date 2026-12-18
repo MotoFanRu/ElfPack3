@@ -30,10 +30,9 @@ add_library(${PROJECT_NAME} STATIC
 
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Env_Vars.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Events.c
-
+	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Exec_Manager.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_File_System.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Host_Stubs.c
-
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Keyboard.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Logger.c
 	${CMAKE_CURRENT_SOURCE_DIR}/../P2K_EP3_Memory.c
@@ -90,6 +89,7 @@ if(BUILD_TESTING)
 	add_p2k_ep3_test(test_def P2K_EP3_DEF_Library)
 	add_p2k_ep3_test(test_env P2K_EP3_Env_Vars)
 	add_p2k_ep3_test(test_evt P2K_EP3_Events)
+	add_p2k_ep3_test(test_ecm P2K_EP3_Exec_Manager)
 	add_p2k_ep3_test(test_fst P2K_EP3_File_System)
 	add_p2k_ep3_test(test_hst P2K_EP3_Host_Stubs)
 	add_p2k_ep3_test(test_kbd P2K_EP3_Keyboard)

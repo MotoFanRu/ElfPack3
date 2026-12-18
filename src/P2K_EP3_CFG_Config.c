@@ -1,7 +1,6 @@
 #include <P2K_SDK_Base.h>
 #include <P2K_Logger.h>
 #include <P2K_C_Lib_Portable.h>
-#include <P2K_DL_File_System.h>
 #include <P2K_UIS_Ustring_Portable.h>
 
 #include <P2K_EP3_Base.h>
@@ -94,9 +93,9 @@ EP3_INTERNAL UINT32 CFG_Read_Integer(const char **p) {
 EP3_INTERNAL EP3_STATUS_T CFG_Parse_Libpath(CFG_GEN_T *cfg, const char *p) {
 	cfg->libpath_cnt = 0;
 
-	char token_path[CFG_MAX_LIB_PATH_LENGTH] = { ASCII_NULL };
+	char token_path[BSG_MAX_DIR_PATH_LENGTH] = { ASCII_NULL };
 
-	if (IS_ZERO(CFG_Read_Token(token_path, &p, CFG_MAX_LIB_PATH_LENGTH))) {
+	if (IS_ZERO(CFG_Read_Token(token_path, &p, BSG_MAX_DIR_PATH_LENGTH))) {
 		P();
 		return STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY;
 	}
@@ -104,7 +103,7 @@ EP3_INTERNAL EP3_STATUS_T CFG_Parse_Libpath(CFG_GEN_T *cfg, const char *p) {
 	PORTABLE_u_atou(token_path, cfg->libpath[0].path);
 	D("[EP3 CFG D]:  libpath %d: %s\n", cfg->libpath_cnt, token_path);
 
-	if (IS_ZERO(CFG_Read_Token(token_path, &p, CFG_MAX_LIB_PATH_LENGTH))) {
+	if (IS_ZERO(CFG_Read_Token(token_path, &p, BSG_MAX_DIR_PATH_LENGTH))) {
 		P();
 		return STATUS_CFG_OK_PARSE;
 	}
@@ -112,7 +111,7 @@ EP3_INTERNAL EP3_STATUS_T CFG_Parse_Libpath(CFG_GEN_T *cfg, const char *p) {
 	PORTABLE_u_atou(token_path, cfg->libpath[1].path);
 	D("[EP3 CFG D]:  libpath %d: %s\n", cfg->libpath_cnt, token_path);
 
-	if (IS_ZERO(CFG_Read_Token(token_path, &p, CFG_MAX_LIB_PATH_LENGTH))) {
+	if (IS_ZERO(CFG_Read_Token(token_path, &p, BSG_MAX_DIR_PATH_LENGTH))) {
 		P();
 		return STATUS_CFG_OK_PARSE;
 	}
@@ -124,8 +123,8 @@ EP3_INTERNAL EP3_STATUS_T CFG_Parse_Libpath(CFG_GEN_T *cfg, const char *p) {
 }
 
 EP3_INTERNAL EP3_STATUS_T CFG_Parse_Autorun(CFG_AUTO_RUN_T *run, const char *p) {
-	char token_path[CFG_MAX_AUTO_RUN_PATH_LENGTH] = { ASCII_NULL };
-	if (IS_ZERO(CFG_Read_Token(token_path, &p, CFG_MAX_AUTO_RUN_PATH_LENGTH))) {
+	char token_path[BSG_MAX_FILE_PATH_LENGTH] = { ASCII_NULL };
+	if (IS_ZERO(CFG_Read_Token(token_path, &p, BSG_MAX_FILE_PATH_LENGTH))) {
 		P();
 		return STATUS_CFG_FAIL_PARSE_TOKEN_EMPTY;
 	}
@@ -145,8 +144,8 @@ EP3_INTERNAL EP3_STATUS_T CFG_Parse_Autorun(CFG_AUTO_RUN_T *run, const char *p) 
 	D("[EP3 CFG D]:  autorun event: 0x%08X\n", run->event);
 
 	run->args[0] = UNICODE_NULL;
-	char token_args[CFG_MAX_AUTO_RUN_ARGS_LENGTH] = { ASCII_NULL };
-	if (IS_ZERO(CFG_Read_Token_With_Spaces(token_args, &p, CFG_MAX_AUTO_RUN_ARGS_LENGTH))) {
+	char token_args[BSG_MAX_ARGS_LENGTH] = { ASCII_NULL };
+	if (IS_ZERO(CFG_Read_Token_With_Spaces(token_args, &p, BSG_MAX_ARGS_LENGTH))) {
 		D("[EP3 CFG D]:  autorun args: %s\n", "(empty)");
 		return STATUS_CFG_OK_PARSE;
 	}
@@ -171,6 +170,16 @@ EP3_INTERNAL EP3_STATUS_T CFG_General_Parse(CFG_GEN_T *cfg, const char *buf) {
 	const char *p = buf;
 	UINT32 autorun_cnt = 0;
 
+	cfg->libpath_max = 3;
+	cfg->libpath = (CFG_LIB_PATH_T *) MEM_Alloc(sizeof(CFG_LIB_PATH_T) * cfg->libpath_max);
+	if (IS_NULL(cfg->libpath)) {
+		P();
+		return STATUS_CFG_FAIL_CANT_ALLOCATE;
+	}
+	memset(cfg->libpath, 0, sizeof(CFG_LIB_PATH_T) * cfg->libpath_max);
+
+	BOOL is_max_exe_parsed = FALSE;
+	EP3_STATUS_T ret_status = STATUS_CFG_OK_PARSE;
 	while (*p) {
 		if (CFG_Directive(p)) {
 			const char *max_def = "max_def ";
@@ -185,10 +194,25 @@ EP3_INTERNAL EP3_STATUS_T CFG_General_Parse(CFG_GEN_T *cfg, const char *buf) {
 				const char *t = line + CFG_VALUE_OFFSET;
 				cfg->max_def = CFG_Read_Integer(&t);
 				D("[EP3 CFG D]:  max_def=%d\n", cfg->max_def);
-			} else if (IS_ZERO(PORTABLE_strncmp(p, max_exe, CFG_VALUE_OFFSET))) {
+			} else if (IS_ZERO(PORTABLE_strncmp(p, max_exe, CFG_VALUE_OFFSET)) && !is_max_exe_parsed) {
 				const char *t = line + CFG_VALUE_OFFSET;
 				cfg->max_exe = CFG_Read_Integer(&t);
 				D("[EP3 CFG D]:  max_exe=%d\n", cfg->max_exe);
+				cfg->autorun_max = cfg->max_exe;
+				D("[EP3 CFG D]:  autorun_max=%d\n", cfg->autorun_max);
+				if (IS_ZERO(cfg->autorun_max)) {
+					P();
+					ret_status = STATUS_CFG_FAIL_PARSE_AUTORUN_IS_FULL;
+					break;
+				}
+				cfg->autorun = (CFG_AUTO_RUN_T *) MEM_Alloc(sizeof(CFG_AUTO_RUN_T) * cfg->autorun_max);
+				if (IS_NULL(cfg->autorun)) {
+					P();
+					ret_status = STATUS_CFG_FAIL_CANT_ALLOCATE;
+					break;
+				}
+				memset(cfg->autorun, 0, sizeof(CFG_AUTO_RUN_T) * cfg->autorun_max);
+				is_max_exe_parsed = TRUE;
 			} else if (IS_ZERO(PORTABLE_strncmp(p, max_env, CFG_VALUE_OFFSET))) {
 				const char *t = line + CFG_VALUE_OFFSET;
 				cfg->max_env = CFG_Read_Integer(&t);
@@ -197,17 +221,20 @@ EP3_INTERNAL EP3_STATUS_T CFG_General_Parse(CFG_GEN_T *cfg, const char *buf) {
 				const char *t = line + CFG_VALUE_OFFSET;
 				if (CFG_Parse_Libpath(cfg, t) != STATUS_CFG_OK_PARSE) {
 					P();
-					return STATUS_CFG_FAIL_PARSE_LIBPATH;
+					ret_status = STATUS_CFG_FAIL_PARSE_LIBPATH;
+					break;
 				}
 			} else if (IS_ZERO(PORTABLE_strncmp(p, autorun, CFG_VALUE_OFFSET))) {
-				if (autorun_cnt >= CFG_MAX_AUTO_RUN_ENTRIES) {
+				if (autorun_cnt >= cfg->autorun_max) {
 					P();
-					return STATUS_CFG_FAIL_PARSE_AUTORUN_IS_FULL;
+					ret_status = STATUS_CFG_FAIL_PARSE_AUTORUN_IS_FULL;
+					break;
 				}
 				const char *t = line + CFG_VALUE_OFFSET;
 				if (CFG_Parse_Autorun(&cfg->autorun[autorun_cnt], t) != STATUS_CFG_OK_PARSE) {
 					P();
-					return STATUS_CFG_FAIL_PARSE_AUTORUN;
+					ret_status = STATUS_CFG_FAIL_PARSE_AUTORUN;
+					break;
 				}
 				autorun_cnt++;
 			}
@@ -215,11 +242,23 @@ EP3_INTERNAL EP3_STATUS_T CFG_General_Parse(CFG_GEN_T *cfg, const char *buf) {
 		PORTABLE_Line_Next(&p);
 	}
 
-	cfg->autorun_cnt = autorun_cnt;
-
-	D("[EP3 CFG D]:  autorun cnt: %d\n", cfg->autorun_cnt);
-
-	return STATUS_CFG_OK_PARSE;
+	if (ret_status != STATUS_CFG_OK_PARSE) {
+		P();
+		if (IS_NOT_NULL(cfg->libpath)) {
+			P();
+			MEM_Free(cfg->libpath);
+			cfg->libpath = NULL;
+		}
+		if (IS_NOT_NULL(cfg->autorun)) {
+			P();
+			MEM_Free(cfg->autorun);
+			cfg->autorun = NULL;
+		}
+	} else {
+		cfg->autorun_cnt = autorun_cnt;
+		D("[EP3 CFG D]:  autorun cnt: %d\n", cfg->autorun_cnt);
+	}
+	return ret_status;
 }
 
 EP3_INTERNAL EP3_STATUS_T CFG_Executable_Parse(CFG_EXE_T *cfg, const char *buf) {
@@ -279,17 +318,17 @@ EP3_EXTERNAL EP3_STATUS_T CFG_General_Load(CFG_GEN_T *cfg, const char *file_name
 
 	memset(cfg, 0, sizeof(CFG_GEN_T));
 
-	WCHAR file_path[FS_COMPONENT_PATH_MAX];
-	EP3_STATUS_T ret_status = FS_Find_Component(file_path, file_name);
+	LOAD_ARGS_T args = { 0 };
+	EP3_STATUS_T ret_status = FS_Find_Component(&args, file_name);
 	if (ret_status != STATUS_FST_OK) {
 		D("[EP3 CFG E]: Not found: %s\n", file_name);
 		D("[EP3 CFG E]: (FS_Find_Component) ret=0x%08X\n", (UINT32) ret_status);
 		return ret_status;
 	}
 
-	LOAD_ARGS_T args = { 0 };
-	args.fpath = file_path;
+	args.min_size = FS_FILE_SIZE_TOO_SMALL;
 	args.max_size = 0x1000; /* 4 KiB */
+	args.min_size = FS_FILE_SIZE_TOO_SMALL;
 	args.load_mode = LOAD_MODE_ALLOC;
 	ret_status = FS_Load_Text_File(&args);
 	if (ret_status != STATUS_FST_OK) {
@@ -308,7 +347,7 @@ EP3_EXTERNAL EP3_STATUS_T CFG_General_Load(CFG_GEN_T *cfg, const char *file_name
 
 	MEM_Free((void *) args.load_addr);
 
-	DU("[EP3 CFG D]: %s\n", file_path);
+	DU("[EP3 CFG D]: %s\n", args.fpath);
 	D("[EP3 CFG D]:  max_def=%d\n", cfg->max_def);
 	D("[EP3 CFG D]:  max_exe=%d\n", cfg->max_exe);
 	D("[EP3 CFG D]:  max_env=%d\n", cfg->max_env);
@@ -329,11 +368,15 @@ EP3_EXTERNAL EP3_STATUS_T CFG_Executable_Load(CFG_EXE_T *cfg, const WCHAR *exe_f
 		P();
 		return STATUS_CFG_FAIL_ARGS_EMPTY;
 	}
-
 	memset(cfg, 0, sizeof(CFG_EXE_T));
 
 	INT32 len_path = PORTABLE_u_strlen(exe_file_path);
-	WCHAR cfg_path[DL_FS_MAX_PATH_NAME_LENGTH] = { UNICODE_NULL };
+	if ((len_path + 4) >= BSG_MAX_FILE_PATH_LENGTH) {
+		P();
+		return STATUS_CFG_FAIL_ARGS_WRONG;
+	}
+
+	WCHAR cfg_path[BSG_MAX_FILE_PATH_LENGTH] = { UNICODE_NULL };
 	PORTABLE_u_strncat(cfg_path, exe_file_path, len_path);
 	cfg_path[len_path++] = L'.';
 	cfg_path[len_path++] = L'c';
@@ -342,7 +385,9 @@ EP3_EXTERNAL EP3_STATUS_T CFG_Executable_Load(CFG_EXE_T *cfg, const WCHAR *exe_f
 	cfg_path[len_path  ] = UNICODE_NULL;
 
 	LOAD_ARGS_T args = { 0 };
-	args.fpath = cfg_path;
+	args.fpath[0] = UNICODE_NULL;
+	PORTABLE_u_strncat(args.fpath, cfg_path, len_path + 4);
+	args.min_size = FS_FILE_SIZE_TOO_SMALL;
 	args.max_size = 0x400; /* 1 KiB */
 	args.load_mode = LOAD_MODE_ALLOC;
 	EP3_STATUS_T ret_status = FS_Load_Text_File(&args);
@@ -420,7 +465,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_CFG_BIN_Load(void *cfg, const SIZE_T size, c
 		return STATUS_CFG_FAIL_ARGS_WRONG;
 	}
 
-	WCHAR cfg_path[DL_FS_MAX_PATH_NAME_LENGTH];
+	WCHAR cfg_path[BSG_MAX_FILE_PATH_LENGTH];
 	EP3_STATUS_T ret_status = CFG_Make_Config_Path(cfg_path, exe_file_path, L"cfb");
 	if (ret_status != STATUS_CFG_OK) {
 		P();
@@ -428,8 +473,10 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_CFG_BIN_Load(void *cfg, const SIZE_T size, c
 	}
 
 	LOAD_ARGS_T args = { 0 };
-	args.fpath = cfg_path;
+	args.fpath[0] = UNICODE_NULL;
+	PORTABLE_u_strncat(args.fpath, cfg_path, PORTABLE_u_strlen(cfg_path));
 	args.load_mode = LOAD_MODE_ALLOC;
+	args.min_size = FS_FILE_SIZE_TOO_SMALL;
 	args.max_size = CFG_MAX_FILE_SIZE;
 	ret_status = FS_Load_Binary_File(&args);
 	if (ret_status != STATUS_FST_OK) {
@@ -469,7 +516,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_CFG_BIN_Save(const void *cfg, const SIZE_T s
 		return STATUS_CFG_FAIL_SIZE;
 	}
 
-	WCHAR cfg_path[DL_FS_MAX_PATH_NAME_LENGTH];
+	WCHAR cfg_path[BSG_MAX_FILE_PATH_LENGTH];
 	EP3_STATUS_T ret_status = CFG_Make_Config_Path(cfg_path, exe_file_path, L"cfb");
 	if (ret_status != STATUS_CFG_OK) {
 		P();
@@ -594,20 +641,19 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_CFG_TXT_Load(
 		return STATUS_CFG_FAIL_ARGS_WRONG;
 	}
 
-	WCHAR cfg_path[DL_FS_MAX_PATH_NAME_LENGTH];
-	EP3_STATUS_T ret_status = CFG_Make_Config_Path(cfg_path, exe_file_path, L"cft");
+	LOAD_ARGS_T args = { 0 };
+	EP3_STATUS_T ret_status = CFG_Make_Config_Path(args.fpath, exe_file_path, L"cft");
 	if (ret_status != STATUS_CFG_OK) {
 		P();
 		return ret_status;
 	}
 
-	LOAD_ARGS_T args = { 0 };
-	args.fpath = cfg_path;
 	args.load_mode = LOAD_MODE_ALLOC;
+	args.min_size = FS_FILE_SIZE_TOO_SMALL;
 	args.max_size = CFG_MAX_FILE_SIZE - 2;
 	ret_status = FS_Load_Text_File(&args);
 	if (ret_status != STATUS_FST_OK) {
-		DU("[EP3 CFG E]: Load cfg txt error: %s\n", cfg_path);
+		DU("[EP3 CFG E]: Load cfg txt error: %s\n", args.fpath);
 		D("[EP3 CFG E]: (FS_Load_Text_File) ret=0x%08X\n", (UINT32) ret_status);
 		return ret_status;
 	}
@@ -621,7 +667,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_CFG_TXT_Load(
 	}
 
 	MEM_Free((void *) args.load_addr);
-	LU("[EP3 CFG I]: Loaded: %s\n", cfg_path);
+	LU("[EP3 CFG I]: Loaded: %s\n", args.fpath);
 	L("[EP3 CFG I]:  size=%d\n", args.load_size);
 
 	return STATUS_CFG_OK;
@@ -647,7 +693,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_CFG_TXT_Save(
 		return STATUS_CFG_FAIL_ARGS_WRONG;
 	}
 
-	WCHAR cfg_path[DL_FS_MAX_PATH_NAME_LENGTH];
+	WCHAR cfg_path[BSG_MAX_FILE_PATH_LENGTH];
 	EP3_STATUS_T ret_status = CFG_Make_Config_Path(cfg_path, exe_file_path, L"cft");
 	if (ret_status != STATUS_CFG_OK) {
 		P();

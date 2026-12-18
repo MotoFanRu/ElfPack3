@@ -16,7 +16,7 @@ extern "C" {
 #define EP3_ELF_LDR_CFG_NAME           "ep3.cfg"
 #define EP3_ELF_LDR_LOG_NAME           "ep3.log"
 
-#define BASE_GLOBAL_STRUCT_NAME        "ep3/bsg"
+#define BSG_STRUCT_NAME        "ep3/bsg"
 
 // TODO: Перевести HEX в DEC и добавить в комментарии.
 enum tagEP3_STATUS_T {
@@ -28,7 +28,11 @@ enum tagEP3_STATUS_T {
 	STATUS_BIN_FAIL_ARGS_EMPTY                             = 0x00002002,
 	STATUS_BIN_FAIL_ARGS_WRONG                             = 0x00002003,
 	STATUS_BIN_FAIL_LOAD_FILE                              = 0x00002004,
-	STATUS_BIN_FREE_MEMORY                                 = 0x00002005,
+	STATUS_BIN_FAIL_REGISTER                               = 0x00002005,
+	STATUS_BIN_FAIL_DEREGISTER                             = 0x00002006,
+
+	STATUS_EXE_OK                                          = 0x00001000,
+	STATUS_EXE_FREE_MEMORY                                 = 0x00001001,
 
 	STATUS_CFG_OK                                          = 0x00003000,
 	STATUS_CFG_OK_PARSE                                    = 0x00003001,
@@ -67,45 +71,59 @@ enum tagEP3_STATUS_T {
 	STATUS_ENV_FAIL_ARGS_EMPTY                             = 0x00009003,
 	STATUS_ENV_FAIL_NOT_FOUND                              = 0x00009004,
 	STATUS_ENV_FAIL_FULL                                   = 0x00009005,
-	STATUS_ENV_FAIL_CANNOT_ALLOC                           = 0x00009006,
+	STATUS_ENV_FAIL_CANT_ALLOC                             = 0x00009006,
 
-	STATUS_FST_OK                                          = 0x0000A000,
-	STATUS_FST_FAIL_ARGS_NULL                              = 0x0000A001,
-	STATUS_FST_FAIL_ARGS_EMPTY                             = 0x0000A002,
-	STATUS_FST_FAIL_ARGS_WRONG                             = 0x0000A003,
-	STATUS_FST_FAIL_ADDR_UNALIGNED                         = 0x0000A004,
-	STATUS_FST_FAIL_FILE_TOO_SMALL_OR_NOT_EXIST            = 0x0000A005,
-	STATUS_FST_FAIL_FILE_TOO_LARGE                         = 0x0000A006,
-	STATUS_FST_FAIL_FILE_PATH_LENGTH                       = 0x0000A007,
-	STATUS_FST_FAIL_FILE_CANT_OPEN                         = 0x0000A008,
-	STATUS_FST_FAIL_FILE_CANT_READ                         = 0x0000A009,
-	STATUS_FST_FAIL_FILE_CANT_WRITE                        = 0x0000A00A,
-	STATUS_FST_FAIL_FILE_CANT_ALLOCATE                     = 0x0000A00B,
-	STATUS_FST_FAIL_FILE_CANT_CLONE_MEMORY                 = 0x0000A00C,
+	STATUS_ECM_OK                                          = 0x0000A000,
+	STATUS_ECM_FAIL                                        = 0x0000A001,
+	STATUS_ECM_FAIL_ARGS_NULL                              = 0x0000A002,
+	STATUS_ECM_FAIL_ARGS_EMPTY                             = 0x0000A003,
+	STATUS_ECM_FAIL_ARGS_WRONG                             = 0x0000A004,
+	STATUS_ECM_FAIL_NOT_FOUND                              = 0x0000A005,
+	STATUS_ECM_FAIL_NOT_INITIALIZED                        = 0x0000A006,
+	STATUS_ECM_FAIL_ALREADY_REGISTERED                     = 0x0000A007,
+	STATUS_ECM_FAIL_FULL                                   = 0x0000A008,
 
-	STATUS_TAR_OK                                          = 0x0000B000,
-	STATUS_TAR_FAIL_ARGS_NULL                              = 0x0000B001,
-	STATUS_TAR_FAIL_ARGS_EMPTY                             = 0x0000B002,
-	STATUS_TAR_FAIL_ARGS_WRONG                             = 0x0000B003,
-	STATUS_TAR_FAIL_PORT_NOT_FOUND                         = 0x0000B004,
-	STATUS_TAR_FAIL_MESSAGE_CANT_CREATE                    = 0x0000B005,
-	STATUS_TAR_FAIL_MESSAGE_CANT_SEND                      = 0x0000B006,
+	STATUS_FST_OK                                          = 0x0000B000,
+	STATUS_FST_FAIL_ARGS_NULL                              = 0x0000B001,
+	STATUS_FST_FAIL_ARGS_EMPTY                             = 0x0000B002,
+	STATUS_FST_FAIL_ARGS_WRONG                             = 0x0000B003,
+	STATUS_FST_FAIL_ADDR_UNALIGNED                         = 0x0000B004,
+	STATUS_FST_FAIL_FILE_TOO_SMALL_OR_NOT_EXIST            = 0x0000B005,
+	STATUS_FST_FAIL_FILE_TOO_LARGE                         = 0x0000B006,
+	STATUS_FST_FAIL_FILE_PATH_LENGTH                       = 0x0000B007,
+	STATUS_FST_FAIL_FILE_NAME_LENGTH                       = 0x0000B008,
+	STATUS_FST_FAIL_DIR_PATH_LENGTH                        = 0x0000B009,
+	STATUS_FST_FAIL_FILE_CANT_OPEN                         = 0x0000B00A,
+	STATUS_FST_FAIL_FILE_CANT_READ                         = 0x0000B00B,
+	STATUS_FST_FAIL_FILE_CANT_WRITE                        = 0x0000B00C,
+	STATUS_FST_FAIL_FILE_CANT_ALLOCATE                     = 0x0000B00D,
+	STATUS_FST_FAIL_FILE_CANT_CLONE_MEMORY                 = 0x0000B00E,
 
-	STATUS_APV_OK                                          = 0x0000C000,
-	STATUS_APV_FAIL_ARGS_NULL                              = 0x0000C001,
-	STATUS_APV_FAIL_ARGS_EMPTY                             = 0x0000C002,
-	STATUS_APV_FAIL_SEND_EVENT                             = 0x0000C003,
+	STATUS_TAR_OK                                          = 0x0000C000,
+	STATUS_TAR_FAIL_ARGS_NULL                              = 0x0000C001,
+	STATUS_TAR_FAIL_ARGS_EMPTY                             = 0x0000C002,
+	STATUS_TAR_FAIL_ARGS_WRONG                             = 0x0000C003,
+	STATUS_TAR_FAIL_PORT_NOT_FOUND                         = 0x0000C004,
+	STATUS_TAR_FAIL_MESSAGE_CANT_CREATE                    = 0x0000C005,
+	STATUS_TAR_FAIL_MESSAGE_CANT_SEND                      = 0x0000C006,
+
+	STATUS_APV_OK                                          = 0x0000D000,
+	STATUS_APV_FAIL_ARGS_NULL                              = 0x0000D001,
+	STATUS_APV_FAIL_ARGS_EMPTY                             = 0x0000D002,
+	STATUS_APV_FAIL_SEND_EVENT                             = 0x0000D003,
 };
 typedef signed int                                         EP3_STATUS_T;
 
 typedef struct tagENV_VAR_T ENV_VAR_T;
 typedef struct tagEVT_BSG_T EVT_BSG_T;
 typedef struct tagDEF_LIB_T DEF_LIB_T;
+typedef struct tagECM_LST_T ECM_LST_T;
 
 typedef struct tagBASE_GLOBAL_T {
 	ENV_VAR_T *env;
 	EVT_BSG_T *evb;
 	DEF_LIB_T *def;
+	ECM_LST_T *ecm;
 } BASE_GLOBAL_T;
 
 EP3_EXTERNAL EP3_STATUS_T BSG_Base_Global_Register(const BASE_GLOBAL_T *bsg_base_global);
@@ -119,6 +137,7 @@ enum tagLOAD_MODE_T {
 	LOAD_MODE_CLONE
 };
 typedef UINT16                          LOAD_MODE_T;
+
 
 /*
  * EXL, 15-Nov-2026:
@@ -152,12 +171,21 @@ typedef UINT16                          LOAD_MODE_T;
  *     register_binary     - Флаг, указывающий на то, что исполняемый файл должен быть
  *                           зарегистрирован в системе.
  */
+
+#define BSG_MAX_FILE_PATH_LENGTH                          (48)
+#define BSG_MAX_FILE_NAME_LENGTH                          (32)
+#define BSG_MAX_DIR_PATH_LENGTH                           (16)
+#define BSG_MAX_ARGS_LENGTH                               (48)
+
 typedef struct tagLOAD_ARGS_T {
-	const WCHAR *fpath;
-	const WCHAR *wargs;
+	WCHAR fpath[BSG_MAX_FILE_PATH_LENGTH];
+	WCHAR fname[BSG_MAX_FILE_NAME_LENGTH];
+	WCHAR dpath[BSG_MAX_DIR_PATH_LENGTH];
+	WCHAR wargs[BSG_MAX_ARGS_LENGTH];
 	ADDR load_addr;
 	ADDR save_addr;
 	UINT32 load_size;
+	UINT32 min_size;
 	UINT32 max_size;
 	LOAD_MODE_T load_mode;
 	BOOL bit_addr;

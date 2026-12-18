@@ -7,34 +7,80 @@
 #include <P2K_EP3_Memory.h>
 #include <P2K_EP3_File_System.h>
 
-EP3_INTERNAL BOOL FS_Check_Path_Length(const WCHAR *path) {
+EP3_INTERNAL EP3_STATUS_T FS_Split_File_Path(WCHAR *fname, WCHAR *dpath, const WCHAR *fpath) {
 	P();
 
-	if (IS_EMPTY_STR(path)) {
+	if (IS_NULL(fname) || IS_NULL(dpath)) {
 		P();
-		return FALSE;
+		return STATUS_FST_FAIL_ARGS_NULL;
+	}
+	fname[0] = UNICODE_NULL;
+	dpath[0] = UNICODE_NULL;
+
+	if (IS_EMPTY_STR(fpath)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_EMPTY;
 	}
 
-	/*
-	 * EXL, 15-Nov-2026:
-	 *
-	 * Проверим корректность длины пути. Лучше не использовать
-	 * полную длину и чуть её ограничить, поскольку некоторые
-	 * функции могут добавлять к пути как минимум пять
-	 * символов по типу .cfg\0
-	 */
-	const INT32 length = PORTABLE_u_strlen(path);
-	if (length >= (DL_FS_MAX_PATH_NAME_LENGTH - 5)) {
+	const INT32 len = (INT32) PORTABLE_u_strlen(fpath);
+	if (len >= BSG_MAX_FILE_PATH_LENGTH) {
 		P();
-		return FALSE;
+		return STATUS_FST_FAIL_FILE_PATH_LENGTH;
 	}
 
-	return TRUE;
+	INT32 sep_idx = -1;
+	for (INT32 i = len - 1; i >= 0; --i) {
+		if (fpath[i] == L'/') {
+			sep_idx = i;
+			break;
+		}
+	}
+
+	INT32 fname_len;
+	INT32 dpath_len;
+	const WCHAR *fname_src;
+
+	if (sep_idx < 0) {
+		fname_src = fpath;
+		fname_len = len;
+		dpath_len = 0;
+	} else if (sep_idx == 0) {
+		fname_src = &fpath[1];
+		fname_len = len - 1;
+		dpath_len = 1;
+	} else {
+		fname_src = &fpath[sep_idx + 1];
+		fname_len = len - sep_idx - 1;
+		dpath_len = sep_idx;
+	}
+
+	if (fname_len >= BSG_MAX_FILE_NAME_LENGTH) {
+		P();
+		return STATUS_FST_FAIL_FILE_NAME_LENGTH;
+	}
+
+	if (dpath_len >= BSG_MAX_DIR_PATH_LENGTH) {
+		P();
+		return STATUS_FST_FAIL_DIR_PATH_LENGTH;
+	}
+
+	if (fname_len > 0) {
+		PORTABLE_u_strncat(fname, fname_src, fname_len);
+	}
+	fname[fname_len] = UNICODE_NULL;
+
+	if (dpath_len > 0) {
+		PORTABLE_u_strncat(dpath, fpath, dpath_len);
+	}
+	dpath[dpath_len] = UNICODE_NULL;
+
+	return STATUS_FST_OK;
 }
 
 EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
 	DL_FS_HANDLE_T *file_handle,
 	DL_FS_SIZE_T *file_size,
+	const DL_FS_SIZE_T min_size,
 	const DL_FS_SIZE_T max_size,
 	const DL_FS_OPEN_MODE_T open_mode,
 	const WCHAR *file_path
@@ -64,14 +110,17 @@ EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
 	 * требует сначала открыть файл. Это позволит немного упростить код.
 	 */
 	const DL_FS_SIZE_T fs_size = DL_FsSGetFileSize(file_path, DL_FS_OWNER_RESERVED);
-	if (max_size > 0) {
-		if (fs_size < FS_FILE_SIZE_TOO_SMALL) {
+
+	if (min_size > 0) {
+		if (fs_size < min_size) {
 			D("[EP3 FST E]: %s\n", "Too small.");
 			D("[EP3 FST E]:  file_size=%d\n", fs_size);
 			DU("[EP3 FST E]:  file_path=%s\n", file_path);
 			return STATUS_FST_FAIL_FILE_TOO_SMALL_OR_NOT_EXIST;
 		}
-		if ((fs_size > max_size) || (fs_size > FS_FILE_SIZE_TOO_LARGE)) {
+	}
+	if (max_size > 0) {
+		if (fs_size > max_size) {
 			D("[EP3 FST E]: %s\n", "Too large.");
 			D("[EP3 FST E]:  file_size=%d\n", fs_size);
 			DU("[EP3 FST E]:  file_path=%s\n", file_path);
@@ -99,6 +148,31 @@ EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
 	return STATUS_FST_OK;
 }
 
+EP3_EXTERNAL BOOL FS_Check_Path_Length(const WCHAR *path) {
+	P();
+
+	if (IS_EMPTY_STR(path)) {
+		P();
+		return FALSE;
+	}
+
+	/*
+	 * EXL, 15-Nov-2026:
+	 *
+	 * Проверим корректность длины пути. Лучше не использовать
+	 * полную длину и чуть её ограничить, поскольку некоторые
+	 * функции могут добавлять к пути как минимум пять
+	 * символов по типу .cfg\0
+	 */
+	const INT32 length = PORTABLE_u_strlen(path);
+	if (length >= (BSG_MAX_FILE_PATH_LENGTH - 5)) {
+		P();
+		return FALSE;
+	}
+
+	return TRUE;
+}
+
 EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 	P();
 
@@ -109,6 +183,11 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 	if (IS_EMPTY_STR(args->fpath)) {
 		P();
 		return STATUS_FST_FAIL_ARGS_EMPTY;
+	}
+	EP3_STATUS_T ret_status = FS_Split_File_Path(args->fname, args->dpath, args->fpath);
+	if (ret_status != STATUS_FST_OK) {
+		P();
+		return ret_status;
 	}
 
 	args->save_addr = NULL_ADDR;
@@ -158,8 +237,9 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 	 * Откроем файл на чтение и проверим его существование и минимальный адекватный размер.
 	 */
 	DL_FS_HANDLE_T file_handle;
-	const EP3_STATUS_T ret_status =
-		FS_Check_Open_File(&file_handle, &args->load_size, args->max_size, DL_FS_READ_MODE, args->fpath);
+	ret_status = FS_Check_Open_File(
+		&file_handle, &args->load_size, args->min_size, args->max_size, DL_FS_READ_MODE, args->fpath
+	);
 	if (ret_status != STATUS_FST_OK) {
 		P();
 		return ret_status;
@@ -278,6 +358,11 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
 		P();
 		return STATUS_FST_FAIL_ARGS_EMPTY;
 	}
+	EP3_STATUS_T ret_status = FS_Split_File_Path(args->fname, args->dpath, args->fpath);
+	if (ret_status != STATUS_FST_OK) {
+		P();
+		return ret_status;
+	}
 
 	args->save_addr = NULL_ADDR;
 
@@ -297,8 +382,9 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
 	 * Откроем файл на чтение и проверим его существование и минимальный адекватный размер.
 	 */
 	DL_FS_HANDLE_T file_handle;
-	const EP3_STATUS_T ret_status =
-		FS_Check_Open_File(&file_handle, &args->load_size, args->max_size, DL_FS_READ_MODE, args->fpath);
+	ret_status = FS_Check_Open_File(
+		&file_handle, &args->load_size, args->min_size, args->max_size, DL_FS_READ_MODE, args->fpath
+	);
 	if (ret_status != STATUS_FST_OK) {
 		P();
 		return ret_status;
@@ -402,8 +488,9 @@ EP3_EXTERNAL EP3_STATUS_T FS_Save_File(const WCHAR *file_path, const void *data,
 	 */
 	DL_FS_HANDLE_T file_handle;
 	DL_FS_SIZE_T file_size;
-	const EP3_STATUS_T ret_status =
-		FS_Check_Open_File(&file_handle, &file_size, 0UL, DL_FS_WRITE_MODE, file_path);
+	const EP3_STATUS_T ret_status = FS_Check_Open_File(
+		&file_handle, &file_size, 0UL, 0UL, DL_FS_WRITE_MODE, file_path
+	);
 	if (ret_status != STATUS_FST_OK) {
 		P();
 		return ret_status;
@@ -445,22 +532,22 @@ EP3_EXTERNAL EP3_STATUS_T FS_Save_File(const WCHAR *file_path, const void *data,
 	return STATUS_FST_OK;
 }
 
-EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(WCHAR *out_path, const char *file_name) {
+EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(LOAD_ARGS_T *args, const char *file_name) {
 	P();
 
 	if (IS_EMPTY_STR(file_name)) {
 		P();
 		return STATUS_FST_FAIL_ARGS_EMPTY;
 	}
-	if (IS_NULL(out_path)) {
+	if (IS_NULL(args)) {
 		P();
 		return STATUS_FST_FAIL_ARGS_NULL;
 	}
-	out_path[0] = UNICODE_NULL;
+	args->fpath[0] = UNICODE_NULL;
 
 	int res;
 
-	char out_path_str[FS_COMPONENT_PATH_MAX];
+	char out_path_str[BSG_MAX_FILE_PATH_LENGTH];
 	out_path_str[0] = ASCII_NULL;
 
 #if defined(FTR_DISKS_A)   || \
@@ -502,12 +589,17 @@ EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(WCHAR *out_path, const char *file_na
 			 *
 			 * Шаг 1: Проверка /disk/ + file_name в цикле.
 			 */
-			res = snprintf(out_path_str, FS_COMPONENT_PATH_MAX, "/%s/%s", disks[i], file_name);
-			if ((res >= 0) && (res < FS_COMPONENT_PATH_MAX)) {
+			res = snprintf(out_path_str, BSG_MAX_FILE_PATH_LENGTH, "/%s/%s", disks[i], file_name);
+			if ((res >= 0) && (res < BSG_MAX_FILE_PATH_LENGTH)) {
 				D("[EP3 FST D]: [1]: Trying: %s\n", out_path_str);
-				PORTABLE_u_atou(out_path_str, out_path);
-				if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > FS_FILE_SIZE_TOO_SMALL) {
+				PORTABLE_u_atou(out_path_str, args->fpath);
+				if (DL_FsSGetFileSize(args->fpath, DL_FS_OWNER_RESERVED) > FS_FILE_SIZE_TOO_SMALL) {
 					D("[EP3 FST D]: [1]:  Found: %s\n", out_path_str);
+					const EP3_STATUS_T ret_status = FS_Split_File_Path(args->fname, args->dpath, args->fpath);
+					if (ret_status != STATUS_FST_OK) {
+						P();
+						return ret_status;
+					}
 					return STATUS_FST_OK;
 				}
 			}
@@ -517,12 +609,17 @@ EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(WCHAR *out_path, const char *file_na
 			 *
 			 * Шаг 2: Проверка /disk/elf/ + file_name в цикле.
 			 */
-			res = snprintf(out_path_str, FS_COMPONENT_PATH_MAX, "/%s/elf/%s", disks[i], file_name);
-			if ((res >= 0) && (res < FS_COMPONENT_PATH_MAX)) {
+			res = snprintf(out_path_str, BSG_MAX_FILE_PATH_LENGTH, "/%s/elf/%s", disks[i], file_name);
+			if ((res >= 0) && (res < BSG_MAX_FILE_PATH_LENGTH)) {
 				D("[EP3 FST D]: [2]: Trying: %s\n", out_path_str);
-				PORTABLE_u_atou(out_path_str, out_path);
-				if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > FS_FILE_SIZE_TOO_SMALL) {
+				PORTABLE_u_atou(out_path_str, args->fpath);
+				if (DL_FsSGetFileSize(args->fpath, DL_FS_OWNER_RESERVED) > FS_FILE_SIZE_TOO_SMALL) {
 					D("[EP3 FST D]: [2]:  Found: %s\n", out_path_str);
+					const EP3_STATUS_T ret_status = FS_Split_File_Path(args->fname, args->dpath, args->fpath);
+					if (ret_status != STATUS_FST_OK) {
+						P();
+						return ret_status;
+					}
 					return STATUS_FST_OK;
 				}
 			}
@@ -534,12 +631,17 @@ EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(WCHAR *out_path, const char *file_na
 	 *
 	 * Шаг 3: Проверка file_name напрямую.
 	 */
-	res = snprintf(out_path_str, FS_COMPONENT_PATH_MAX, "%s", file_name);
-	if ((res >= 0) && (res < FS_COMPONENT_PATH_MAX)) {
+	res = snprintf(out_path_str, BSG_MAX_FILE_PATH_LENGTH, "%s", file_name);
+	if ((res >= 0) && (res < BSG_MAX_FILE_PATH_LENGTH)) {
 		D("[EP3 FST D]: [3]: Trying: %s\n", out_path_str);
-		PORTABLE_u_atou(out_path_str, out_path);
-		if (DL_FsSGetFileSize(out_path, DL_FS_OWNER_RESERVED) > FS_FILE_SIZE_TOO_SMALL) {
+		PORTABLE_u_atou(out_path_str, args->fpath);
+		if (DL_FsSGetFileSize(args->fpath, DL_FS_OWNER_RESERVED) > FS_FILE_SIZE_TOO_SMALL) {
 			D("[EP3 FST D]: [3]:  Found: %s\n", out_path_str);
+			const EP3_STATUS_T ret_status = FS_Split_File_Path(args->fname, args->dpath, args->fpath);
+			if (ret_status != STATUS_FST_OK) {
+				P();
+				return ret_status;
+			}
 			return STATUS_FST_OK;
 		}
 	}
@@ -549,7 +651,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(WCHAR *out_path, const char *file_na
 	 *
 	 * Шаг 4: Файл не найден. Очистка аргументов на выходе.
 	 */
-	out_path[0] = UNICODE_NULL;
+	args->fpath[0] = UNICODE_NULL;
 	D("[EP3 FST D]: [4]: Not found: %s\n", file_name);
 	return STATUS_FST_FAIL_FILE_TOO_SMALL_OR_NOT_EXIST;
 }

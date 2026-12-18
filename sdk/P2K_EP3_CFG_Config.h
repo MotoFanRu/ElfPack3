@@ -18,33 +18,29 @@ extern "C" {
 #define CFG_ADDR_SAVE_OFFSET                               (10)
 #define CFG_ADDR_BIT_OFFSET                                (9)
 
-#define CFG_MAX_LIB_PATH_ENTRIES                           (3)
-#define CFG_MAX_LIB_PATH_LENGTH                            (16)
-#define CFG_MAX_AUTO_RUN_ENTRIES                           (16)
-#define CFG_MAX_AUTO_RUN_PATH_LENGTH                       (64)
-#define CFG_MAX_AUTO_RUN_ARGS_LENGTH                       (64)
-
 #define CFG_MAX_FILE_SIZE                                  (2048)
 #define CFG_TEXT_OPTIONS_MAX_COUNT                         (32)
 
 typedef struct tagCFG_LIB_PATH_T {
-	WCHAR path[CFG_MAX_LIB_PATH_LENGTH];
+	WCHAR path[BSG_MAX_DIR_PATH_LENGTH];
 } CFG_LIB_PATH_T;
 
 typedef struct tagCFG_AUTO_RUN_T {
 	UINT32 event;
-	WCHAR path[CFG_MAX_AUTO_RUN_PATH_LENGTH];
-	WCHAR args[CFG_MAX_AUTO_RUN_ARGS_LENGTH];
+	WCHAR path[BSG_MAX_FILE_PATH_LENGTH];
+	WCHAR args[BSG_MAX_ARGS_LENGTH];
 } CFG_AUTO_RUN_T;
 
 typedef struct tagCFG_GEN_T {
+	CFG_LIB_PATH_T *libpath;
+	CFG_AUTO_RUN_T *autorun;
 	UINT16 max_def;
 	UINT8 max_exe;
 	UINT8 max_env;
-	CFG_LIB_PATH_T libpath[CFG_MAX_LIB_PATH_ENTRIES];
-	CFG_AUTO_RUN_T autorun[CFG_MAX_AUTO_RUN_ENTRIES];
 	UINT8 autorun_cnt;
+	UINT8 autorun_max;
 	UINT8 libpath_cnt;
+	UINT8 libpath_max;
 } CFG_GEN_T;
 
 typedef struct tagCFG_EXE_T {
