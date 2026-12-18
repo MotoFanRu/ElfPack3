@@ -1,10 +1,13 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_Logger.h>
 #include <P2K_DL_File_System.h>
 #include <P2K_UIS_Ustring_Portable.h>
 
+#include <P2K_Logger.h>
+
 #include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
 #include <P2K_EP3_Memory.h>
+#include <P2K_EP3_Parser_Portable.h>
 #include <P2K_EP3_File_System.h>
 
 EP3_INTERNAL EP3_STATUS_T FS_Split_File_Path(WCHAR *fname, WCHAR *dpath, const WCHAR *fpath) {
@@ -21,58 +24,31 @@ EP3_INTERNAL EP3_STATUS_T FS_Split_File_Path(WCHAR *fname, WCHAR *dpath, const W
 		P();
 		return STATUS_FST_FAIL_ARGS_EMPTY;
 	}
-
-	const INT32 len = (INT32) PORTABLE_u_strlen(fpath);
+	const INT32 len = PORTABLE_u_strlen(fpath);
 	if (len >= BSG_MAX_FILE_PATH_LENGTH) {
 		P();
 		return STATUS_FST_FAIL_FILE_PATH_LENGTH;
 	}
 
-	INT32 sep_idx = -1;
-	for (INT32 i = len - 1; i >= 0; --i) {
-		if (fpath[i] == L'/') {
-			sep_idx = i;
-			break;
+	PORTABLE_Split_Path(fname, dpath, fpath);
+
+	const INT32 fname_len = PORTABLE_u_strlen(fname);
+	const INT32 dpath_len = PORTABLE_u_strlen(dpath);
+
+	if ((fname_len >= BSG_MAX_FILE_NAME_LENGTH) || (dpath_len >= BSG_MAX_DIR_PATH_LENGTH)) {
+		P();
+		fname[0] = UNICODE_NULL;
+		dpath[0] = UNICODE_NULL;
+
+		if (fname_len >= BSG_MAX_FILE_NAME_LENGTH) {
+			P();
+			return STATUS_FST_FAIL_FILE_NAME_LENGTH;
+		}
+		if (dpath_len >= BSG_MAX_DIR_PATH_LENGTH) {
+			P();
+			return STATUS_FST_FAIL_DIR_PATH_LENGTH;
 		}
 	}
-
-	INT32 fname_len;
-	INT32 dpath_len;
-	const WCHAR *fname_src;
-
-	if (sep_idx < 0) {
-		fname_src = fpath;
-		fname_len = len;
-		dpath_len = 0;
-	} else if (sep_idx == 0) {
-		fname_src = &fpath[1];
-		fname_len = len - 1;
-		dpath_len = 1;
-	} else {
-		fname_src = &fpath[sep_idx + 1];
-		fname_len = len - sep_idx - 1;
-		dpath_len = sep_idx;
-	}
-
-	if (fname_len >= BSG_MAX_FILE_NAME_LENGTH) {
-		P();
-		return STATUS_FST_FAIL_FILE_NAME_LENGTH;
-	}
-
-	if (dpath_len >= BSG_MAX_DIR_PATH_LENGTH) {
-		P();
-		return STATUS_FST_FAIL_DIR_PATH_LENGTH;
-	}
-
-	if (fname_len > 0) {
-		PORTABLE_u_strncat(fname, fname_src, fname_len);
-	}
-	fname[fname_len] = UNICODE_NULL;
-
-	if (dpath_len > 0) {
-		PORTABLE_u_strncat(dpath, fpath, dpath_len);
-	}
-	dpath[dpath_len] = UNICODE_NULL;
 
 	return STATUS_FST_OK;
 }
@@ -263,7 +239,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 		if (IS_NULL_ADDR(args->load_addr)) {
 			D("[EP3 FST E]: Cant allocate: %d\n", args->load_size);
 			DL_FsCloseFile(file_handle);
-			return STATUS_FST_FAIL_FILE_CANT_ALLOCATE;
+			return STATUS_FST_FAIL_CANT_ALLOCATE;
 		}
 
 		/*
@@ -411,7 +387,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
 	if (IS_NULL_ADDR(args->load_addr)) {
 		D("[EP3 FST E]: Cant allocate: %d\n", args->load_size + 4);
 		DL_FsCloseFile(file_handle);
-		return STATUS_FST_FAIL_FILE_CANT_ALLOCATE;
+		return STATUS_FST_FAIL_CANT_ALLOCATE;
 	}
 	D("[EP3 FST D]: Allocated: %d\n", args->load_size + 4);
 

@@ -1,10 +1,11 @@
 #include <P2K_SDK_Base.h>
 
-#include <P2K_EP3_Base.h>
-#include <P2K_EP3_Memory.h>
-#include <P2K_EP3_Exec_Manager.h>
-#include <P2K_EP3_BIN_Loader.h>
 #include <P2K_EP3_Test.h>
+
+#include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
+#include <P2K_EP3_Memory.h>
+#include <P2K_EP3_BIN_Loader.h>
 
 EP3_INTERNAL void test_BIN_LDR_Jump_To(void) {
 	EXEC_ARGS_T args = { 0 };
@@ -64,7 +65,7 @@ EP3_INTERNAL void test_EP3_API_BIN_Load(void) {
 	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Load(&args));
 
 	args.register_it = TRUE;
-	ASSERT_EQ_INT(STATUS_BIN_FAIL_REGISTER, EP3_API_BIN_Load(&args));
+	ASSERT_EQ_INT(STATUS_ECM_FAIL, EP3_API_BIN_Load(&args));
 }
 
 EP3_INTERNAL void test_EP3_API_BIN_Free(void) {
@@ -100,7 +101,7 @@ EP3_INTERNAL void test_EP3_API_BIN_Free(void) {
 	ASSERT_EQ_INT('l', ((BYTE *) args.load_addr)[2]);
 	ASSERT_EQ_INT('Z', ((BYTE *) args.save_addr)[2]);
 	args.register_it = TRUE;
-	ASSERT_EQ_INT(STATUS_BIN_FAIL_DEREGISTER, EP3_API_BIN_Free(&args));
+	ASSERT_EQ_INT(STATUS_ECM_FAIL, EP3_API_BIN_Free(&args));
 	ASSERT_EQ_INT('Z', ((BYTE *) args.load_addr)[2]);
 }
 

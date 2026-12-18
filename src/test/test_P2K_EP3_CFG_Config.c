@@ -2,9 +2,12 @@
 #include <P2K_DL_File_System.h>
 #include <P2K_UIS_Ustring_Portable.h>
 
+#include <P2K_EP3_Test.h>
+
+#include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
 #include <P2K_EP3_File_System.h>
 #include <P2K_EP3_CFG_Config.h>
-#include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_CFG_Directive(void) {
 	ASSERT_FALSE(CFG_Directive(NULL));
@@ -561,6 +564,23 @@ EP3_INTERNAL void test_CFG_General_Load(void) {
 	free(cfg.autorun);
 }
 
+EP3_INTERNAL void test_CFG_General_Init(void) {
+	CFG_GEN_T *cfg = NULL;
+
+	ASSERT_EQ_INT(STATUS_CFG_FAIL_ARGS_NULL, CFG_General_Init(NULL, NULL));
+	ASSERT_NULL(cfg);
+
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_EMPTY, CFG_General_Init(&cfg, NULL));
+	ASSERT_NULL(cfg);
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_EMPTY, CFG_General_Init(&cfg, ""));
+	ASSERT_NULL(cfg);
+
+	ASSERT_EQ_INT(STATUS_CFG_OK, CFG_General_Init(&cfg, EP3_ELF_LDR_CFG_NAME));
+	free(cfg->libpath);
+	free(cfg->autorun);
+	free(cfg);
+}
+
 EP3_INTERNAL void test_CFG_Executable_Load(void) {
 	CFG_EXE_T cfg = { 0 };
 
@@ -894,6 +914,8 @@ EP3_INTERNAL void test_P2K_EP3_CFG_Config(void) {
 	RUN_TEST(test_CFG_Executable_Parse);
 
 	RUN_TEST(test_CFG_General_Load);
+
+	RUN_TEST(test_CFG_General_Init);
 	RUN_TEST(test_CFG_Executable_Load);
 
 	RUN_TEST(test_CFG_Make_Config_Path);

@@ -5,6 +5,7 @@
 #include "P2K_SUAPI.h"
 
 #include "P2K_EP3_Base.h"
+#include "P2K_EP3_Args.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -12,21 +13,17 @@ extern "C" {
 
 #define TASK_REACTOR_PORT_A            (0xFEED)
 #define TASK_REACTOR_PORT_B            (0xFACE)
+
 #define TASK_REACTOR_FUNC_NAME         "ep3/tar"
 #define TASK_REACTOR_PORT_NAME_A       "ep3/tar_a"
 #define TASK_REACTOR_PORT_NAME_B       "ep3/tar_b"
+
 #define TASK_REACTOR_MSG_TYPE_GENERAL  (0)
 
-typedef struct tagREACTOR_MSG_T {
+typedef struct tagTASK_REACTOR_MSG_T {
 	ADDR func_addr;
 	ADDR args_addr;
 } TASK_REACTOR_MSG_T;
-
-typedef struct tagREACTOR_ARGS_T {
-	const char *port_name;
-	ADDR func_addr;
-	ADDR args_addr;
-} TASK_REACTOR_ARGS_T;
 
 /*
  * EXL, 15-Nov-2026:
@@ -48,8 +45,8 @@ EP3_ENTRY_POINT void EP3_Task_Reactor_B(void);
  * на исполнение любую функцию внутрь одного из двух доступных в постоянном
  * ожидании тасок.
  */
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_TAR_Send_To_Reactor_Core(const TASK_REACTOR_ARGS_T *args);
-typedef EP3_STATUS_T (* EP3_API_TAR_SEND_TO_REACTOR_CORE_T)(const TASK_REACTOR_ARGS_T *args);
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_TAR_Send_To_Reactor_Core(const TASK_ARGS_T *args);
+typedef EP3_STATUS_T (* EP3_API_TAR_SEND_TO_REACTOR_CORE_T)(const TASK_ARGS_T *args);
 
 /*
  * EXL, 15-Nov-2026:

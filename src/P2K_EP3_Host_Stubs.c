@@ -1,10 +1,12 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_Logger.h>
 #include <P2K_SUAPI.h>
 #include <P2K_DL_File_System.h>
 #include <P2K_UIS_Ustring_Portable.h>
 #include <P2K_Application.h>
 
+#include <P2K_Logger.h>
+
+#include <P2K_EP3_Base.h>
 #include <P2K_EP3_Logger.h>
 #include <P2K_EP3_Task_Reactor.h>
 #include <P2K_EP3_Viewer.h>

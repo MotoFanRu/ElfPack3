@@ -1,7 +1,10 @@
 #include <P2K_SDK_Base.h>
 
-#include <P2K_EP3_Task_Reactor.h>
 #include <P2K_EP3_Test.h>
+
+#include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
+#include <P2K_EP3_Task_Reactor.h>
 
 EP3_INTERNAL void test_TAR_Create_Task_Port_Queue(void) {
 	ASSERT_NOT_NULL(TAR_Create_Task_Port_Queue(TASK_REACTOR_PORT_A, TASK_REACTOR_PORT_NAME_A));
@@ -16,7 +19,7 @@ EP3_INTERNAL void test_EP3_Task_Reactor_B(void) {
 }
 
 EP3_INTERNAL void test_EP3_API_TAR_Send_To_Reactor_Core(void) {
-	TASK_REACTOR_ARGS_T args = { 0 };
+	TASK_ARGS_T args = { 0 };
 
 	ASSERT_EQ_INT(STATUS_TAR_FAIL_ARGS_NULL, EP3_API_TAR_Send_To_Reactor_Core(NULL));
 	ASSERT_EQ_INT(STATUS_TAR_FAIL_ARGS_EMPTY, EP3_API_TAR_Send_To_Reactor_Core(&args));

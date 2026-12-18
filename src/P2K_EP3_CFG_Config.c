@@ -1,9 +1,11 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_Logger.h>
 #include <P2K_C_Lib_Portable.h>
 #include <P2K_UIS_Ustring_Portable.h>
 
+#include <P2K_Logger.h>
+
 #include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
 #include <P2K_EP3_Memory.h>
 #include <P2K_EP3_File_System.h>
 #include <P2K_EP3_Parser_Portable.h>
@@ -308,7 +310,7 @@ EP3_INTERNAL EP3_STATUS_T CFG_Executable_Parse(CFG_EXE_T *cfg, const char *buf) 
 	return STATUS_CFG_OK_PARSE;
 }
 
-EP3_EXTERNAL EP3_STATUS_T CFG_General_Load(CFG_GEN_T *cfg, const char *file_name) {
+EP3_INTERNAL EP3_STATUS_T CFG_General_Load(CFG_GEN_T *cfg, const char *file_name) {
 	P();
 
 	if (IS_NULL(cfg)) {
@@ -353,6 +355,36 @@ EP3_EXTERNAL EP3_STATUS_T CFG_General_Load(CFG_GEN_T *cfg, const char *file_name
 	D("[EP3 CFG D]:  max_env=%d\n", cfg->max_env);
 	D("[EP3 CFG D]:  autorun_cnt=%d\n", cfg->autorun_cnt);
 	D("[EP3 CFG D]:  libpath_cnt=%d\n", cfg->libpath_cnt);
+
+	return STATUS_CFG_OK;
+}
+
+EP3_EXTERNAL EP3_STATUS_T CFG_General_Init(CFG_GEN_T **cfg, const char *file_name) {
+	P();
+
+	if (IS_NULL(cfg)) {
+		P();
+		return STATUS_CFG_FAIL_ARGS_NULL;
+	}
+
+	*cfg = NULL;
+
+	CFG_GEN_T *cfg_gen = (CFG_GEN_T *) MEM_Alloc(sizeof(CFG_GEN_T));
+	if (IS_NULL(cfg_gen)) {
+		P();
+		return STATUS_CFG_FAIL_CANT_ALLOCATE;
+	}
+
+	memset(cfg_gen, 0, sizeof(CFG_GEN_T));
+
+	const EP3_STATUS_T ret_status = CFG_General_Load(cfg_gen, file_name);
+	if (ret_status != STATUS_CFG_OK) {
+		P();
+		MEM_Free((void *) cfg_gen);
+		return ret_status;
+	}
+
+	*cfg = cfg_gen;
 
 	return STATUS_CFG_OK;
 }

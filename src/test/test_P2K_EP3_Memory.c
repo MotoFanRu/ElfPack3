@@ -1,7 +1,9 @@
 #include <P2K_SDK_Base.h>
 
-#include <P2K_EP3_Memory.h>
 #include <P2K_EP3_Test.h>
+
+#include <P2K_EP3_Base.h>
+#include <P2K_EP3_Memory.h>
 
 EP3_INTERNAL void test_MEM_Alloc(void) {
 	BYTE *memory = MEM_Alloc(2048);

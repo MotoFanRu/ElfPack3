@@ -1,38 +1,47 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_Logger.h>
 #include <P2K_Hash_Portable.h>
 #include <P2K_UIS_Ustring_Portable.h>
+
+#include <P2K_Logger.h>
 
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_Memory.h>
 #include <P2K_EP3_Env_Vars.h>
 
-EP3_EXTERNAL EP3_STATUS_T ENV_Vars_Init(ENV_VAR_T *env, const UINT16 max) {
+EP3_EXTERNAL EP3_STATUS_T ENV_Vars_Init(ENV_VAR_T **env_var, const UINT16 max) {
 	P();
 
-	if (IS_NULL(env)) {
+	if (IS_NULL(env_var)) {
 		P();
 		return STATUS_ENV_FAIL_ARGS_NULL;
 	}
 
-	env->max = 0;
-	env->cnt = 0;
-	env->vars = NULL;
-
 	if (IS_ZERO(max)) {
+		*env_var = NULL;
 		L("[EP3 ENV W]: %s\n", "Env Vars disabled.");
 		return STATUS_ENV_OK;
 	}
 
-	env->vars = MEM_Alloc(max * sizeof(ENV_VAR_ENTITY_T));
-	if (IS_NULL(env->vars)) {
-		L("[EP3 ENV E]: Cannot alloc: %d\n", max * sizeof(ENV_VAR_ENTITY_T));
-		return STATUS_ENV_FAIL_CANT_ALLOC;
+	ENV_VAR_T *env = (ENV_VAR_T *) MEM_Alloc(sizeof(ENV_VAR_T));
+	if (IS_NULL(env)) {
+		P();
+		return STATUS_ENV_FAIL_CANT_ALLOCATE;
 	}
 
-	memset(env->vars, 0, max * sizeof(ENV_VAR_ENTITY_T));
+	memset(env, 0, sizeof(ENV_VAR_T));
 
+	env->cnt = 0;
 	env->max = max;
+	env->vars = (ENV_VAR_ENTITY_T *) MEM_Alloc(sizeof(ENV_VAR_ENTITY_T) * env->max);
+	if (IS_NULL(env->vars)) {
+		L("[EP3 ENV E]: Cannot alloc: %d\n", (UINT32) (sizeof(ENV_VAR_ENTITY_T) * env->max));
+		MEM_Free((void *) env);
+		return STATUS_ENV_FAIL_CANT_ALLOCATE;
+	}
+
+	memset(env->vars, 0, sizeof(ENV_VAR_ENTITY_T) * env->max);
+
+	*env_var = env;
 
 	L("[EP3 ENV I]: Env Vars enabled, max: %d\n", max);
 

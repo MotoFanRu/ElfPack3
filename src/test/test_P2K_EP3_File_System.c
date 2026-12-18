@@ -1,12 +1,15 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_Logger.h>
 #include <P2K_DL_File_System.h>
 #include <P2K_UIS_Ustring_Portable.h>
 
+#include <P2K_Logger.h>
+
+#include <P2K_EP3_Test.h>
+
 #include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
 #include <P2K_EP3_Memory.h>
 #include <P2K_EP3_File_System.h>
-#include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_FS_Split_File_Path(void) {
 	WCHAR fname[BSG_MAX_FILE_NAME_LENGTH];

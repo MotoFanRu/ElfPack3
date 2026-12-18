@@ -1,8 +1,10 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_Logger.h>
 #include <P2K_Application.h>
 
+#include <P2K_Logger.h>
+
 #include <P2K_EP3_Base.h>
+#include <P2K_EP3_Memory.h>
 #include <P2K_EP3_DEF_Library.h>
 #include <P2K_EP3_Events.h>
 
@@ -10,6 +12,31 @@ EP3_INTERNAL AFW_EVENT_CODE_T EVT_Request_Base_Update(AFW_EVENT_CODE_T *ev_base)
 	const AFW_EVENT_CODE_T base = *ev_base;
 	*ev_base += EP3_EV_BASE_STEP;
 	return base;
+}
+
+EP3_EXTERNAL EP3_STATUS_T EVT_Base_Init(EVT_BSG_T **evb) {
+	P();
+
+	if (IS_NULL(evb)) {
+		P();
+		return STATUS_EVT_FAIL_ARGS_NULL;
+	}
+
+	*evb = NULL;
+
+	EVT_BSG_T *evt_bsg = (EVT_BSG_T *) MEM_Alloc(sizeof(EVT_BSG_T));
+	if (IS_NULL(evt_bsg)) {
+		P();
+		return STATUS_EVT_FAIL_CANT_ALLOCATE;
+	}
+
+	memset(evt_bsg, 0, sizeof(EVT_BSG_T));
+
+	evt_bsg->ebs = EP3_EV_BASE;
+
+	*evb = evt_bsg;
+
+	return STATUS_EVT_OK;
 }
 
 EP3_EXTERNAL AFW_EVENT_CODE_T EVT_Request_Base(void) {

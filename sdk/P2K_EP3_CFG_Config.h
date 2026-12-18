@@ -31,7 +31,7 @@ typedef struct tagCFG_AUTO_RUN_T {
 	WCHAR args[BSG_MAX_ARGS_LENGTH];
 } CFG_AUTO_RUN_T;
 
-typedef struct tagCFG_GEN_T {
+struct tagCFG_GEN_T {
 	CFG_LIB_PATH_T *libpath;
 	CFG_AUTO_RUN_T *autorun;
 	UINT16 max_def;
@@ -41,7 +41,7 @@ typedef struct tagCFG_GEN_T {
 	UINT8 autorun_max;
 	UINT8 libpath_cnt;
 	UINT8 libpath_max;
-} CFG_GEN_T;
+};
 
 typedef struct tagCFG_EXE_T {
 	ADDR addr_load;
@@ -78,7 +78,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_CFG_TXT_Save(
 	const WCHAR *exe_file_path
 );
 
-EP3_EXTERNAL EP3_STATUS_T CFG_General_Load(CFG_GEN_T *cfg, const char *file_name);
+EP3_EXTERNAL EP3_STATUS_T CFG_General_Init(CFG_GEN_T **cfg, const char *file_name);
 EP3_EXTERNAL EP3_STATUS_T CFG_Executable_Load(CFG_EXE_T *cfg, const WCHAR *exe_file_path);
 
 #if defined(FTR_HOST_BUILD)
@@ -95,6 +95,8 @@ EP3_INTERNAL EP3_STATUS_T CFG_Parse_Autorun(CFG_AUTO_RUN_T *run, const char *p);
 
 EP3_INTERNAL EP3_STATUS_T CFG_General_Parse(CFG_GEN_T *cfg, const char *buf);
 EP3_INTERNAL EP3_STATUS_T CFG_Executable_Parse(CFG_EXE_T *cfg, const char *buf);
+
+EP3_INTERNAL EP3_STATUS_T CFG_General_Load(CFG_GEN_T *cfg, const char *file_name);
 
 EP3_INTERNAL EP3_STATUS_T CFG_Make_Config_Path(WCHAR *cfg_path, const WCHAR *exe_file_path, const WCHAR *ext);
 

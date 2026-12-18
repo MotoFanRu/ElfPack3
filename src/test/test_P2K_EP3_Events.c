@@ -1,10 +1,13 @@
 #include <P2K_SDK_Base.h>
 #include <P2K_SDK_Constants.h>
-#include <P2K_Logger.h>
 #include <P2K_Application.h>
 
-#include <P2K_EP3_Events.h>
+#include <P2K_Logger.h>
+
 #include <P2K_EP3_Test.h>
+
+#include <P2K_EP3_Base.h>
+#include <P2K_EP3_Events.h>
 
 EP3_INTERNAL void test_EVT_Request_Base_Update(void) {
 	AFW_EVENT_CODE_T ev_base = EP3_EV_BASE;
@@ -18,6 +21,15 @@ EP3_INTERNAL void test_EVT_Request_Base_Update(void) {
 
 EP3_INTERNAL void test_EVT_Request_Base(void) {
 	ASSERT_EQ_INT(AFW_EV_NULL, EVT_Request_Base());
+}
+
+EP3_INTERNAL void test_EVT_Base_Init(void) {
+	EVT_BSG_T *evb = NULL;
+	ASSERT_NULL(evb);
+	ASSERT_EQ_INT(STATUS_EVT_OK, EVT_Base_Init(&evb));
+	ASSERT_NOT_NULL(evb);
+	ASSERT_EQ_INT(EP3_EV_BASE, evb->ebs);
+	free(evb);
 }
 
 EP3_INTERNAL SYN_RETURN_STATUS_T Test_Func_1(AFW_EVENT_GROUP_T *p_evg, APP_INSTANCE_DATA_T *p_apd) {
@@ -167,6 +179,7 @@ EP3_INTERNAL void test_EP3_API_EVT_APP_Send_Data(void) {
 EP3_INTERNAL void test_P2K_EP3_Events(void) {
 	RUN_TEST(test_EVT_Request_Base_Update);
 	RUN_TEST(test_EVT_Request_Base);
+	RUN_TEST(test_EVT_Base_Init);
 
 	RUN_TEST(test_EP3_API_EVT_HDL_TBL_Init);
 	RUN_TEST(test_EP3_API_EVT_HDL_TBL_Find);

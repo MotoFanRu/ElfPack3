@@ -1,11 +1,14 @@
 #include <P2K_SDK_Base.h>
+
 #include <P2K_Logger.h>
 
 #include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
 #include <P2K_EP3_Memory.h>
 #include <P2K_EP3_File_System.h>
 #include <P2K_EP3_CFG_Config.h>
 #include <P2K_EP3_Exec_Manager.h>
+#include <P2K_EP3_Events.h>
 #include <P2K_EP3_BIN_Loader.h>
 
 EP3_INTERNAL EP3_STATUS_T BIN_LDR_Jump_To(EXEC_ARGS_T *args) {
@@ -84,6 +87,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Jump(LOAD_ARGS_T *args) {
 
 	EXEC_ARGS_T exec_args = { 0 };
 	exec_args.largs = *args;
+	exec_args.ev_base = EVT_Request_Base();
 	ret_status = BIN_LDR_Jump_To(&exec_args);
 	UNUSED(ret_status);
 
@@ -133,32 +137,35 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Load(LOAD_ARGS_T *args) {
 
 	EXEC_ARGS_T exec_args = { 0 };
 	exec_args.largs = *args;
+	exec_args.ev_base = EVT_Request_Base();
 	EXEC_ARGS_T *p_exec_args = &exec_args;
 	if (args->register_it) {
 		const EP3_STATUS_T ret_status_register = ECM_Exec_Register(&exec_args);
 		if (ret_status_register != STATUS_ECM_OK) {
 			L("[EP3 BIN E]: (ECM_Exec_Register) ret=0x%08X\n", (UINT32) ret_status_register);
+			if (args->load_mode == LOAD_MODE_ALLOC) {
+				MEM_Free((void *) args->load_addr);
+			} else if (args->load_mode == LOAD_MODE_CLONE) {
+				MEM_Restore((void *) args->load_addr, (void *) args->save_addr, args->load_size);
+			}
+			return ret_status_register;
 		}
+
 		const EP3_STATUS_T ret_status_find = ECM_Exec_Find(&p_exec_args, args->fpath);
 		if (ret_status_find != STATUS_ECM_OK) {
 			L("[EP3 BIN E]: (ECM_Exec_Find) ret=0x%08X\n", (UINT32) ret_status_find);
-		}
-		if ((ret_status_register != STATUS_ECM_OK) || (ret_status_find != STATUS_ECM_OK)) {
-			if (ret_status_register == STATUS_ECM_OK) {
-				ECM_Exec_Unregister(args->fpath);
-			}
+			ECM_Exec_Unregister(args->fpath);
 			if (args->load_mode == LOAD_MODE_ALLOC) {
 				MEM_Free((void *) args->load_addr);
-			}
-			if (args->load_mode == LOAD_MODE_CLONE) {
+			} else if (args->load_mode == LOAD_MODE_CLONE) {
 				MEM_Restore((void *) args->load_addr, (void *) args->save_addr, args->load_size);
 			}
-			return STATUS_BIN_FAIL_REGISTER;
+			return ret_status_find;
 		}
 	}
 
 	ret_status = BIN_LDR_Jump_To(p_exec_args);
-	if (ret_status == STATUS_EXE_FREE_MEMORY) {
+	if (ret_status == STATUS_EP3_OK_FREE_MEMORY) {
 		EP3_API_BIN_Free(args);
 	}
 
@@ -188,7 +195,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_BIN_Free(LOAD_ARGS_T *args) {
 		const EP3_STATUS_T ret_status = ECM_Exec_Unregister(args->fpath);
 		if (ret_status != STATUS_ECM_OK) {
 			L("[EP3 BIN E]: (ECM_Exec_Deregister) ret=0x%08X\n", (UINT32) ret_status);
-			return STATUS_BIN_FAIL_DEREGISTER;
+			return ret_status;
 		}
 	}
 

@@ -7,7 +7,6 @@
 #include <P2K_UIS_Ustring_Portable.h>
 
 #include <P2K_EP3_Base.h>
-#include <P2K_EP3_File_System.h>
 #include <P2K_EP3_Logger.h>
 
 EP3_PUBLIC_API void EP3_API_LGR_Log(const char *format, ...) {
@@ -55,9 +54,9 @@ EP3_PUBLIC_API void EP3_API_LGR_Log(const char *format, ...) {
 	 */
 	{
 		const char *defined_path = "" FTR_LOGGER_FILE "";
-		const char *file_log_path = EMPTY_STR(defined_path) ? EP3_ELF_LDR_LOG_NAME : defined_path;
+		const char *file_log_path = IS_EMPTY_STR(defined_path) ? EP3_ELF_LDR_LOG_NAME : defined_path;
 
-		WCHAR file_path[FS_COMPONENT_PATH_MAX];
+		WCHAR file_path[BSG_MAX_FILE_PATH_LENGTH];
 		PORTABLE_u_atou(file_log_path, file_path);
 		const DL_FS_HANDLE_T file_handle = DL_FsOpenFile(file_path, DL_FS_APPEND_MODE, DL_FS_OWNER_RESERVED);
 		if (file_handle != DL_FS_HANDLE_INVALID) {

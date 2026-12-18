@@ -3,6 +3,7 @@
 
 #include "P2K_C_Arg.h"
 
+#include "P2K_EP3_Base.h"
 #include "P2K_EP3_Logger.h"
 #include "P2K_EP3_Viewer.h"
 

@@ -22,7 +22,7 @@ struct tagENV_VAR_T {
 	ENV_VAR_ENTITY_T *vars;
 };
 
-EP3_EXTERNAL EP3_STATUS_T ENV_Vars_Init(ENV_VAR_T *env, UINT16 max);
+EP3_EXTERNAL EP3_STATUS_T ENV_Vars_Init(ENV_VAR_T **env, UINT16 max);
 
 EP3_PUBLIC_API EP3_STATUS_T EP3_ENV_setenv(const char *name, const WCHAR *env_var);
 EP3_PUBLIC_API const WCHAR *EP3_ENV_getenv(const char *name);

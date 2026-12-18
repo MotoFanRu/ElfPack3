@@ -1,9 +1,10 @@
 #include <P2K_SDK_Base.h>
 #include <P2K_Hash_Portable.h>
 
+#include <P2K_EP3_Test.h>
+
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_DEF_Library.h>
-#include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_Check_PFW(void) {
 	ASSERT_FALSE(Check_PFW("# PFW \n"));
@@ -869,6 +870,28 @@ EP3_INTERNAL void test_DEF_LIB_Load(void) {
 	free((void *) lib);
 }
 
+EP3_INTERNAL void test_DEF_LIB_Init(void) {
+	DEF_LIB_T *def = NULL;
+	ASSERT_NULL(def);
+
+	ASSERT_EQ_INT(STATUS_DEF_FAIL_ARGS_NULL, DEF_LIB_Init(NULL, 0, NULL));
+	ASSERT_NULL(def);
+
+	ASSERT_EQ_INT(STATUS_DEF_FAIL_ARGS_WRONG, DEF_LIB_Init(&def, 0, NULL));
+	ASSERT_NULL(def);
+
+	ASSERT_EQ_INT(STATUS_DEF_FAIL_ARGS_EMPTY, DEF_LIB_Init(&def, 256, NULL));
+	ASSERT_NULL(def);
+
+	ASSERT_EQ_INT(STATUS_DEF_FAIL_ARGS_EMPTY, DEF_LIB_Init(&def, 256, ""));
+	ASSERT_NULL(def);
+
+	ASSERT_EQ_INT(STATUS_DEF_OK, DEF_LIB_Init(&def, 256, EP3_ELF_DEF_NAME));
+	ASSERT_NOT_NULL(def);
+	free((void *) def->lib);
+	free((void *) def);
+}
+
 EP3_INTERNAL void test_EP3_DEF_LIB_Reload(void) {
 	ASSERT_EQ_INT(STATUS_DEF_FAIL, EP3_DEF_LIB_Reload());
 }
@@ -887,6 +910,8 @@ EP3_INTERNAL void test_P2K_EP3_DEF_Library(void) {
 	RUN_TEST(test_DEF_LIB_Delete);
 	RUN_TEST(test_DEF_LIB_Parse);
 	RUN_TEST(test_DEF_LIB_Load);
+
+	RUN_TEST(test_DEF_LIB_Init);
 
 	RUN_TEST(test_EP3_DEF_LIB_Reload);
 }

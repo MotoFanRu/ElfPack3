@@ -1,9 +1,11 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_Logger.h>
 #include <P2K_C_Lib_Portable.h>
 #include <P2K_UIS_Ustring_Portable.h>
 #include <P2K_Application.h>
 
+#include <P2K_Logger.h>
+
+#include <P2K_EP3_Base.h>
 #include <P2K_EP3_Viewer.h>
 
 typedef enum {
@@ -242,7 +244,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_VWR_View(const char *title, const char *form
 
 	if (IS_EMPTY_STR(title) || IS_EMPTY_STR(format)) {
 		P();
-		return STATUS_APV_FAIL_ARGS_EMPTY;
+		return STATUS_VWR_FAIL_ARGS_EMPTY;
 	}
 
 	/*
@@ -284,7 +286,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_VWR_View(const char *title, const char *form
 	);
 	if (ev_status != SYN_SUCCESS) {
 		P();
-		return STATUS_APV_FAIL_SEND_EVENT;
+		return STATUS_VWR_FAIL_SEND_EVENT;
 	}
 
 	/*
@@ -295,7 +297,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_VWR_View(const char *title, const char *form
 	L("[EP3 VWR I]: %s\n", buf);
 	L("[EP3 VWR I]: %s\n", buf + VIEWER_TITLE_MAX_LENGTH);
 
-	return STATUS_APV_OK;
+	return STATUS_VWR_OK;
 }
 
 EP3_PUBLIC_API EP3_STATUS_T EP3_API_VWR_Unicode(const WCHAR *title, const WCHAR *message) {
@@ -303,7 +305,7 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_VWR_Unicode(const WCHAR *title, const WCHAR 
 
 	if (IS_EMPTY_STR(title) || IS_EMPTY_STR(message)) {
 		P();
-		return STATUS_APV_FAIL_ARGS_EMPTY;
+		return STATUS_VWR_FAIL_ARGS_EMPTY;
 	}
 
 	WCHAR w_buf[VIEWER_TITLE_MAX_LENGTH + VIEWER_MESSAGE_MAX_LENGTH];
@@ -323,11 +325,11 @@ EP3_PUBLIC_API EP3_STATUS_T EP3_API_VWR_Unicode(const WCHAR *title, const WCHAR 
 	);
 	if (ev_status != SYN_SUCCESS) {
 		P();
-		return STATUS_APV_FAIL_SEND_EVENT;
+		return STATUS_VWR_FAIL_SEND_EVENT;
 	}
 
 	LU("[EP3 VWR I]: %s\n", w_buf);
 	LU("[EP3 VWR I]: %s\n", w_buf + VIEWER_TITLE_MAX_LENGTH);
 
-	return STATUS_APV_OK;
+	return STATUS_VWR_OK;
 }

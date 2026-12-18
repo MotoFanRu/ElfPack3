@@ -42,6 +42,7 @@ struct tagDEF_LIB_T {
 };
 
 EP3_EXTERNAL ADDR DEF_LIB_Get_Value(BOOL *found, UINT32 hash);
+EP3_EXTERNAL EP3_STATUS_T DEF_LIB_Init(DEF_LIB_T **def, UINT16 max, const char *file_name);
 
 EP3_PUBLIC_API EP3_STATUS_T EP3_DEF_LIB_Reload(void);
 

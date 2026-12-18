@@ -1,9 +1,11 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_Logger.h>
 #include <P2K_C_Lib_Portable.h>
 #include <P2K_Hash_Portable.h>
 
+#include <P2K_Logger.h>
+
 #include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
 #include <P2K_EP3_PFW_Version.h>
 #include <P2K_EP3_Memory.h>
 #include <P2K_EP3_File_System.h>
@@ -427,6 +429,53 @@ EP3_INTERNAL EP3_STATUS_T DEF_LIB_Load(DEF_LIB_T *def, const char *file_name) {
 	}
 
 	MEM_Free((void *) args.load_addr);
+
+	return STATUS_DEF_OK;
+}
+
+EP3_EXTERNAL EP3_STATUS_T DEF_LIB_Init(DEF_LIB_T **def, const UINT16 max, const char *file_name) {
+	P();
+
+	if (IS_NULL(def)) {
+		P();
+		return STATUS_DEF_FAIL_ARGS_NULL;
+	}
+
+	*def = NULL;
+
+	if (IS_ZERO(max)) {
+		P();
+		return STATUS_DEF_FAIL_ARGS_WRONG;
+	}
+
+	DEF_LIB_T *def_lib = (DEF_LIB_T *) MEM_Alloc(sizeof(DEF_LIB_T));
+	if (IS_NULL(def_lib)) {
+		P();
+		return STATUS_DEF_FAIL_CANT_ALLOCATE;
+	}
+
+	memset(def_lib, 0, sizeof(DEF_LIB_T));
+
+	def_lib->cnt = 0;
+	def_lib->max = max;
+	def_lib->lib = (DEF_LIB_SYM_T *) MEM_Alloc(sizeof(DEF_LIB_SYM_T) * def_lib->max);
+	if (IS_NULL(def_lib->lib)) {
+		P();
+		MEM_Free((void *) def_lib);
+		return STATUS_DEF_FAIL_CANT_ALLOCATE;
+	}
+
+	memset(def_lib->lib, 0, sizeof(DEF_LIB_SYM_T) * def_lib->max);
+
+	const EP3_STATUS_T ret_status = DEF_LIB_Load(def_lib, file_name);
+	if (ret_status != STATUS_DEF_OK) {
+		P();
+		MEM_Free((void *) def_lib->lib);
+		MEM_Free((void *) def_lib);
+		return ret_status;
+	}
+
+	*def = def_lib;
 
 	return STATUS_DEF_OK;
 }

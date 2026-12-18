@@ -1,8 +1,10 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_Logger.h>
 #include <P2K_SUAPI.h>
 
+#include <P2K_Logger.h>
+
 #include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
 #include <P2K_EP3_Task_Reactor.h>
 
 EP3_INTERNAL SU_QUEUE_HANDLE TAR_Create_Task_Port_Queue(
@@ -164,9 +166,7 @@ EP3_ENTRY_POINT void EP3_Task_Reactor_B(void) {
 	}
 }
 
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_TAR_Send_To_Reactor_Core(
-	const TASK_REACTOR_ARGS_T *args
-) {
+EP3_PUBLIC_API EP3_STATUS_T EP3_API_TAR_Send_To_Reactor_Core(const TASK_ARGS_T *args) {
 	P();
 
 	if (IS_NULL(args)) {

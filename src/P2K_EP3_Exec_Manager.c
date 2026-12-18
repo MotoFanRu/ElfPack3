@@ -1,9 +1,12 @@
 #include <P2K_SDK_Base.h>
 #include <P2K_C_Lib.h>
-#include <P2K_Logger.h>
 #include <P2K_UIS_Ustring_Portable.h>
 
+#include <P2K_Logger.h>
+
 #include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
+#include <P2K_EP3_Memory.h>
 #include <P2K_EP3_Exec_Manager.h>
 
 EP3_INTERNAL EP3_STATUS_T ECM_Find(EXEC_ARGS_T **exec, const WCHAR *fpath, const ECM_LST_T *ecm) {
@@ -132,6 +135,45 @@ EP3_INTERNAL EP3_STATUS_T ECM_Unregister(ECM_LST_T *ecm, const WCHAR *fpath) {
 	return STATUS_ECM_OK;
 }
 
+EP3_EXTERNAL EP3_STATUS_T ECM_Exec_Init(ECM_LST_T **ecm, const UINT16 max) {
+	P();
+
+	if (IS_NULL(ecm)) {
+		P();
+		return STATUS_ECM_FAIL_ARGS_NULL;
+	}
+
+	*ecm = NULL;
+
+	if (IS_ZERO(max)) {
+		P();
+		return STATUS_ECM_FAIL_ARGS_WRONG;
+	}
+
+	ECM_LST_T *ecm_exec = (ECM_LST_T *) MEM_Alloc(sizeof(ECM_LST_T));
+	if (IS_NULL(ecm_exec)) {
+		P();
+		return STATUS_ECM_FAIL_CANT_ALLOCATE;
+	}
+
+	memset(ecm_exec, 0, sizeof(ECM_LST_T));
+
+	ecm_exec->cnt = 0;
+	ecm_exec->max = max;
+	ecm_exec->arr = (EXEC_ARGS_T *) MEM_Alloc(sizeof(EXEC_ARGS_T) * ecm_exec->max);
+	if (IS_NULL(ecm_exec->arr)) {
+		P();
+		MEM_Free((void *) ecm_exec);
+		return STATUS_ECM_FAIL_CANT_ALLOCATE;
+	}
+
+	memset(ecm_exec->arr, 0, sizeof(EXEC_ARGS_T) * ecm_exec->max);
+
+	*ecm = ecm_exec;
+
+	return STATUS_ECM_OK;
+}
+
 EP3_EXTERNAL EP3_STATUS_T ECM_Exec_Find(EXEC_ARGS_T **exec, const WCHAR *fpath) {
 	P();
 
@@ -183,26 +225,6 @@ EP3_PUBLIC_API BOOL EP3_API_ECM_Registered(const WCHAR *fpath) {
 		return FALSE;
 	}
 	return TRUE;
-}
-
-EP3_PUBLIC_API EP3_STATUS_T EP3_API_ECM_Init_App_Data(const WCHAR *fpath, APP_INSTANCE_DATA_T *appi) {
-	P();
-
-	const ECM_LST_T *ecm = EP3_API_ECM_List();
-	if (IS_NULL(ecm)) {
-		P();
-		return STATUS_ECM_FAIL;
-	}
-
-	EXEC_ARGS_T *existing = NULL;
-	const EP3_STATUS_T find_status = ECM_Find(&existing, fpath, ecm);
-	if (find_status != STATUS_ECM_OK) {
-		P();
-		return STATUS_ECM_FAIL_NOT_FOUND;
-	}
-
-	existing->appi = appi;
-	return STATUS_ECM_OK;
 }
 
 EP3_PUBLIC_API ECM_LST_T *EP3_API_ECM_List(void) {

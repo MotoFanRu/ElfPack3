@@ -2,8 +2,11 @@
 #include <P2K_Application.h>
 #include <P2K_UIS_Ustring_Portable.h>
 
-#include <P2K_EP3_Exec_Manager.h>
 #include <P2K_EP3_Test.h>
+
+#include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
+#include <P2K_EP3_Exec_Manager.h>
 
 EP3_INTERNAL void test_ECM_Find(void) {
 	EXEC_ARGS_T *exec;
@@ -162,6 +165,25 @@ EP3_INTERNAL void test_ECM_Unregister(void) {
 	free(ecm.arr);
 }
 
+EP3_INTERNAL void test_ECM_Exec_Init(void) {
+	ECM_LST_T *ecm = NULL;
+	ASSERT_NULL(ecm);
+
+	ASSERT_EQ_INT(STATUS_ECM_FAIL_ARGS_NULL, ECM_Exec_Init(NULL, 0));
+	ASSERT_NULL(ecm);
+
+	ASSERT_EQ_INT(STATUS_ECM_FAIL_ARGS_WRONG, ECM_Exec_Init(&ecm, 0));
+	ASSERT_NULL(ecm);
+
+	ASSERT_EQ_INT(STATUS_ECM_OK, ECM_Exec_Init(&ecm, 16));
+	ASSERT_NOT_NULL(ecm);
+	ASSERT_EQ_INT(16, ecm->max);
+	ASSERT_NOT_NULL(ecm->arr);
+
+	free(ecm->arr);
+	free(ecm);
+}
+
 EP3_INTERNAL void test_ECM_Exec_Find(void) {
 	EXEC_ARGS_T *exec = NULL;
 	ASSERT_EQ_INT(STATUS_ECM_FAIL, ECM_Exec_Find(&exec, L"ep3.elf"));
@@ -181,11 +203,6 @@ EP3_INTERNAL void test_EP3_API_ECM_Registered(void) {
 	ASSERT_FALSE(EP3_API_ECM_Registered(L"ep3.elf"));
 }
 
-EP3_INTERNAL void test_EP3_API_ECM_Init_App_Data(void) {
-	APP_INSTANCE_DATA_T appi;
-	ASSERT_EQ_INT(STATUS_ECM_FAIL, EP3_API_ECM_Init_App_Data(L"ep3.elf", &appi));
-}
-
 EP3_INTERNAL void test_EP3_API_ECM_List(void) {
 	ASSERT_NULL(EP3_API_ECM_List());
 }
@@ -195,12 +212,12 @@ EP3_INTERNAL void test_P2K_EP3_Exec_Manager(void) {
 	RUN_TEST(test_ECM_Register);
 	RUN_TEST(test_ECM_Unregister);
 
+	RUN_TEST(test_ECM_Exec_Init);
 	RUN_TEST(test_ECM_Exec_Find);
 	RUN_TEST(test_ECM_Exec_Register);
 	RUN_TEST(test_ECM_Exec_Unregister);
 
 	RUN_TEST(test_EP3_API_ECM_Registered);
-	RUN_TEST(test_EP3_API_ECM_Init_App_Data);
 	RUN_TEST(test_EP3_API_ECM_List);
 }
 

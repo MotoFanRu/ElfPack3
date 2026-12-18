@@ -1,9 +1,11 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_Logger.h>
 #include <P2K_SUAPI.h>
 #include <P2K_J2ME_System.h>
 #include <P2K_UIS_Memory.h>
 
+#include <P2K_Logger.h>
+
+#include <P2K_EP3_Base.h>
 #include <P2K_EP3_Memory.h>
 
 EP3_EXTERNAL void *MEM_Alloc(const UINT32 size) {

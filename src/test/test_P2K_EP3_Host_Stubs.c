@@ -3,11 +3,12 @@
 #include <P2K_DL_File_System.h>
 #include <P2K_Application.h>
 
+#include <P2K_EP3_Test.h>
+
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_BIN_Entry.h>
 #include <P2K_EP3_Task_Reactor.h>
 #include <P2K_EP3_Viewer.h>
-#include <P2K_EP3_Test.h>
 
 EP3_INTERNAL void test_suAllocMem(void) {
 	SU_RET_STATUS ret;

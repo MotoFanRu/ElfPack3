@@ -19,6 +19,8 @@
 * 🟨 Test rewritten Viewer.
 * 🟨 Check Logs in API, I think should be L there instead of D.
 * 🟨 API structure with API functions P2K_EP3_API_Functions.c?
+* 🟨 sizeof(*pointer) instead of sizeof(BASE_TYPE_T)
+* 🟨 Memory stat for ELF Loader structs!
 
 ## Nov, 2026
 
