@@ -29,8 +29,8 @@ EP3_INTERNAL void test_ENV_Vars_Init(void) {
 	ASSERT_EQ_INT(0, env->vars[0].hash);
 	ASSERT_EQ_INT(L'\0', env->vars[0].var[0]);
 
-	MEM_Free(env);
 	MEM_Free(env->vars);
+	MEM_Free(env);
 }
 
 EP3_INTERNAL void test_ENV_Vars_Get_Idx(void) {
@@ -52,8 +52,8 @@ EP3_INTERNAL void test_ENV_Vars_Get_Idx(void) {
 	ASSERT_EQ_INT(4, ENV_Vars_Get_Idx(env, FNV1A32("SOME_VAR_5")));
 	ASSERT_EQ_INT(-1, ENV_Vars_Get_Idx(env, FNV1A32("SOME_VAR_6")));
 
-	MEM_Free(env);
 	MEM_Free(env->vars);
+	MEM_Free(env);
 }
 
 EP3_INTERNAL void test_ENV_Vars_setenv(void) {
@@ -94,8 +94,8 @@ EP3_INTERNAL void test_ENV_Vars_setenv(void) {
 	ASSERT_EQ_INT(L'0', env->vars[4].var[ENV_VAR_ENTITY_MAX_LENGTH - 2]);
 	ASSERT_EQ_INT(UNICODE_NULL, env->vars[4].var[ENV_VAR_ENTITY_MAX_LENGTH - 1]);
 
-	MEM_Free(env);
 	MEM_Free(env->vars);
+	MEM_Free(env);
 }
 
 EP3_INTERNAL void test_ENV_Vars_getenv(void) {
@@ -123,8 +123,8 @@ EP3_INTERNAL void test_ENV_Vars_getenv(void) {
 	ASSERT_EQ_INT(L'3', env_var[6]);
 	ASSERT_EQ_INT(UNICODE_NULL, env_var[7]);
 
-	MEM_Free(env);
 	MEM_Free(env->vars);
+	MEM_Free(env);
 }
 
 EP3_INTERNAL void test_EP3_ENV_setenv(void) {

@@ -91,6 +91,21 @@ static inline UINT32 FNV1A32(const char *src) {
 	return hash;
 }
 
+static inline UINT32 ELFHASH32(const char *name) {
+	UINT32 h = 0;
+
+	while (IS_NOT_ZERO(*name)) {
+		h = (h << 4) + (UINT32) (unsigned char) *(name++);
+		const UINT32 g = h & 0xF0000000UL;
+		if (g != 0) {
+			h ^= g >> 24;
+		}
+		h &= ~g;
+	}
+
+	return h;
+}
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

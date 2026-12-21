@@ -25,26 +25,11 @@ def build_ep3_so_lib(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 	def_test_res = a.consts.P2K_SDK_BUILD / 'ep3_test.def'
 	def_lines = def_res.read_text().splitlines()
 	def_fake = [
-		'0x00000002 T EP3_API_Logger',
-		'0x00000004 T dlopen',
-		'0x00000006 T dlsym',
-		'0x00000008 T dlclose',
-		'0x0000000A T dlerror',
-		'0x0000000C T EP3_API_Def_Reload',
-		'0x00000010 T EP3_API_CFG_TXT_SaveOption',
-		'0x00000012 T EP3_API_CFG_TXT_ReadOption',
-		'0x00000014 T EP3_API_CFG_BIN_Save',
-		'0x00000016 T EP3_API_CFG_BIN_Read',
-		'0x00000018 T setenv',
-		'0x0000001A T getenv',
-		'0x0000001C T unsetenv',
-		'0x0000001E T EP3_API_Send_Event',
-		'0x00000020 T EP3_API_Send_Event_To_App',
-		'0x00000022 T EP3_API_Send_Event_To_App_Empty',
-		'0x00000024 T EP3_API_Request_Event_Base',
-		'0x00000026 T EP3_API_Const_Fix_Table',
-		'0x00000028 T EP3_API_Const_Get',
-		'0x0000002A T EP3_API_Init_Event_Handlers_Tbl',
+		'0x00000002 T EP3_API_LGR_Log',
+		'0x00000004 T EP3_API_VWR_View',
+		'0x00000006 T EP3_API_ESO_dlopen',
+		'0x00000008 T EP3_API_ESO_dlsym',
+		'0x0000000A T EP3_API_ESO_dlclose',
 	]
 	for fake in def_fake:
 		sym_name = fake.split()[2]
@@ -73,66 +58,6 @@ def build_ep3_so_lib(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 
 	return True
 
-def build_ep3_test_so(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
-	a.log.I(f' Build EP3 Test SO:')
-
-	cflags = [
-		*recipe.soc.opt, *recipe.toolchain.cflags_lib_so, *recipe.flags.build, *recipe.flags.elf_ldr
-	]
-
-	def link_so(obj, name):
-		lflags = [
-			*recipe.toolchain.lflags_so_lib,
-			f'-Wl,-soname,{name}',
-			'-Wl,--hash-style=sysv',
-			'-Wl,-zmax-page-size=4',
-		]
-		so_res = a.consts.P2K_SDK_BUILD / name
-		if not a.toolchain.gcc_ld(recipe.toolchain, [obj], so_res, cflags, lflags):
-			a.log.E(f'Cannot create: {so_res}')
-			return False
-		a.fs.copy_file(so_res, a.consts.P2K_SDK_RELEASE / recipe_name / name, True, True)
-		return True
-
-	# EXL, 31-Oct-2026: mylib.so for TestSO_1 and lib1.so (MyLib clone) for TestSO_2.
-	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'MyLib_1.c'
-	so_obj = a.consts.P2K_SDK_BUILD / 'MyLib_1.o'
-	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
-		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
-		return False
-	if not link_so(so_obj, 'mylib.so') or not link_so(so_obj, 'lib1.so'):
-		return False
-
-	# EXL, 31-Oct-2026: lib2.so — constructor + firmware data symbol GLOBAL_VARIABLE.
-	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'MyLib_2.c'
-	so_obj = a.consts.P2K_SDK_BUILD / 'MyLib_2.o'
-	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
-		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
-		return False
-	if not link_so(so_obj, 'lib2.so'):
-		return False
-
-	# EXL, 31-Oct-2026: lib3.so — SO -> SO call into lib1.so (DT_NEEDED via stub link).
-	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'MyLib_3.c'
-	so_obj = a.consts.P2K_SDK_BUILD / 'MyLib_3.o'
-	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
-		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
-		return False
-	lflags = [
-		*recipe.toolchain.lflags_so_lib,
-		'-Wl,-soname,lib3.so',
-		'-Wl,--hash-style=sysv',
-		'-Wl,-zmax-page-size=4',
-		f'{a.consts.P2K_SDK_BUILD / "lib1.so"}',
-	]
-	so_res = a.consts.P2K_SDK_BUILD / 'lib3.so'
-	if not a.toolchain.gcc_ld(recipe.toolchain, [so_obj], so_res, cflags, lflags):
-		a.log.E(f'Cannot create: {so_res}')
-		return False
-	a.fs.copy_file(so_res, a.consts.P2K_SDK_RELEASE / recipe_name / 'lib3.so', True, True)
-
-	return True
-
 def build_ep3_elf_ui(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 	a.log.I(f' Build ELF UI:')
 
@@ -140,8 +65,7 @@ def build_ep3_elf_ui(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 		*recipe.soc.opt, *recipe.toolchain.cflags_elf_ldr, *recipe.flags.build, *recipe.flags.elf_ldr
 	]
 	src_obj = [
-		(a.consts.P2K_SDK_SRC / 'elf' / 'HelloUI_1.c', a.consts.P2K_SDK_BUILD / 'HelloUI_1.o'),
-		(a.consts.P2K_SDK_SRC / 'elf' / 'HelloUI_2.c', a.consts.P2K_SDK_BUILD / 'HelloUI_2.o'),
+		(a.consts.P2K_SDK_SRC / 'elf' / 'Hello_P2K.c', a.consts.P2K_SDK_BUILD / 'Hello_P2K.o'),
 	]
 	for src, obj in src_obj:
 		if not a.toolchain.gcc_cc(recipe.toolchain, src, obj, cflags):
@@ -155,63 +79,70 @@ def build_ep3_elf_ui(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 		'-pie',
 		f'-L{a.consts.P2K_SDK_BUILD}', '-lep3',
 	]
-	elf1_res = a.consts.P2K_SDK_BUILD / 'HelloUI_1.elf'
-	elf2_res = a.consts.P2K_SDK_BUILD / 'HelloUI_2.elf'
-	# objs = [obj for _, obj in src_obj]
-	if not a.toolchain.gcc_ld(recipe.toolchain, [a.consts.P2K_SDK_BUILD / 'HelloUI_1.o'], elf1_res, cflags, lflags):
-		a.log.E(f'Cannot link: {elf1_res}')
-		return False
-	if not a.toolchain.gcc_ld(recipe.toolchain, [a.consts.P2K_SDK_BUILD / 'HelloUI_2.o'], elf2_res, cflags, lflags):
-		a.log.E(f'Cannot link: {elf2_res}')
+	elf_res = a.consts.P2K_SDK_BUILD / 'Hello_P2K.elf'
+	if not a.toolchain.gcc_ld(recipe.toolchain, [a.consts.P2K_SDK_BUILD / 'Hello_P2K.o'], elf_res, cflags, lflags):
+		a.log.E(f'Cannot link: {elf_res}')
 		return False
 
-	a.fs.copy_file(elf1_res, a.consts.P2K_SDK_RELEASE / recipe_name / 'a.elf', True, True)
-	a.fs.copy_file(elf2_res, a.consts.P2K_SDK_RELEASE / recipe_name / 'b.elf', True, True)
+	a.fs.copy_file(elf_res, a.consts.P2K_SDK_RELEASE / recipe_name / 'hello.elf', True, True)
 
 	return True
 
-def build_ep3_elf_so(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
-	a.log.I(f' Build ELF SO Test:')
+def build_ep3_elf_so_libs(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
+	a.log.I(f' Build ELF SO LIBS:')
+
+	def link_so(obj, name):
+		lflags_lib = [
+			*recipe.toolchain.lflags_so_lib,
+			f'-Wl,-soname,{name}',
+			'-Wl,--hash-style=sysv',
+			'-Wl,-zmax-page-size=4',
+		]
+		so_res_lib = a.consts.P2K_SDK_BUILD / name
+		if not a.toolchain.gcc_ld(recipe.toolchain, [obj], so_res_lib, cflags, lflags_lib):
+			a.log.E(f'Cannot create: {so_res_lib}')
+			return False
+		a.fs.copy_file(so_res_lib, a.consts.P2K_SDK_RELEASE / recipe_name / name, True, True)
+		return True
 
 	cflags = [
-		*recipe.soc.opt, *recipe.toolchain.cflags_elf_ldr, *recipe.flags.build, *recipe.flags.elf_ldr
+		*recipe.soc.opt, *recipe.toolchain.cflags_lib_so, *recipe.flags.build, *recipe.flags.elf_ldr
 	]
-	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'TestSO_1.c'
-	so_obj = a.consts.P2K_SDK_BUILD / 'TestSO_1.o'
+
+	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'Lib_1.c'
+	so_obj = a.consts.P2K_SDK_BUILD / 'Lib_1.o'
 	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
 		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
 		return False
-
-	lflags = [
-		*recipe.toolchain.lflags_elf_ldr,
-		'-Wl,-zmax-page-size=4',
-		'-Wl,-eEP3_Main',
-		'-pie',
-		# EXL, 31-Oct-2026: Export ui_notify (SO -> ELF call) into the dynamic symbol table.
-		'-Wl,--export-dynamic',
-		# EXL, 31-Oct-2026: The fake libep3.so stub supplies import symbols (APP_*, dl*, ...).
-		f'-L{a.consts.P2K_SDK_BUILD}', '-lep3',
-		# EXL, 31-Oct-2026: Link against the real mylib.so as a stub: records the DT_NEEDED
-		#   dependency and import relocations, the code is resolved at runtime from mylib.so.
-		f'{a.consts.P2K_SDK_BUILD / "mylib.so"}',
-	]
-	so_elf_res = a.consts.P2K_SDK_BUILD / 'TestSO_1.elf'
-	if not a.toolchain.gcc_ld(recipe.toolchain, [so_obj], so_elf_res, cflags, lflags):
-		a.log.E(f'Cannot link: {so_elf_res}')
+	if not link_so(so_obj, 'lib1.so'):
 		return False
 
-	a.fs.copy_file(so_elf_res, a.consts.P2K_SDK_RELEASE / recipe_name / 'so.elf', True, True)
+	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'Lib_2.c'
+	so_obj = a.consts.P2K_SDK_BUILD / 'Lib_2.o'
+	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
+		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
+		return False
+	if not link_so(so_obj, 'lib2.so'):
+		return False
+
+	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'Lib_3.c'
+	so_obj = a.consts.P2K_SDK_BUILD / 'Lib_3.o'
+	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
+		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
+		return False
+	if not link_so(so_obj, 'lib3.so'):
+		return False
 
 	return True
 
-def build_ep3_elf_so2(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
-	a.log.I(f' Build ELF SO Test 2:')
+def build_ep3_elf_so_tests(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
+	a.log.I(f' Build ELF SO TESTS:')
 
 	cflags = [
 		*recipe.soc.opt, *recipe.toolchain.cflags_elf_ldr, *recipe.flags.build, *recipe.flags.elf_ldr
 	]
-	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'TestSO_2.c'
-	so_obj = a.consts.P2K_SDK_BUILD / 'TestSO_2.o'
+	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'Hello_Lib_1.c'
+	so_obj = a.consts.P2K_SDK_BUILD / 'Hello_Lib_1.o'
 	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
 		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
 		return False
@@ -230,12 +161,62 @@ def build_ep3_elf_so2(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 		f'{a.consts.P2K_SDK_BUILD / "lib2.so"}',
 		f'{a.consts.P2K_SDK_BUILD / "lib3.so"}',
 	]
-	so_elf_res = a.consts.P2K_SDK_BUILD / 'TestSO_2.elf'
+	so_elf_res = a.consts.P2K_SDK_BUILD / 'Hello_Lib_1.elf'
 	if not a.toolchain.gcc_ld(recipe.toolchain, [so_obj], so_elf_res, cflags, lflags):
 		a.log.E(f'Cannot link: {so_elf_res}')
 		return False
 
-	a.fs.copy_file(so_elf_res, a.consts.P2K_SDK_RELEASE / recipe_name / 'so2.elf', True, True)
+	a.fs.copy_file(so_elf_res, a.consts.P2K_SDK_RELEASE / recipe_name / 'hl1.elf', True, True)
+
+	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'Hello_Lib_2.c'
+	so_obj = a.consts.P2K_SDK_BUILD / 'Hello_Lib_2.o'
+	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
+		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
+		return False
+
+	lflags = [
+		*recipe.toolchain.lflags_elf_ldr,
+		'-Wl,-zmax-page-size=4',
+		'-Wl,-eEP3_Main',
+		'-pie',
+		# EXL, 31-Oct-2026: Export ui_notify (SO -> ELF call) into the dynamic symbol table.
+		'-Wl,--export-dynamic',
+		# EXL, 31-Oct-2026: The fake libep3.so stub supplies import symbols (APP_*, ...).
+		f'-L{a.consts.P2K_SDK_BUILD}', '-lep3',
+		# EXL, 31-Oct-2026: DT_NEEDED lib1.so, lib2.so, lib3.so (stub links only).
+		f'{a.consts.P2K_SDK_BUILD / "lib1.so"}',
+	]
+	so_elf_res = a.consts.P2K_SDK_BUILD / 'Hello_Lib_2.elf'
+	if not a.toolchain.gcc_ld(recipe.toolchain, [so_obj], so_elf_res, cflags, lflags):
+		a.log.E(f'Cannot link: {so_elf_res}')
+		return False
+
+	a.fs.copy_file(so_elf_res, a.consts.P2K_SDK_RELEASE / recipe_name / 'hl2.elf', True, True)
+
+	so_src = a.consts.P2K_SDK_SRC / 'elf' / 'Hello_Lib_3.c'
+	so_obj = a.consts.P2K_SDK_BUILD / 'Hello_Lib_3.o'
+	if not a.toolchain.gcc_cc(recipe.toolchain, so_src, so_obj, cflags):
+		a.log.E(f'Cannot compile: {so_src.name} => {so_obj.name}')
+		return False
+
+	lflags = [
+		*recipe.toolchain.lflags_elf_ldr,
+		'-Wl,-zmax-page-size=4',
+		'-Wl,-eEP3_Main',
+		'-pie',
+		# EXL, 31-Oct-2026: Export ui_notify (SO -> ELF call) into the dynamic symbol table.
+		'-Wl,--export-dynamic',
+		# EXL, 31-Oct-2026: The fake libep3.so stub supplies import symbols (APP_*, ...).
+		f'-L{a.consts.P2K_SDK_BUILD}', '-lep3',
+		# EXL, 31-Oct-2026: DT_NEEDED lib1.so, lib2.so, lib3.so (stub links only).
+		f'{a.consts.P2K_SDK_BUILD / "lib1.so"}',
+	]
+	so_elf_res = a.consts.P2K_SDK_BUILD / 'Hello_Lib_3.elf'
+	if not a.toolchain.gcc_ld(recipe.toolchain, [so_obj], so_elf_res, cflags, lflags):
+		a.log.E(f'Cannot link: {so_elf_res}')
+		return False
+
+	a.fs.copy_file(so_elf_res, a.consts.P2K_SDK_RELEASE / recipe_name / 'hl3.elf', True, True)
 
 	return True
 
@@ -247,10 +228,9 @@ def cook_recipe(a: Aleph, recipe_name: str, recipe: Recipe) -> bool:
 
 	build_steps = [
 		(build_ep3_so_lib, [a, recipe_name, recipe], 'Cannot build EP3 Shared Library'),
-		(build_ep3_test_so, [a, recipe_name, recipe], 'Cannot build EP3 Test SO'),
 		(build_ep3_elf_ui, [a, recipe_name, recipe], 'Cannot build ELF UI'),
-		(build_ep3_elf_so, [a, recipe_name, recipe], 'Cannot build ELF SO'),
-		(build_ep3_elf_so2, [a, recipe_name, recipe], 'Cannot build ELF SO 2'),
+		(build_ep3_elf_so_libs, [a, recipe_name, recipe], 'Cannot build ELF SO LIBS'),
+		(build_ep3_elf_so_tests, [a, recipe_name, recipe], 'Cannot build ELF SO TESTS'),
 	]
 
 	for func, args, error_msg in build_steps:

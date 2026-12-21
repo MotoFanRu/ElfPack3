@@ -537,6 +537,26 @@ EP3_INTERNAL void test_CFG_Executable_Parse(void) {
 	ASSERT_EQ_INT(0xA000A000, cfg.addr_load);
 	ASSERT_EQ_INT(0, cfg.addr_save);
 	ASSERT_EQ_INT(0, cfg.addr_bit);
+
+	const char *test_09 =
+		"# The address at which the executable code will be loaded.\r\n"
+		"# Should be 4-byte aligned.\r\n"
+		"addr_load 0x03FC0000\r\n"
+		"\r\n"
+		"# Save (clone copy) original memory block from `addr_load` before loading.\r\n"
+		"addr_save 1\r\n"
+		"\r\n"
+		"# Set address bit for Thumb architecture and other.\r\n"
+		"addr_bit 1\r\n"
+		"\r\n"
+		"# Override default event base.\r\n"
+		"ev_base 0xA0000000\r\n"
+	;
+	ASSERT_EQ_INT(STATUS_CFG_OK_PARSE, CFG_Executable_Parse(&cfg, test_09));
+	ASSERT_EQ_INT(0x03FC0000, cfg.addr_load);
+	ASSERT_EQ_INT(1, cfg.addr_save);
+	ASSERT_EQ_INT(1, cfg.addr_bit);
+	ASSERT_EQ_INT(0xA0000000, cfg.ev_base);
 }
 
 EP3_INTERNAL void test_CFG_General_Load(void) {

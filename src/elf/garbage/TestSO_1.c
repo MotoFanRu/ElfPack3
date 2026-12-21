@@ -6,7 +6,8 @@
 #include <P2K_UIS.h>
 #include <P2K_Logger.h>
 
-#include <P2K_EP3_Image_Args.h>
+#include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
 
 // EXL, 31-Oct-2026: Test ELF for the .so loader. Built with --export-dynamic (exports
 //   ui_notify for the SO -> ELF call) and linked against mylib.so (DT_NEEDED auto-load).
@@ -66,7 +67,7 @@ static const char app_name_string[APP_NAME_SIZE + 1] = "TestSO";
 // EXL, 31-Oct-2026: Exported to mylib.so (SO -> ELF call), resolved from the ELF
 //   dynamic exports by the loader provider registry.
 void ui_notify(int value) {
-	EP3_API_Logger("[TestSO]: ui_notify called from .so library, value=%d\n", value);
+	D("[TestSO]: ui_notify called from .so library, value=%d\n", value);
 }
 
 // EXL, 31-Oct-2026: dlerror() returns NULL when there is no error (POSIX), but the
@@ -76,7 +77,7 @@ static const char *dl_err_or_empty(void) {
 	return (err != NULL) ? err : "";
 }
 
-UINT32 EP3_Main(EP3_ImageArgs_T *args) {
+EP3_STATUS_T EP3_Main(EXEC_ARGS_T *args) {
 	UNUSED(args);
 	D("[TestSO]: %s\n", "Enter!");
 

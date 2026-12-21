@@ -10,10 +10,10 @@
 EP3_INTERNAL void test_BIN_LDR_Jump_To(void) {
 	EXEC_ARGS_T args = { 0 };
 
-	ASSERT_EQ_INT(STATUS_BIN_OK, BIN_LDR_Jump_To(&args));
+	ASSERT_EQ_INT(STATUS_EP3_OK, BIN_LDR_Jump_To(&args));
 
 	memcpy(args.largs.fpath, L"hello.bin", sizeof(WCHAR) * 10);
-	ASSERT_EQ_INT(STATUS_BIN_OK, BIN_LDR_Jump_To(&args));
+	ASSERT_EQ_INT(STATUS_EP3_OK, BIN_LDR_Jump_To(&args));
 }
 
 EP3_INTERNAL void test_EP3_API_BIN_Jump(void) {
@@ -21,7 +21,7 @@ EP3_INTERNAL void test_EP3_API_BIN_Jump(void) {
 
 	ASSERT_EQ_INT(STATUS_BIN_FAIL_ARGS_NULL, EP3_API_BIN_Jump(NULL));
 
-	ASSERT_EQ_INT(STATUS_BIN_FAIL_LOAD_FILE, EP3_API_BIN_Jump(&args));
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_EMPTY, EP3_API_BIN_Jump(&args));
 
 	__attribute__((aligned(4)))
 	BYTE buffer[4096];
@@ -54,7 +54,7 @@ EP3_INTERNAL void test_EP3_API_BIN_Load(void) {
 
 	ASSERT_EQ_INT(STATUS_BIN_FAIL_ARGS_NULL, EP3_API_BIN_Load(NULL));
 
-	ASSERT_EQ_INT(STATUS_BIN_FAIL_LOAD_FILE, EP3_API_BIN_Load(&args));
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_EMPTY, EP3_API_BIN_Load(&args));
 
 	__attribute__((aligned(4)))
 	BYTE buffer[4096];
@@ -64,8 +64,12 @@ EP3_INTERNAL void test_EP3_API_BIN_Load(void) {
 	args.load_mode = LOAD_MODE_NONE;
 	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Load(&args));
 
+	ASSERT_NOT_NULL(BSG_Base_Global_Host(FALSE));
+
 	args.register_it = TRUE;
-	ASSERT_EQ_INT(STATUS_ECM_FAIL, EP3_API_BIN_Load(&args));
+	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Load(&args));
+
+	ASSERT_NULL(BSG_Base_Global_Host(TRUE));
 }
 
 EP3_INTERNAL void test_EP3_API_BIN_Free(void) {
@@ -93,16 +97,21 @@ EP3_INTERNAL void test_EP3_API_BIN_Free(void) {
 	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Free(&args));
 	ASSERT_EQ_INT('Z', ((BYTE *) args.load_addr)[2]);
 
+	ASSERT_NOT_NULL(BSG_Base_Global_Host(FALSE));
+
 	memset(buffer, 'Z', 4096);
 	memcpy(args.fpath, L"hello.bin", sizeof(WCHAR) * 10);
 	args.load_addr = (ADDR) buffer;
 	args.load_mode = LOAD_MODE_CLONE;
+	args.register_it = TRUE;
 	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Load(&args));
 	ASSERT_EQ_INT('l', ((BYTE *) args.load_addr)[2]);
 	ASSERT_EQ_INT('Z', ((BYTE *) args.save_addr)[2]);
-	args.register_it = TRUE;
-	ASSERT_EQ_INT(STATUS_ECM_FAIL, EP3_API_BIN_Free(&args));
+
+	ASSERT_EQ_INT(STATUS_BIN_OK, EP3_API_BIN_Free(&args));
 	ASSERT_EQ_INT('Z', ((BYTE *) args.load_addr)[2]);
+
+	ASSERT_NULL(BSG_Base_Global_Host(TRUE));
 }
 
 EP3_INTERNAL void test_P2K_EP3_BIN_Loader(void) {

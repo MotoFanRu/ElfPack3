@@ -53,7 +53,7 @@ EP3_INTERNAL EP3_STATUS_T FS_Split_File_Path(WCHAR *fname, WCHAR *dpath, const W
 	return STATUS_FST_OK;
 }
 
-EP3_INTERNAL EP3_STATUS_T FS_Check_Open_File(
+EP3_EXTERNAL EP3_STATUS_T FS_Check_Open_File(
 	DL_FS_HANDLE_T *file_handle,
 	DL_FS_SIZE_T *file_size,
 	const DL_FS_SIZE_T min_size,
@@ -301,14 +301,7 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Binary_File(LOAD_ARGS_T *args) {
 	}
 	if ((fs_result != DL_FS_RESULT_SUCCESS) || (elements_read != 1)) {
 		P();
-		if (args->load_mode == LOAD_MODE_CLONE) {
-			MEM_Restore((void *) args->load_addr, (void *) args->save_addr, args->load_size);
-			args->save_addr = NULL_ADDR;
-		}
-		if (args->load_mode == LOAD_MODE_ALLOC) {
-			MEM_Free((void *) args->load_addr);
-			args->load_addr = NULL_ADDR;
-		}
+		FS_Load_Free(args);
 		DL_FsCloseFile(file_handle);
 		return STATUS_FST_FAIL_FILE_CANT_READ;
 	}
@@ -441,6 +434,41 @@ EP3_EXTERNAL EP3_STATUS_T FS_Load_Text_File(LOAD_ARGS_T *args) {
 	return STATUS_FST_OK;
 }
 
+EP3_EXTERNAL EP3_STATUS_T FS_Load_Free(LOAD_ARGS_T *args) {
+	P();
+
+	if (IS_NULL(args)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_NULL;
+	}
+
+	if (args->load_mode == LOAD_MODE_NONE) {
+		P();
+		return STATUS_FST_OK;
+	}
+
+	if (IS_NULL_ADDR(args->load_addr)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_WRONG;
+	}
+	if (IS_NULL_ADDR(args->save_addr) && (args->load_mode == LOAD_MODE_CLONE)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_WRONG;
+	}
+
+	if (args->load_mode == LOAD_MODE_ALLOC) {
+		MEM_Free((void *) args->load_addr);
+		args->load_size = 0;
+		args->load_addr = NULL_ADDR;
+	} else if (args->load_mode == LOAD_MODE_CLONE) {
+		MEM_Restore((void *) args->load_addr, (void *) args->save_addr, args->load_size);
+		args->load_size = 0;
+		args->save_addr = NULL_ADDR;
+	}
+
+	return STATUS_FST_OK;
+}
+
 EP3_EXTERNAL EP3_STATUS_T FS_Save_File(const WCHAR *file_path, const void *data, const SIZE_T size) {
 	P();
 
@@ -506,6 +534,92 @@ EP3_EXTERNAL EP3_STATUS_T FS_Save_File(const WCHAR *file_path, const void *data,
 	DL_FsCloseFile(file_handle);
 
 	return STATUS_FST_OK;
+}
+
+EP3_EXTERNAL EP3_STATUS_T FS_Find_Resolver(
+	WCHAR *found_path, const WCHAR *name,
+	const WCHAR *const *paths, const UINT8 paths_cnt
+) {
+	P();
+
+	if (IS_NULL(found_path)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_NULL;
+	}
+	found_path[0] = UNICODE_NULL;
+
+	if (IS_EMPTY_STR(name)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_EMPTY;
+	}
+
+	if (IS_NULL(paths)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_NULL;
+	}
+
+	if (IS_ZERO(paths_cnt)) {
+		P();
+		return STATUS_FST_FAIL_ARGS_WRONG;
+	}
+
+	const INT32 name_len = PORTABLE_u_strlen(name);
+	if (name_len >= BSG_MAX_FILE_NAME_LENGTH) {
+		P();
+		return STATUS_FST_FAIL_FILE_NAME_LENGTH;
+	}
+
+	for (UINT32 i = 0; i < paths_cnt; ++i) {
+		found_path[0] = UNICODE_NULL;
+
+		if (IS_NULL(paths[i])) {
+			P();
+			continue;
+		}
+
+		DU("[EP3 FST D]: path=%s\n", paths[i]);
+		DU("[EP3 FST D]: name=%s\n", name);
+
+		const INT32 dir_len = PORTABLE_u_strlen(paths[i]);
+		if (dir_len >= BSG_MAX_DIR_PATH_LENGTH) {
+			P();
+			return STATUS_FST_FAIL_DIR_PATH_LENGTH;
+		}
+		if (IS_ZERO(dir_len)) {
+			P();
+			if (DL_FsSGetFileSize(name, DL_FS_OWNER_RESERVED) > FS_FILE_SIZE_TOO_SMALL) {
+				P();
+				PORTABLE_u_strncat(found_path, name, name_len);
+
+				DU("[EP3 FST D]: Found: %s\n", found_path);
+
+				return STATUS_FST_OK;
+			}
+		} else {
+			if ((dir_len + name_len) >= (BSG_MAX_FILE_PATH_LENGTH - 1)) {
+				P();
+				return STATUS_FST_FAIL_FILE_PATH_LENGTH;
+			}
+			PORTABLE_u_strncat(found_path, paths[i], dir_len);
+			if (found_path[dir_len - 1] != L'/') {
+				found_path[dir_len] = L'/';
+				found_path[dir_len + 1] = UNICODE_NULL;
+			}
+			PORTABLE_u_strncat(found_path, name, name_len);
+
+			if (DL_FsSGetFileSize(found_path, DL_FS_OWNER_RESERVED) > FS_FILE_SIZE_TOO_SMALL) {
+				P();
+
+				DU("[EP3 FST D]: Found: %s\n", found_path);
+
+				return STATUS_FST_OK;
+			}
+		}
+	}
+
+	found_path[0] = UNICODE_NULL;
+
+	return STATUS_FST_FAIL_FILE_NOT_FOUND;
 }
 
 EP3_EXTERNAL EP3_STATUS_T FS_Find_Component(LOAD_ARGS_T *args, const char *file_name) {

@@ -6,7 +6,8 @@
 #include <P2K_UIS.h>
 #include <P2K_Logger.h>
 
-#include <P2K_EP3_Image_Args.h>
+#include <P2K_EP3_Base.h>
+#include <P2K_EP3_Args.h>
 
 typedef enum {
 	APP_STATE_ANY = 0x0,
@@ -44,12 +45,12 @@ static const APP_STATE_TRANSIT_T app_state_trans_table[] = {
 };
 
 static const AFW_EVENT_CODE_T app_event_reg_table[] = {
-	0x0000AFFD
+	0x0000AFED
 };
 
 static const char app_name_string[APP_NAME_SIZE + 1] = "HelloUI";
 
-UINT32 EP3_Main(EP3_ImageArgs_T *args) {
+EP3_STATUS_T EP3_Main(EXEC_ARGS_T *args) {
 	UNUSED(args);
 	D("[HelloUI]: %s\n", "Enter!");
 
@@ -65,7 +66,7 @@ UINT32 EP3_Main(EP3_ImageArgs_T *args) {
 	}
 
 	status |= AFW_CreateInternalQueuedEvAux(
-		0x0000AFFD,
+		0x0000AFED,
 		AFW_BUF_FLAG_READ_ONLY,
 		0,
 		NULL
@@ -83,7 +84,7 @@ static SYN_RETURN_STATUS_T AppStart(
 	D("[HelloUI]: %s, p_evg=0x%08X, reg_id=0x%04X, reg_hdl=0x%08X\n", "Enter!", p_evg, reg_id, reg_hdl);
 
 	AFW_EVENT_T *event = AFW_GetEv(p_evg);
-	if (event->ev_code != 0x0000AFFD) {
+	if (event->ev_code != 0x0000AFED) {
 		D("[HelloUI]: Unknown event ev_code=0x%08X\n", event->ev_code);
 		return SYN_FAIL;
 	}
@@ -154,7 +155,7 @@ static SYN_RETURN_STATUS_T AppView(AFW_EVENT_GROUP_T *p_evg, APP_INSTANCE_DATA_T
 		app_env.routeId = appd->apd.port_id;
 
 		memset(&content, 0, sizeof(UIS_CONTENT_T));
-		status |= UIS_MakeContentFromString("q0Nq1", &content, L"ELF 2 Title!", L"Hello Moto 2 ELF!");
+		status |= UIS_MakeContentFromString("q0Nq1", &content, L"ELF 1 Title!", L"Hello Moto 1 ELF!");
 
 		appd->apd.dialog_hdl = UIS_CreateViewer(&app_env, &content, SYN_NULL);
 		status |= (appd->apd.dialog_hdl == UIS_NULL_HANDLE);

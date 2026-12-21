@@ -15,9 +15,9 @@ EP3_EXTERNAL EP3_STATUS_T ENV_Vars_Init(ENV_VAR_T **env_var, const UINT16 max) {
 		P();
 		return STATUS_ENV_FAIL_ARGS_NULL;
 	}
+	*env_var = NULL;
 
 	if (IS_ZERO(max)) {
-		*env_var = NULL;
 		L("[EP3 ENV W]: %s\n", "Env Vars disabled.");
 		return STATUS_ENV_OK;
 	}
@@ -34,7 +34,7 @@ EP3_EXTERNAL EP3_STATUS_T ENV_Vars_Init(ENV_VAR_T **env_var, const UINT16 max) {
 	env->max = max;
 	env->vars = (ENV_VAR_ENTITY_T *) MEM_Alloc(sizeof(ENV_VAR_ENTITY_T) * env->max);
 	if (IS_NULL(env->vars)) {
-		L("[EP3 ENV E]: Cannot alloc: %d\n", (UINT32) (sizeof(ENV_VAR_ENTITY_T) * env->max));
+		L("[EP3 ENV E]: Cannot alloc: %d\n", (INT32) (sizeof(ENV_VAR_ENTITY_T) * env->max));
 		MEM_Free((void *) env);
 		return STATUS_ENV_FAIL_CANT_ALLOCATE;
 	}

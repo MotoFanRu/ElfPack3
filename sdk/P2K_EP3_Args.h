@@ -60,6 +60,7 @@ typedef struct tagLOAD_ARGS_T {
 	UINT32 load_size;
 	UINT32 min_size;
 	UINT32 max_size;
+	AFW_EVENT_CODE_T ev_base;
 	LOAD_MODE_T load_mode;
 	BOOL bit_addr;
 	BOOL register_it;
@@ -68,7 +69,6 @@ typedef struct tagLOAD_ARGS_T {
 typedef struct tagEXEC_ARGS_T {
 	LOAD_ARGS_T largs;
 	APP_INSTANCE_DATA_T *appi;
-	AFW_EVENT_CODE_T ev_base;
 } EXEC_ARGS_T;
 
 typedef struct tagTASK_ARGS_T {

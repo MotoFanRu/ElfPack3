@@ -16,11 +16,14 @@
 * 🟨 Reimplement CFG API.
 * 🟨 Reimplement DEF API.
 * 🟨 Use .a libraries for both BIN and ELF parts.
-* 🟨 Test rewritten Viewer.
+* 🟨 Test rewritten Viewer, not sure if it works now.
 * 🟨 Check Logs in API, I think should be L there instead of D.
 * 🟨 API structure with API functions P2K_EP3_API_Functions.c?
 * 🟨 sizeof(*pointer) instead of sizeof(BASE_TYPE_T)
 * 🟨 Memory stat for ELF Loader structs!
+* 🟨 Create 16, 32, 64 LP, 64 LLP headers?
+* 🟨 Force 32-bit builds only.
+* 🟨 Drop ELF_LDR_MAX_DT_NEEDED.
 
 ## Nov, 2026
 

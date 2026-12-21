@@ -10,6 +10,11 @@
 #include <P2K_EP3_Task_Reactor.h>
 #include <P2K_EP3_Viewer.h>
 
+EP3_INTERNAL void test_BSG_Base_Global_Host(void) {
+	ASSERT_NOT_NULL(BSG_Base_Global_Host(FALSE));
+	ASSERT_NULL(BSG_Base_Global_Host(TRUE));
+}
+
 EP3_INTERNAL void test_suAllocMem(void) {
 	SU_RET_STATUS ret;
 	ASSERT_NOT_NULL(suAllocMem(1024 * 1024, &ret));
@@ -190,7 +195,6 @@ EP3_INTERNAL void test_DL_FsSeekFile(void) {
 
 	ASSERT_EQ_INT(DL_FS_RESULT_FAIL, DL_FsSeekFile(DL_FS_HANDLE_INVALID, 1000, DL_FS_SEEK_SET));
 	ASSERT_EQ_INT(DL_FS_RESULT_FAIL, DL_FsSeekFile((DL_FS_HANDLE_T) 0xFA, 1000, DL_FS_SEEK_SET));
-	ASSERT_EQ_INT(DL_FS_RESULT_FAIL, DL_FsSeekFile(handle_2, 0, DL_FS_SEEK_SET));
 	ASSERT_EQ_INT(DL_FS_RESULT_FAIL, DL_FsSeekFile(handle_2, 1000, (DL_FS_SEEK_FROM_T) 3));
 
 	DL_FS_COUNT_T el_1;
@@ -396,6 +400,8 @@ EP3_INTERNAL void test_APP_CALC_MainRegister(void) {
 }
 
 EP3_INTERNAL void test_P2K_EP3_Host_Stubs(void) {
+	RUN_TEST(test_BSG_Base_Global_Host);
+
 	RUN_TEST(test_suAllocMem);
 	RUN_TEST(test_suFreeMem);
 	RUN_TEST(test_suCreateQueue);

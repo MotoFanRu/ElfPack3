@@ -17,6 +17,7 @@ extern "C" {
 #define CFG_ADDR_LOAD_OFFSET                               (10)
 #define CFG_ADDR_SAVE_OFFSET                               (10)
 #define CFG_ADDR_BIT_OFFSET                                (9)
+#define CFG_EV_BASE_OFFSET                                 (8)
 
 #define CFG_MAX_FILE_SIZE                                  (2048)
 #define CFG_TEXT_OPTIONS_MAX_COUNT                         (32)
@@ -45,6 +46,7 @@ struct tagCFG_GEN_T {
 
 typedef struct tagCFG_EXE_T {
 	ADDR addr_load;
+	UINT32 ev_base;
 	BOOL addr_save;
 	BOOL addr_bit;
 } CFG_EXE_T;

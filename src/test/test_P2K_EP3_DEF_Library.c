@@ -357,8 +357,13 @@ EP3_INTERNAL void test_DEF_LIB_Get(void) {
 }
 
 EP3_INTERNAL void test_DEF_LIB_Get_Value(void) {
+	ASSERT_NOT_NULL(BSG_Base_Global_Host(FALSE));
+
 	BOOL found;
-	ASSERT_EQ_INT(STATUS_DEF_FAIL, DEF_LIB_Get_Value(&found, 0xC93C0B40));
+	ASSERT_EQ_INT(0x0019BCFD, DEF_LIB_Get_Value(&found, FNV1A32("AFW_GetEvCode")));
+	ASSERT_TRUE(found);
+
+	ASSERT_NULL(BSG_Base_Global_Host(TRUE));
 }
 
 EP3_INTERNAL void test_DEF_LIB_Insert(void) {
@@ -893,7 +898,11 @@ EP3_INTERNAL void test_DEF_LIB_Init(void) {
 }
 
 EP3_INTERNAL void test_EP3_DEF_LIB_Reload(void) {
-	ASSERT_EQ_INT(STATUS_DEF_FAIL, EP3_DEF_LIB_Reload());
+	ASSERT_NOT_NULL(BSG_Base_Global_Host(FALSE));
+
+	ASSERT_EQ_INT(STATUS_DEF_OK, EP3_DEF_LIB_Reload());
+
+	ASSERT_NULL(BSG_Base_Global_Host(TRUE));
 }
 
 EP3_INTERNAL void test_P2K_EP3_DEF_Library(void) {

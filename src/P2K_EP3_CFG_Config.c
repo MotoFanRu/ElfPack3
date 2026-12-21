@@ -282,6 +282,7 @@ EP3_INTERNAL EP3_STATUS_T CFG_Executable_Parse(CFG_EXE_T *cfg, const char *buf) 
 			const char *addr_load = "addr_load ";
 			const char *addr_save = "addr_save ";
 			const char *addr_bit  = "addr_bit " ;
+			const char *ev_base   = "ev_base "  ;
 
 			const char *line = p;
 
@@ -297,6 +298,10 @@ EP3_INTERNAL EP3_STATUS_T CFG_Executable_Parse(CFG_EXE_T *cfg, const char *buf) 
 				const char *t = line + CFG_ADDR_BIT_OFFSET;
 				cfg->addr_bit = (BOOL) CFG_Read_Integer(&t);
 				D("[EP3 CFG D]:  addr_bit=%d\n", cfg->addr_bit);
+			} else if (IS_ZERO(PORTABLE_strncmp(p, ev_base, CFG_EV_BASE_OFFSET))) {
+				const char *t = line + CFG_EV_BASE_OFFSET;
+				cfg->ev_base = CFG_Read_Integer(&t);
+				D("[EP3 CFG D]:  ev_base=0x%08X\n", cfg->ev_base);
 			}
 		}
 		PORTABLE_Line_Next(&p);

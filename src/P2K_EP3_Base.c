@@ -66,8 +66,8 @@ EP3_EXTERNAL const BASE_GLOBAL_T *BSG_Base_Global(void) {
 	 * Получаем зарегистрированный адрес глобальной структуры из SUAPI.
 	 */
 	SU_RET_STATUS ret_status;
-	BASE_GLOBAL_T *bsg_base_global =
-		(BASE_GLOBAL_T *) ((ADDR) suFindName(BSG_STRUCT_NAME, SU_NOWAIT, &ret_status));
+	const BASE_GLOBAL_T *bsg_base_global =
+		(const BASE_GLOBAL_T *) ((ADDR) suFindName(BSG_STRUCT_NAME, SU_NOWAIT, &ret_status));
 	if ((ret_status != SU_OK) || IS_NULL(bsg_base_global)) {
 		P();
 		return NULL;

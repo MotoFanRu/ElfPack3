@@ -1,4 +1,5 @@
 #include <P2K_SDK_Base.h>
+#include <P2K_C_Lib.h>
 #include <P2K_SUAPI.h>
 #include <P2K_J2ME_System.h>
 #include <P2K_UIS_Memory.h>

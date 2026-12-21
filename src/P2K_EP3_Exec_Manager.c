@@ -7,6 +7,7 @@
 #include <P2K_EP3_Base.h>
 #include <P2K_EP3_Args.h>
 #include <P2K_EP3_Memory.h>
+#include <P2K_EP3_File_System.h>
 #include <P2K_EP3_Exec_Manager.h>
 
 EP3_INTERNAL EP3_STATUS_T ECM_Find(EXEC_ARGS_T **exec, const WCHAR *fpath, const ECM_LST_T *ecm) {
@@ -122,6 +123,8 @@ EP3_INTERNAL EP3_STATUS_T ECM_Unregister(ECM_LST_T *ecm, const WCHAR *fpath) {
 		return STATUS_ECM_FAIL_NOT_FOUND;
 	}
 
+	FS_Load_Free(&ecm->arr[found_idx].largs);
+
 	for (UINT32 i = (UINT32) found_idx; i < (UINT32) ecm->cnt - 1; ++i) {
 		ecm->arr[i] = ecm->arr[i + 1];
 	}
@@ -177,7 +180,7 @@ EP3_EXTERNAL EP3_STATUS_T ECM_Exec_Init(ECM_LST_T **ecm, const UINT16 max) {
 EP3_EXTERNAL EP3_STATUS_T ECM_Exec_Find(EXEC_ARGS_T **exec, const WCHAR *fpath) {
 	P();
 
-	ECM_LST_T *ecm = EP3_API_ECM_List();
+	const ECM_LST_T *ecm = EP3_API_ECM_List();
 	if (IS_NULL(ecm)) {
 		P();
 		return STATUS_ECM_FAIL;

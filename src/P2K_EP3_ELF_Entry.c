@@ -1,5 +1,5 @@
 #include <P2K_SDK_Base.h>
-#include <P2K_AFW_Event.h>
+#include <P2K_UIS_Ustring_Portable.h>
 
 #include <P2K_Logger.h>
 
@@ -12,16 +12,8 @@
 #include <P2K_EP3_Events.h>
 #include <P2K_EP3_DEF_Library.h>
 #include <P2K_EP3_Exec_Manager.h>
+#include <P2K_EP3_ELF_Loader.h>
 #include <P2K_EP3_ELF_Entry.h>
-
-// TODO: Delete this thing.
-static EP3_STATUS_T EP3_ELF_Load(const WCHAR *path, const AFW_EVENT_CODE_T ev_base, const WCHAR *args) {
-	L("[EP3 ELF I]: %s\n", "=> ELF:");
-	LU("[EP3 ELF I]:  path=%s\n", path);
-	L("[EP3 ELF I]:  ev_base=0x%08X\n", ev_base);
-	LU("[EP3 ELF I]:  args=%s\n", args);
-	return STATUS_ELF_OK;
-}
 
 EP3_INTERNAL EP3_STATUS_T ENT_Process_Auto_Run(const CFG_GEN_T *cfg) {
 	P();
@@ -32,15 +24,29 @@ EP3_INTERNAL EP3_STATUS_T ENT_Process_Auto_Run(const CFG_GEN_T *cfg) {
 	}
 
 	for (UINT32 i = 0; i < cfg->autorun_cnt; ++i) {
-		const EP3_STATUS_T ret_status =
-			EP3_ELF_Load(cfg->autorun[i].path, cfg->autorun[i].event, cfg->autorun[i].args);
+		LOAD_ARGS_T args = { 0 };
+
+		args.fpath[0] = UNICODE_NULL;
+		PORTABLE_u_strncat(args.fpath, cfg->autorun[i].path, PORTABLE_u_strlen(cfg->autorun[i].path));
+
+		args.wargs[0] = UNICODE_NULL;
+		PORTABLE_u_strncat(args.wargs, cfg->autorun[i].args, PORTABLE_u_strlen(cfg->autorun[i].args));
+
+		args.ev_base = cfg->autorun[i].event;
+
+		args.load_mode = LOAD_MODE_ALLOC;
+
+		args.register_it = TRUE;
+
+		const EP3_STATUS_T ret_status = EP3_API_ELF_Load(&args);
 		if (ret_status != STATUS_ELF_OK) {
-			MEM_Free((void *) cfg->autorun);
+			P();
 			return ret_status;
 		}
 	}
 
 	MEM_Free((void *) cfg->autorun);
+
 	return STATUS_ENT_OK;
 }
 

@@ -291,6 +291,49 @@ EP3_INTERNAL void test_FS_Load_Text_File(void) {
 	MEM_Free((void *) args.load_addr);
 }
 
+EP3_INTERNAL void test_FS_Load_Free(void) {
+	LOAD_ARGS_T args = { 0 };
+
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_NULL, FS_Load_Free(NULL));
+
+	args.load_mode = LOAD_MODE_NONE;
+	ASSERT_EQ_INT(STATUS_FST_OK, FS_Load_Free(&args));
+
+	args.load_mode = LOAD_MODE_ALLOC;
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_WRONG, FS_Load_Free(&args));
+
+	args.load_mode = LOAD_MODE_CLONE;
+	args.load_addr = (ADDR) malloc(4096);
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_WRONG, FS_Load_Free(&args));
+	free((void *) args.load_addr);
+
+	args.load_mode = LOAD_MODE_ALLOC;
+	args.load_size = 4096;
+	args.load_addr = (ADDR) malloc(4096);
+	ASSERT_EQ_INT(LOAD_MODE_ALLOC, args.load_mode);
+	ASSERT_EQ_INT(4096, args.load_size);
+	ASSERT_NOT_NULL((ADDR *) args.load_addr);
+	ASSERT_EQ_INT(STATUS_FST_OK, FS_Load_Free(&args));
+	ASSERT_EQ_INT(0, args.load_size);
+	ASSERT_NULL((ADDR *) args.load_addr);
+
+	args.load_mode = LOAD_MODE_CLONE;
+	args.load_size = 4096;
+	args.load_addr = (ADDR) malloc(4096);
+	memset((void *) args.load_addr, 'A', 4096);
+	args.save_addr = (ADDR) malloc(4096);
+	memset((void *) args.save_addr, 'B', 4096);
+	ASSERT_EQ_INT(LOAD_MODE_CLONE, args.load_mode);
+	ASSERT_EQ_INT(4096, args.load_size);
+	ASSERT_NOT_NULL((ADDR *) args.load_addr);
+	ASSERT_NOT_NULL((ADDR *) args.save_addr);
+	ASSERT_EQ_INT(STATUS_FST_OK, FS_Load_Free(&args));
+	ASSERT_EQ_INT(0, args.load_size);
+	ASSERT_NOT_NULL((ADDR *) args.load_addr);
+	ASSERT_EQ_INT('B', ((BYTE *) args.load_addr)[0]);
+	free((void *) args.load_addr);
+}
+
 EP3_INTERNAL void test_FS_Save_File(void) {
 	BYTE data[4096];
 	memset(data, 'D', 4096);
@@ -314,6 +357,47 @@ EP3_INTERNAL void test_FS_Save_File(void) {
 	ASSERT_EQ_INT('D', ((BYTE *) args.load_addr)[4096 - 1]);
 
 	ASSERT_EQ_INT(DL_FS_RESULT_SUCCESS, DL_FsDeleteFile(L"test.data", DL_FS_OWNER_RESERVED));
+}
+
+EP3_INTERNAL void test_FS_Find_Resolver(void) {
+	WCHAR found_path[BSG_MAX_FILE_PATH_LENGTH] = { 0 };
+
+	const WCHAR *paths_1[] = {
+		L"",
+		L"/a/ep3",
+		L"/a/elf"
+	};
+
+	const WCHAR *paths_2[] = {
+		L"/b/elf",
+		L"/a/mobile/elf",
+		L"/a/elf"
+	};
+
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_NULL, FS_Find_Resolver(NULL, NULL, NULL, 0));
+	ASSERT_EQ_INT(UNICODE_NULL, found_path[0]);
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_EMPTY, FS_Find_Resolver(found_path, NULL, NULL, 0));
+	ASSERT_EQ_INT(UNICODE_NULL, found_path[0]);
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_EMPTY, FS_Find_Resolver(found_path, L"", NULL, 0));
+	ASSERT_EQ_INT(UNICODE_NULL, found_path[0]);
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_NULL, FS_Find_Resolver(found_path, L"ep3.def", NULL, 0));
+	ASSERT_EQ_INT(UNICODE_NULL, found_path[0]);
+	ASSERT_EQ_INT(STATUS_FST_FAIL_ARGS_WRONG, FS_Find_Resolver(found_path, L"ep3.def", paths_1, 0));
+	ASSERT_EQ_INT(UNICODE_NULL, found_path[0]);
+
+	ASSERT_EQ_INT(STATUS_FST_FAIL_FILE_NOT_FOUND, FS_Find_Resolver(found_path, L"ep3.def", paths_2, 1));
+	ASSERT_EQ_INT(UNICODE_NULL, found_path[0]);
+	ASSERT_EQ_INT(STATUS_FST_FAIL_FILE_NOT_FOUND, FS_Find_Resolver(found_path, L"ep3.def", paths_2, 2));
+	ASSERT_EQ_INT(UNICODE_NULL, found_path[0]);
+	ASSERT_EQ_INT(STATUS_FST_FAIL_FILE_NOT_FOUND, FS_Find_Resolver(found_path, L"ep3.def", paths_2, 3));
+	ASSERT_EQ_INT(UNICODE_NULL, found_path[0]);
+
+	ASSERT_EQ_INT(STATUS_FST_OK, FS_Find_Resolver(found_path, L"ep3.def", paths_1, 1));
+	ASSERT_EQ_INT(L'e', found_path[0]);
+	ASSERT_EQ_INT(STATUS_FST_OK, FS_Find_Resolver(found_path, L"ep3.def", paths_1, 2));
+	ASSERT_EQ_INT(L'e', found_path[0]);
+	ASSERT_EQ_INT(STATUS_FST_OK, FS_Find_Resolver(found_path, L"ep3.def", paths_1, 3));
+	ASSERT_EQ_INT(L'e', found_path[0]);
 }
 
 EP3_INTERNAL void test_FS_Find_Component(void) {
@@ -342,8 +426,10 @@ EP3_INTERNAL void test_P2K_EP3_File_System(void) {
 	RUN_TEST(test_FS_Check_Path_Length);
 	RUN_TEST(test_FS_Load_Binary_File);
 	RUN_TEST(test_FS_Load_Text_File);
+	RUN_TEST(test_FS_Load_Free);
 	RUN_TEST(test_FS_Save_File);
 
+	RUN_TEST(test_FS_Find_Resolver);
 	RUN_TEST(test_FS_Find_Component);
 }
 

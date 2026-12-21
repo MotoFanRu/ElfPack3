@@ -1,4 +1,5 @@
 #include <P2K_SDK_Base.h>
+#include <P2K_C_Lib_Portable.h>
 #include <P2K_SUAPI.h>
 #include <P2K_DL_File_System.h>
 #include <P2K_UIS_Ustring_Portable.h>
@@ -10,10 +11,57 @@
 #include <P2K_EP3_Logger.h>
 #include <P2K_EP3_Task_Reactor.h>
 #include <P2K_EP3_Viewer.h>
+#include <P2K_EP3_CFG_Config.h>
+#include <P2K_EP3_Env_Vars.h>
+#include <P2K_EP3_Events.h>
+#include <P2K_EP3_DEF_Library.h>
+#include <P2K_EP3_Exec_Manager.h>
+#include <P2K_EP3_ELF_SO_Loader.h>
 
 #define DL_FS_MOCK_MAX_FILES                               (64)
 
 static FILE *g_dl_fs_mock_file_slots[DL_FS_MOCK_MAX_FILES] = { 0 };
+
+static BASE_GLOBAL_T *g_bsg = NULL;
+
+// TODO: Should be same with ELF_Entry_Main_Register thing.
+EP3_INTERNAL const BASE_GLOBAL_T *BSG_Base_Global_Host(const BOOL free_it) {
+	P();
+
+	L("[EP3 HST I]: %s\n", "BSG_Base_Global_Host()");
+	L("[EP3 HST I]:  free_it=%d\n", (INT32) free_it);
+
+	if (IS_NULL(g_bsg)) {
+		P();
+		BSG_Base_Global_Init(&g_bsg);
+		CFG_General_Init(&g_bsg->cfg, EP3_ELF_LDR_CFG_NAME);
+		ENV_Vars_Init(&g_bsg->env, g_bsg->cfg->max_env);
+		EVT_Base_Init(&g_bsg->evb);
+		DEF_LIB_Init(&g_bsg->def, g_bsg->cfg->max_def, EP3_ELF_DEF_NAME);
+		ECM_Exec_Init(&g_bsg->ecm, g_bsg->cfg->max_exe);
+		ELF_ESO_Init(&g_bsg->eso, g_bsg->cfg->max_exe);
+	} else {
+		P();
+		if (free_it) {
+			P();
+			free(g_bsg->eso->libs);
+			free(g_bsg->eso);
+			free(g_bsg->ecm->arr);
+			free(g_bsg->ecm);
+			free(g_bsg->def->lib);
+			free(g_bsg->def);
+			free(g_bsg->evb);
+			free(g_bsg->env->vars);
+			free(g_bsg->env);
+			free(g_bsg->cfg->autorun);
+			free(g_bsg->cfg->libpath);
+			free(g_bsg->cfg);
+			free(g_bsg);
+			g_bsg = NULL;
+		}
+	}
+	return g_bsg;
+}
 
 EP3_FIRMWARE void *suAllocMem(
 	const SU_SIZE buffer_size,
@@ -115,13 +163,14 @@ EP3_FIRMWARE UINT32 suFindName(
 	*err = SU_OK;
 	L("[EP3 HST I]:  *err=0x%08X\n", *err);
 
-	/*
-	 * EXL, 15-Nov-2026:
-	 *
-	 * Должен быть 0x00000000UL для правильности моков.
-	 */
-	L("[EP3 HST I]:  ret=0x%08X\n", 0x00000000UL);
-	return 0x00000000UL;
+	UINT32 ret_addr = 0x00000000UL;
+	if (IS_ZERO(PORTABLE_strncmp(name, BSG_STRUCT_NAME, strlen(BSG_STRUCT_NAME)))) {
+		P();
+		ret_addr = (UINT32) g_bsg;
+	}
+
+	L("[EP3 HST I]:  ret=0x%08X\n", (UINT32) ret_addr);
+	return ret_addr;
 }
 
 EP3_FIRMWARE void *suCreateMessage(
@@ -383,10 +432,6 @@ EP3_FIRMWARE DL_FS_RESULT_T DL_FsSeekFile(
 	L("[EP3 HST I]:  seek_from=0x%02X\n", seek_from);
 
 	if (file_handle == DL_FS_HANDLE_INVALID || file_handle >= DL_FS_MOCK_MAX_FILES) {
-		P();
-		return DL_FS_RESULT_FAIL;
-	}
-	if (IS_ZERO(offset)) {
 		P();
 		return DL_FS_RESULT_FAIL;
 	}

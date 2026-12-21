@@ -44,4 +44,7 @@ addr_save 1
 
 # Set address bit for Thumb architecture and other.
 addr_bit 1
+
+# Override default event base.
+ev_base 0xA0000000
 ```
